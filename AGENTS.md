@@ -103,6 +103,7 @@ Run from the repo root.
 | One file                  | `dart test -p vm test/sha256_test.dart`                                    |
 | By name                   | `dart test -p vm -N "pattern"`                                             |
 | Web/JS proof              | `dart test -p node` (chrome also configured)                               |
+| dart2wasm (needs Chrome)  | `dart test -P wasm`                                                        |
 | Consumer smoke test       | `cd test_integration && dart pub get && dart run main.dart`                |
 | Coverage                  | `sh scripts/coverage.sh` (needs `sh scripts/globals.sh` once)              |
 | Full BENCHMARK.md regen   | `sh scripts/benchmark.sh` — reference hardware only, see mistakes          |
@@ -112,7 +113,10 @@ Run from the repo root.
 Default to `-p vm`. Run `-p node` in addition whenever the change touches a
 file with a `_32bit`/`_64bit` twin, a conditional import, `lib/src/random/`,
 or anything else that could behave differently on JS. Full three-platform runs
-(`dart test`) are for release verification, not iteration.
+(`dart test` = vm + node + chrome) and `dart test -P wasm` (dart2wasm, run by
+the release matrix only) are for release verification, not iteration — but
+run `-P wasm` when touching typed-data views or carry/overflow code, since
+dart2wasm has its own integer and `Uint8List`-view semantics.
 
 Step-by-step procedures for the recurring tasks — local CI gate
 (`preflight`), adding an algorithm (`new-algorithm`), benchmarking (`bench`),
@@ -154,9 +158,13 @@ that task.
 - **Errors**: typed only — `ArgumentError` for bad input lengths/values,
   `StateError` for use-after-close, `UnsupportedError` for platform gaps.
   Never throw strings (`only_throw_errors` lint).
-- **Platform splits** use conditional import/export triads only:
-  `import 'x_64bit.dart' if (dart.library.js_interop) 'x_32bit.dart';` for word size,
-  `export 'stub.dart' if (dart.library.io) 'io.dart';` for dart:io. Never
+- **Platform splits** use conditional import/export triads only. For word
+  size, copy the existing dispatchers (e.g. `algorithms/sha2/sha2.dart`), which
+  list both conditions:
+  `import 'x_64bit.dart' if (dart.library.js_interop) 'x_32bit.dart' if (dart.library.js) 'x_32bit.dart';`.
+  Note `dart.library.js_interop` is also true on dart2wasm, so wasm builds run
+  the `_32bit` twin. For dart:io:
+  `export 'stub.dart' if (dart.library.io) 'io.dart';`. Never
   import `dart:io` directly in shared code.
 - **Lints**: `analysis_options.yaml` = `package:lints/recommended` + extras
   (`always_declare_return_types`, `only_throw_errors`, `comment_references`,
@@ -209,7 +217,7 @@ that task.
    to make an error go away._
 
 2. **Fixing the 64-bit file and calling it done.** SHA-512, Blake2b, Keccak,
-   XXH64, XXH3, Argon2, Poly1305 all have `_64bit`/`_32bit` twins; editing
+   XXH32, XXH64, XXH3, Argon2, Poly1305 all have `_64bit`/`_32bit` twins; editing
    one silently breaks the other platform, and VM tests won't catch it.
    _Rule: if the file you touched has a `_32bit` or `_64bit` sibling, make
    the equivalent change in both, then run `dart test -p vm` AND
@@ -412,5 +420,8 @@ For local development ahead of a publish, a temporary path
 be removed before commit (CI and pana will not tolerate it).
 
 Repo differences to remember: hashlib and convertlib use branch `master`;
-cipherlib uses `main`. cipherlib has its own agent guide (`AGENTS.md`) —
-follow it when working there. hashlib is the only one testing on `chrome`.
+cipherlib uses `main`. Each sibling has its own agent guide (`AGENTS.md`) —
+follow it when working there. hashlib is the only one with `chrome` in its
+default `dart test` platforms; all three run `dart test -P wasm` (dart2wasm on
+Chrome) in CI — cipherlib on every push, convertlib and hashlib in the
+release matrix only.
