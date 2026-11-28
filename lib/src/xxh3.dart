@@ -25,8 +25,9 @@ const XXH3 xxh3_64 = xxh3;
 ///
 /// [wiki]: https://github.com/Cyan4973/xxHash/wiki/Collision-ratio-comparison
 ///
-/// **Note: XXH3 is not supported on the web platform. Any usage there will
-/// throw an [UnimplementedError].**
+/// **Note: On the web, XXH3 runs on a 32-bit implementation, which gives the
+/// same output but is slower than the native 64-bit one. A seed there must be
+/// within the 53-bit integer range of the platform.**
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
 class XXH3 extends BlockHashBase {
@@ -60,6 +61,9 @@ class XXH3 extends BlockHashBase {
 }
 
 /// Gets the 64-bit XXH3 value of a String.
+///
+/// On the web, an `int` holds only 53 bits exactly, so the result may be
+/// rounded there; use [xxh3sum] for the exact value.
 ///
 /// Parameters:
 /// - [input] is the string to hash

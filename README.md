@@ -126,8 +126,10 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | RIPEMD      | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
 | SM3         | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
 
-> **Note**: `XXHash64`, `XXH3`, and `XXH128` are not supported on the web
-> platform. They throw `UnimplementedError` when used there.
+> **Note**: On the web, `XXHash64`, `XXH3`, and `XXH128` run on 32-bit
+> implementations with identical output. Seeds must fit in 53 bits there, and
+> `xxh64code`/`xxh3code` may round results above 2^53; use the `sum`/`hex`
+> variants for exact values.
 
 ### Password / key derivation algorithms
 
