@@ -158,6 +158,10 @@ that task.
 - **Errors**: typed only — `ArgumentError` for bad input lengths/values,
   `StateError` for use-after-close, `UnsupportedError` for platform gaps.
   Never throw strings (`only_throw_errors` lint).
+- **64-bit math in `_32bit` twins**: use the `Uint64` register class from
+  `lib/src/core/uint64.dart` (hi/lo halves, exact on the web) rather than
+  index-based helpers over `List<int>` — it was measured ~1.5–1.9x faster on
+  node for SHA-512 and Keccak. Allocate registers once as fields.
 - **Platform splits** use conditional import/export triads only. For word
   size, copy the existing dispatchers (e.g. `algorithms/sha2/sha2.dart`), which
   list both conditions:
@@ -224,8 +228,9 @@ that task.
    `dart test -p node` before claiming success. Note: their vector tests are
    tagged `vm-only`, so also sanity-check via a compare/round-trip test or a
    quick script on node. For xxh64/xxh3/xxh128, `test/xxh_web_test.dart`
-   runs reference vectors on every platform and `test/xxh_32bit_test.dart`
-   compares the `_32bit` code against the `_64bit` code on the VM._
+   runs reference vectors on every platform; `test/xxh_32bit_test.dart`,
+   `test/sha512_32bit_test.dart` and `test/keccak_32bit_test.dart` compare
+   the `_32bit` code against the `_64bit` code directly on the VM._
 
 3. **"Improving" a public name.** `stringStraem` is misspelled and
    `test/fixures/` too. You'll want to fix them.

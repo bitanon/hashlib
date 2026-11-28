@@ -3,7 +3,7 @@
 
 import 'dart:typed_data';
 
-import 'package:hashlib/src/algorithms/xxh64/uint64_32bit.dart';
+import 'package:hashlib/src/core/uint64.dart';
 
 import 'xxh3_common_32bit.dart';
 
