@@ -24,7 +24,7 @@ that is its only runtime dependency.
 - **Runs on every platform**: pure Dart with no native code or FFI, so the same
   library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows,
   macOS, Linux), and the web (dart2js and dart2wasm).
-- **Batteries included**: over a dozen hash families (MD, SHA-1, SHA-2, SHA-3,
+- **Batteries included**: ten hash families (MD, SHA-1, SHA-2, SHA-3,
   SHAKE, Keccak, BLAKE2, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs
   (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), TOTP/HOTP,
   and RNG/UUID generators.
@@ -32,7 +32,8 @@ that is its only runtime dependency.
   or feed data incrementally through a reusable sink for large or chunked input.
 - **Password-grade KDFs**: Argon2id, scrypt, bcrypt, and PBKDF2 with named
   `security` presets that make the cost/latency trade-off explicit.
-- **Fast**: consistently outruns `crypto`, `PointyCastle`, and `hash`, see the
+- **Fast**: outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks
+  (`crypto` stays slightly ahead on some 10-byte inputs), see the
   [benchmarks](#benchmarks) below.
 - **Codecs and secure random built in**: companion `codecs` and `random`
   libraries ship in the same package.
@@ -122,7 +123,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | xxHash-32   | `XXHash32`, `xxh32`, `xxh32code`                                   |       [Cyan4973]       |
 | xxHash-64   | `XXHash64`, `xxh64`, `xxh64code`                                   |       [Cyan4973]       |
 | xxHash3-64  | `XXH3`, `xxh3`, `xxh3code`                                         |       [Cyan4973]       |
-| xxHash3-128 | `XXH128`, `xxh128`, `xxh128code`                                   |       [Cyan4973]       |
+| xxHash3-128 | `XXH128`, `xxh128`, `xxh128sum`                                    |       [Cyan4973]       |
 | RIPEMD      | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
 | SM3         | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
 
@@ -210,7 +211,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 ## Testing and reliability
 
 Correctness is the first-order goal of this library, and the test suite is built
-to enforce it. There are **700 test cases across 60+ files**` that runs after
+to enforce it. There are **700 test cases across 60+ files** that runs after
 every change and before each release across **three platforms: the Dart VM,
 Node.js, and Chrome (WASM)**.
 
