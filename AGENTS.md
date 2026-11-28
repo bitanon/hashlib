@@ -223,10 +223,9 @@ that task.
    the equivalent change in both, then run `dart test -p vm` AND
    `dart test -p node` before claiming success. Note: their vector tests are
    tagged `vm-only`, so also sanity-check via a compare/round-trip test or a
-   quick script on node. Exception: the `_32bit` files of xxh64/xxh3/xxh128
-   are intentional stubs that throw `UnimplementedError` — the xxHash-64
-   family is unsupported on web by design (`test/xxh_web_test.dart` locks
-   this in)._
+   quick script on node. For xxh64/xxh3/xxh128, `test/xxh_web_test.dart`
+   runs reference vectors on every platform and `test/xxh_32bit_test.dart`
+   compares the `_32bit` code against the `_64bit` code on the VM._
 
 3. **"Improving" a public name.** `stringStraem` is misspelled and
    `test/fixures/` too. You'll want to fix them.

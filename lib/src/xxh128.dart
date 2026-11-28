@@ -25,8 +25,9 @@ const XXH128 xxh3_128 = xxh128;
 ///
 /// [wiki]: https://github.com/Cyan4973/xxHash/wiki/Collision-ratio-comparison
 ///
-/// **Note: XXH128 is not supported on the web platform. Any usage there
-/// will throw an [UnimplementedError].**
+/// **Note: On the web, XXH128 runs on a 32-bit implementation, which gives the
+/// same output but is slower than the native 64-bit one. A seed there must be
+/// within the 53-bit integer range of the platform.**
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
 class XXH128 extends BlockHashBase {
