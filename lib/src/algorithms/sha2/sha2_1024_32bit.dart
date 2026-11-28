@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/uint64.dart';
 
 // Initialize array of round 64-bit constants
 const List<int> _k = [
@@ -36,48 +37,45 @@ const List<int> _k = [
   0x5FCB6FAB, 0x3AD6FAEC, 0x6C44198C, 0x4A475817,
 ];
 
-const int _sig1 = 0;
-const int _sig2 = _sig1 + 2;
-const int _sig3 = _sig2 + 2;
-const int _sig4 = _sig3 + 2;
-const int _a = _sig4 + 2;
-const int _b = _a + 2;
-const int _c = _b + 2;
-const int _d = _c + 2;
-const int _e = _d + 2;
-const int _f = _e + 2;
-const int _g = _f + 2;
-const int _h = _g + 2;
-const int _t1 = _h + 2;
-const int _t2 = _t1 + 2;
-const int _t3 = _t2 + 2;
-const int _t4 = _t3 + 2;
-const int _t5 = _t4 + 2;
-
 /// Implementation is derived from [RFC6234][rfc6234] which follows the
 /// [FIPS 180-4][fips180] standard for SHA and SHA-based HMAC and HKDF.
 ///
 /// It uses 32-bit integers to accommodate 64-bit integer operations, designed
 /// specially to be supported by Web VM. It is albeit slower than the native
-/// implementation.
+/// implementation. Every 64-bit word is held in a [Uint64] register.
 ///
 /// [rfc6234]: https://www.ietf.org/rfc/rfc6234.html
 /// [fips180]: https://csrc.nist.gov/publications/detail/fips/180/4/final
 class SHA2of1024 extends BlockHashSink {
   final List<int> seed;
   final Uint32List state;
-  final Uint32List chunk;
-  final _var = Uint32List(_t5 + 2);
 
   @override
   final int hashLength;
+
+  final List<Uint64> _w = List<Uint64>.generate(80, (_) => Uint64());
+  final List<Uint64> _k64 = List<Uint64>.generate(
+    80,
+    (i) => Uint64(_k[i << 1], _k[(i << 1) + 1]),
+    growable: false,
+  );
+  final Uint64 _a = Uint64();
+  final Uint64 _b = Uint64();
+  final Uint64 _c = Uint64();
+  final Uint64 _d = Uint64();
+  final Uint64 _e = Uint64();
+  final Uint64 _f = Uint64();
+  final Uint64 _g = Uint64();
+  final Uint64 _h = Uint64();
+  final Uint64 _t1 = Uint64();
+  final Uint64 _t2 = Uint64();
+  final Uint64 _x = Uint64();
 
   /// For internal use only.
   SHA2of1024({
     required this.seed,
     required this.hashLength,
-  })  : chunk = Uint32List(160),
-        state = Uint32List.fromList(seed),
+  })  : state = Uint32List.fromList(seed),
         super(1024 >>> 3);
 
   @override
@@ -86,177 +84,133 @@ class SHA2of1024 extends BlockHashSink {
     super.reset();
   }
 
-  /// z = x ^ y
-  static void _xor(List<int> x, int i, List<int> y, int j, List<int> z, int k) {
-    z[k] = x[i] ^ y[j];
-    z[k + 1] = x[i + 1] ^ y[j + 1];
+  /// `out = rotr(v, n1) ^ rotr(v, n2) ^ rotr(v, n3)`
+  @pragma('vm:prefer-inline')
+  void _bsig(Uint64 v, int n1, int n2, int n3, Uint64 out) {
+    out
+      ..copy(v)
+      ..rotr(n1);
+    _x
+      ..copy(v)
+      ..rotr(n2);
+    out.xor(_x);
+    _x
+      ..copy(v)
+      ..rotr(n3);
+    out.xor(_x);
   }
 
-  /// z = x + y
-  static void _add(List<int> x, int i, List<int> y, int j, List<int> z, int k) {
-    z[k + 1] = x[i + 1] + y[j + 1];
-    z[k] = x[i] + y[j] + (z[k + 1] < x[i + 1] ? 1 : 0);
+  /// `out = rotr(v, n1) ^ rotr(v, n2) ^ (v >>> n3)`
+  @pragma('vm:prefer-inline')
+  void _ssig(Uint64 v, int n1, int n2, int n3, Uint64 out) {
+    out
+      ..copy(v)
+      ..rotr(n1);
+    _x
+      ..copy(v)
+      ..rotr(n2);
+    out.xor(_x);
+    _x
+      ..copy(v)
+      ..shr(n3);
+    out.xor(_x);
   }
 
-  /// x += z
-  static void _addAndSet(List<int> x, int i, List<int> z, int j) {
-    var t = x[i + 1];
-    x[i + 1] += z[j + 1];
-    x[i] += z[j] + (x[i + 1] < t ? 1 : 0);
-  }
-
-  // x >>> n
-  static void _shr(int n, List<int> x, int i, List<int> z, int k) {
-    var a = x[i];
-    var b = x[i + 1];
-    if (n == 32) {
-      z[k] = 0;
-      z[k + 1] = a;
-    } else if (n < 32) {
-      z[k] = a >>> n;
-      z[k + 1] = (a << (32 - n)) | (b >>> n);
-    } else {
-      z[k] = 0;
-      z[k + 1] = a >>> (n - 32);
-    }
-  }
-
-  // (x << (64 - n)) | (x >>> n)
-  static void _rotr(int n, List<int> x, int i, List<int> z, int k) {
-    var a = x[i];
-    var b = x[i + 1];
-    if (n == 32) {
-      z[k] = b;
-      z[k + 1] = a;
-    } else if (n < 32) {
-      z[k] = (b << (32 - n)) | (a >>> n);
-      z[k + 1] = (a << (32 - n)) | (b >>> n);
-    } else {
-      z[k] = (a << (64 - n)) | (b >>> (n - 32));
-      z[k + 1] = (b << (64 - n)) | (a >>> (n - 32));
-    }
-  }
-
-  // z = _rotr(x, 28) ^ _rotr(x, 34) ^ _rotr(x, 39)
-  void _bsig0(List<int> x, int i, List<int> z, int j) {
-    _rotr(28, x, i, _var, _sig1);
-    _rotr(34, x, i, _var, _sig2);
-    _rotr(39, x, i, _var, _sig3);
-    _xor(_var, _sig2, _var, _sig3, _var, _sig4);
-    _xor(_var, _sig1, _var, _sig4, z, j);
-  }
-
-  // z = _rotr(x, 14) ^ _rotr(x, 18) ^ _rotr(x, 41)
-  void _bsig1(List<int> x, int i, List<int> z, int j) {
-    _rotr(14, x, i, _var, _sig1);
-    _rotr(18, x, i, _var, _sig2);
-    _rotr(41, x, i, _var, _sig3);
-    _xor(_var, _sig2, _var, _sig3, _var, _sig4);
-    _xor(_var, _sig1, _var, _sig4, z, j);
-  }
-
-  // z = _rotr(x, 1) ^ _rotr(x, 8) ^ (x >>> 7)
-  void _ssig0(List<int> x, int i, List<int> z, int j) {
-    _rotr(1, x, i, _var, _sig1);
-    _rotr(8, x, i, _var, _sig2);
-    _shr(7, x, i, _var, _sig3);
-    _xor(_var, _sig2, _var, _sig3, _var, _sig4);
-    _xor(_var, _sig1, _var, _sig4, z, j);
-  }
-
-  // z = _rotr(x, 19) ^ _rotr(x, 61) ^ (x >>> 6)
-  void _ssig1(List<int> x, int i, List<int> z, int j) {
-    _rotr(19, x, i, _var, _sig1);
-    _rotr(61, x, i, _var, _sig2);
-    _shr(6, x, i, _var, _sig3);
-    _xor(_var, _sig2, _var, _sig3, _var, _sig4);
-    _xor(_var, _sig1, _var, _sig4, z, j);
-  }
-
-  // z = (e & f) ^ ((~e) & g)
-  static void _ch(List<int> e, int i, List<int> f, int j, List<int> g, int k,
-      List<int> z, int l) {
-    z[l] = (e[i] & (f[j] ^ g[k])) ^ g[k];
-    z[l + 1] = (e[i + 1] & (f[j + 1] ^ g[k + 1])) ^ g[k + 1];
-  }
-
-  // z = (a & b) ^ (a & c) ^ (b & c)
-  static void _maj(List<int> a, int i, List<int> b, int j, List<int> c, int k,
-      List<int> z, int l) {
-    z[l] = (a[i] & (b[j] | c[k])) | (b[j] & c[k]);
-    z[l + 1] = (a[i + 1] & (b[j + 1] | c[k + 1])) | (b[j + 1] & c[k + 1]);
+  /// `state[i..i+1] += v`
+  @pragma('vm:prefer-inline')
+  void _addToState(int i, Uint64 v) {
+    _x
+      ..set(state[i], state[i + 1])
+      ..add(v);
+    state[i] = _x.hi;
+    state[i + 1] = _x.lo;
   }
 
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
-    var w = chunk;
+    int i, j;
+    Uint64 w;
+    final a = _a, b = _b, c = _c, d = _d;
+    final e = _e, f = _f, g = _g, h = _h;
+    final t1 = _t1, t2 = _t2;
 
-    _var.setAll(_a, state);
-
-    // Convert the block to chunk
-    for (int i = 0, j = offset; i < 32; i++, j += 4) {
-      w[i] = ((block[j] & 0xFF) << 24) |
-          ((block[j + 1] & 0xFF) << 16) |
-          ((block[j + 2] & 0xFF) << 8) |
-          ((block[j + 3] & 0xFF));
+    // Convert the block to the first 16 words (big-endian)
+    j = offset;
+    for (i = 0; i < 16; i++, j += 8) {
+      _w[i].set(
+        ((block[j] & 0xFF) << 24) |
+            ((block[j + 1] & 0xFF) << 16) |
+            ((block[j + 2] & 0xFF) << 8) |
+            (block[j + 3] & 0xFF),
+        ((block[j + 4] & 0xFF) << 24) |
+            ((block[j + 5] & 0xFF) << 16) |
+            ((block[j + 6] & 0xFF) << 8) |
+            (block[j + 7] & 0xFF),
+      );
     }
 
-    // Extend the first 32 words into nest 160 words
-    for (var i = 32; i < 160; i += 2) {
-      // w[i] = _ssig1(w[i - 2]) + w[i - 7] + _ssig0(w[i - 15]) + w[i - 16];
-      _ssig1(w, i - 4, _var, _t1);
-      _add(_var, _t1, w, i - 14, _var, _t2);
-      _ssig0(w, i - 30, _var, _t1);
-      _add(_var, _t1, w, i - 32, _var, _t3);
-      _add(_var, _t2, _var, _t3, w, i);
+    // Extend the first 16 words into the remaining 64 words
+    for (i = 16; i < 80; i++) {
+      // w[i] = ssig1(w[i - 2]) + w[i - 7] + ssig0(w[i - 15]) + w[i - 16]
+      w = _w[i];
+      _ssig(_w[i - 2], 19, 61, 6, w);
+      w.add(_w[i - 7]);
+      _ssig(_w[i - 15], 1, 8, 7, t1);
+      w
+        ..add(t1)
+        ..add(_w[i - 16]);
     }
 
-    for (int i = 0; i < 160; i += 2) {
-      // t1 = h + _bsig1(e) + _ch(e, f, g) + k[i] + w[i];
-      _bsig1(_var, _e, _var, _t1);
-      _add(_var, _h, _var, _t1, _var, _t2);
-      _ch(_var, _e, _var, _f, _var, _g, _var, _t3);
-      _add(_var, _t2, _var, _t3, _var, _t4);
-      _add(_k, i, w, i, _var, _t5);
-      _add(_var, _t4, _var, _t5, _var, _t1);
+    a.set(state[0], state[1]);
+    b.set(state[2], state[3]);
+    c.set(state[4], state[5]);
+    d.set(state[6], state[7]);
+    e.set(state[8], state[9]);
+    f.set(state[10], state[11]);
+    g.set(state[12], state[13]);
+    h.set(state[14], state[15]);
 
-      // t2 = _bsig0(A) + _maj(a, b, c);
-      _bsig0(_var, _a, _var, _t3);
-      _maj(_var, _a, _var, _b, _var, _c, _var, _t4);
-      _add(_var, _t3, _var, _t4, _var, _t2);
+    for (i = 0; i < 80; i++) {
+      // t1 = h + bsig1(e) + ch(e, f, g) + k[i] + w[i]
+      _bsig(e, 14, 18, 41, t1);
+      t1
+        ..add(h)
+        ..addParts(
+          (e.hi & (f.hi ^ g.hi)) ^ g.hi,
+          (e.lo & (f.lo ^ g.lo)) ^ g.lo,
+        )
+        ..add(_k64[i])
+        ..add(_w[i]);
 
-      // h = g;
-      _var[_h] = _var[_g];
-      _var[_h + 1] = _var[_g + 1];
-      // g = f;
-      _var[_g] = _var[_f];
-      _var[_g + 1] = _var[_f + 1];
-      // f = e;
-      _var[_f] = _var[_e];
-      _var[_f + 1] = _var[_e + 1];
-      // e = d + t1;
-      _add(_var, _d, _var, _t1, _var, _e);
-      // d = c;
-      _var[_d] = _var[_c];
-      _var[_d + 1] = _var[_c + 1];
-      // c = b;
-      _var[_c] = _var[_b];
-      _var[_c + 1] = _var[_b + 1];
-      // b = a;
-      _var[_b] = _var[_a];
-      _var[_b + 1] = _var[_a + 1];
-      // a = t1 + t2;
-      _add(_var, _t1, _var, _t2, _var, _a);
+      // t2 = bsig0(a) + maj(a, b, c)
+      _bsig(a, 28, 34, 39, t2);
+      t2.addParts(
+        (a.hi & (b.hi | c.hi)) | (b.hi & c.hi),
+        (a.lo & (b.lo | c.lo)) | (b.lo & c.lo),
+      );
+
+      h.copy(g);
+      g.copy(f);
+      f.copy(e);
+      e
+        ..copy(d)
+        ..add(t1);
+      d.copy(c);
+      c.copy(b);
+      b.copy(a);
+      a
+        ..copy(t1)
+        ..add(t2);
     }
 
-    _addAndSet(state, 0, _var, _a);
-    _addAndSet(state, 2, _var, _b);
-    _addAndSet(state, 4, _var, _c);
-    _addAndSet(state, 6, _var, _d);
-    _addAndSet(state, 8, _var, _e);
-    _addAndSet(state, 10, _var, _f);
-    _addAndSet(state, 12, _var, _g);
-    _addAndSet(state, 14, _var, _h);
+    _addToState(0, a);
+    _addToState(2, b);
+    _addToState(4, c);
+    _addToState(6, d);
+    _addToState(8, e);
+    _addToState(10, f);
+    _addToState(12, g);
+    _addToState(14, h);
   }
 
   @override

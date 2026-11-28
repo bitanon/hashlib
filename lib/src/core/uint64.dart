@@ -38,9 +38,14 @@ int _mulLow32(int a, int b) {
 
 /// A mutable unsigned 64-bit integer stored as two unsigned 32-bit halves.
 ///
-/// Used by the xxHash-64 family on platforms without 64-bit integers (the
-/// web). Every operation wraps modulo `2^64`, matching the `int` arithmetic of
-/// the 64-bit implementations, and keeps [hi] and [lo] within `[0, 2^32)`.
+/// Used by the `_32bit` implementations of 64-bit algorithms on platforms
+/// without 64-bit integers (the web). Every operation wraps modulo `2^64`,
+/// matching the `int` arithmetic of the `_64bit` implementations, and keeps
+/// [hi] and [lo] within `[0, 2^32)`. All intermediate values stay below
+/// `2^53`, so results are exact on the web.
+///
+/// Instances are mutable registers: allocate them once (e.g. as fields) and
+/// reuse them in hot loops instead of creating new ones.
 class Uint64 {
   /// The high 32 bits.
   int hi;
@@ -150,6 +155,10 @@ class Uint64 {
     lo = _mul32(al, l);
     hi = (_mulHigh + _mulLow32(ah, l) + _mulLow32(al, h)) & _mask32;
   }
+
+  /// `this = rotr(this, n)` for `0 < n < 64`
+  @pragma('vm:prefer-inline')
+  void rotr(int n) => rotl(64 - n);
 
   /// `this = rotl(this, n)` for `0 < n < 64`
   void rotl(int n) {

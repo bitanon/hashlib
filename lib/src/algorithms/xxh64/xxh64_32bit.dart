@@ -3,7 +3,7 @@
 
 import 'dart:typed_data';
 
-import 'package:hashlib/src/algorithms/xxh64/uint64_32bit.dart';
+import 'package:hashlib/src/core/uint64.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 
 // prime64_1 = 0x9E3779B185EBCA87
