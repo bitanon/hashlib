@@ -103,9 +103,8 @@ void main() {
     });
 
     test('xxh3 and xxh128 with a secret', () {
-      // The 64-bit implementations view the secret as a Uint64List, so they
-      // need its length to be a multiple of 8.
-      for (final size in [136, 192, 256]) {
+      // Include secret lengths that are not a multiple of 8.
+      for (final size in [136, 137, 139, 143, 147, 150, 192, 256]) {
         final secret = bytes(size);
         for (final n in lengths) {
           final data = bytes(n);
@@ -157,8 +156,8 @@ void main() {
   });
 
   group('32-bit xxh3 with a 147-byte secret over long inputs', () {
-    // The 64-bit implementations view the secret as a Uint64List, so they
-    // cannot run these (the secret is 147 bytes). Expected values come from
+    // The same vectors also run against the 64-bit implementation in
+    // xxh3_test.dart. Expected values come from
     // the reference C implementation (libxxhash 0.8.4, bundled with Python's
     // `xxhash` 4.1.0), called through ctypes:
     //
