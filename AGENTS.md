@@ -229,7 +229,8 @@ that task.
    tagged `vm-only`, so also sanity-check via a compare/round-trip test or a
    quick script on node. For xxh64/xxh3/xxh128, `test/xxh_web_test.dart`
    runs reference vectors on every platform; `test/xxh_32bit_test.dart`,
-   `test/sha512_32bit_test.dart` and `test/keccak_32bit_test.dart` compare
+   `test/sha512_32bit_test.dart`, `test/keccak_32bit_test.dart` and
+   `test/poly1305_32bit_test.dart` compare
    the `_32bit` code against the `_64bit` code directly on the VM._
 
 3. **"Improving" a public name.** `stringStraem` is misspelled and

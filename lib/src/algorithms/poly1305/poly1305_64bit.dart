@@ -168,7 +168,7 @@ class Poly1305Sink extends BlockHashSink implements MACSinkBase {
       $update();
     }
 
-    int d0, d1, d2, d3, d4;
+    int d0, d1, d2, d3, d4, m;
 
     // fully carry
     _h1 += _h0 >>> 26;
@@ -188,14 +188,14 @@ class Poly1305Sink extends BlockHashSink implements MACSinkBase {
     d4 = _h4 + (d3 >>> 26) - (1 << 26);
     d4 &= _mask32;
 
-    // if h < p, take h; else, take d
-    if ((d4 >>> 31) != 1) {
-      _h0 = d0 & _mask26;
-      _h1 = d1 & _mask26;
-      _h2 = d2 & _mask26;
-      _h3 = d3 & _mask26;
-      _h4 = d4 & _mask26;
-    }
+    // if h < p, take h; else, take d -- selected with a mask instead of a
+    // branch, so the timing does not depend on the accumulated value
+    m = (0 - ((d4 >>> 31) ^ 1)) & _mask26;
+    _h0 = ((_h0 & ~m) | (d0 & m)) & _mask26;
+    _h1 = ((_h1 & ~m) | (d1 & m)) & _mask26;
+    _h2 = ((_h2 & ~m) | (d2 & m)) & _mask26;
+    _h3 = ((_h3 & ~m) | (d3 & m)) & _mask26;
+    _h4 = ((_h4 & ~m) | (d4 & m)) & _mask26;
 
     // modulus 2^128
     _h0 = ((_h0) | (_h1 << 26)) & _mask32;
