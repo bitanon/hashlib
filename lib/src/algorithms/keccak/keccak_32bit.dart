@@ -175,12 +175,6 @@ class KeccakHash extends BlockHashSink {
 
   @override
   Uint8List $finalize() {
-    // Update the final block
-    if (pos == blockLength) {
-      $update();
-      pos = 0;
-    }
-
     // Setting the signature bytes
     buffer[pos] ^= paddingByte;
     buffer[blockLength - 1] ^= 0x80;

@@ -83,12 +83,13 @@ class Uint64 {
   /// values cannot be represented there in the first place.
   void setInt(int value) {
     lo = value & _mask32;
-    if (_isJS) {
-      hi = (value / _pow32).floor() & _mask32;
-    } else {
-      hi = (value >> 32) & _mask32;
-    }
+    hi = _isJS ? highWordOfDouble(value) : (value >> 32) & _mask32;
   }
+
+  /// The high 32 bits of [value] in two's complement, computed without
+  /// 64-bit shifts. This is how [setInt] splits a value on dart2js, where
+  /// an `int` is a double; it is exact for `|value| <= 2^53`.
+  static int highWordOfDouble(int value) => (value / _pow32).floor() & _mask32;
 
   /// Reads a little-endian value from [data] at byte [offset].
   @pragma('vm:prefer-inline')

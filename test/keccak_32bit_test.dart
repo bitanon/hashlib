@@ -57,6 +57,16 @@ void main() {
       });
     }
 
+    test('reset restores the initial state', () {
+      final data = List<int>.generate(1000, (_) => random.nextInt(256));
+      final sink = web.KeccakHash(stateSize: 32, paddingByte: 0x06)..add(data);
+      final first = sink.digest().hex();
+      sink
+        ..reset()
+        ..add(data);
+      expect(sink.digest().hex(), first);
+    });
+
     test('raw permutation used by the random generator', () {
       final a = web.KeccakHash(stateSize: 64, paddingByte: 0);
       final b = native.KeccakHash(stateSize: 64, paddingByte: 0);
