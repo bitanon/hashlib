@@ -48,6 +48,18 @@ void main() {
       }
     });
 
+    test('the key length must be either 16 or 32 bytes', () {
+      for (int i = 0; i < 64; i++) {
+        final key = Uint8List(i);
+        if (i == 16 || i == 32) {
+          web.Poly1305Sink(key);
+        } else {
+          expect(() => web.Poly1305Sink(key), throwsArgumentError,
+              reason: 'length: $i');
+        }
+      }
+    });
+
     test('reset restores the initial state', () {
       final key = Uint8List.fromList(List.generate(32, (i) => i * 13));
       final data = List<int>.generate(1000, (_) => random.nextInt(256));
