@@ -133,12 +133,17 @@ void main() {
       expect(seedSum(seed, cases.take(2243)), "a2115d49b6729aed");
     });
 
-    // test("with secret, length = 0", () {
-    //   expect(secretSum(), "6775fd10343c92c3");
-    // });
-    // test("with secret, length = 1", () {
-    //   expect(secretSum(cases.take(1)), "c3382c326e24e3cd");
-    // });
+    // The custom-secret vectors for lengths 0, 1, 403, 512, 2048 and 2243 were
+    // previously commented out with wrong expected values. The values below
+    // come from the reference C implementation (libxxhash 0.8.4, bundled with
+    // Python's `xxhash` 4.1.0) via ctypes:
+    //   lib.XXH3_64bits_withSecret(cases[:n], n, secret, 147)
+    test("with secret, length = 0", () {
+      expect(secretSum(), "3559d64878c5c66c");
+    });
+    test("with secret, length = 1", () {
+      expect(secretSum(cases.take(1)), "8a52451418b2da4d");
+    });
     test("with secret, length = 6", () {
       expect(secretSum(cases.take(6)), "82c90ab0519369ad");
     });
@@ -157,17 +162,17 @@ void main() {
     test("with secret, length = 195", () {
       expect(secretSum(cases.take(195)), "a057273f5eecfb20");
     });
-    // test("with secret, length = 403", () {
-    //   expect(secretSum(cases.take(403)), "f9c0ba5ba3af70b8");
-    // });
-    // test("with secret, length = 512", () {
-    //   expect(secretSum(cases.take(512)), "7896e65dcfa09071");
-    // });
-    // test("with secret, length = 2048", () {
-    //   expect(secretSum(cases.take(2048)), "d6545db87ecfd98c");
-    // });
-    // test("with secret, length = 2243", () {
-    //   expect(secretSum(cases.take(2243)), "887810081c32460a");
-    // });
+    test("with secret, length = 403", () {
+      expect(secretSum(cases.take(403)), "14546019124d43b8");
+    });
+    test("with secret, length = 512", () {
+      expect(secretSum(cases.take(512)), "7564693dd526e28d");
+    });
+    test("with secret, length = 2048", () {
+      expect(secretSum(cases.take(2048)), "d32e975821d6519f");
+    });
+    test("with secret, length = 2243", () {
+      expect(secretSum(cases.take(2243)), "27bdd19f2d168989");
+    });
   });
 }
