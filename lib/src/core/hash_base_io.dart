@@ -42,10 +42,18 @@ extension HashBaseFileSupport on HashBase {
     try {
       var sink = createSink();
       var buffer = Uint8List(bufferSize);
-      int length = end ?? raf.lengthSync();
-      for (int i = start, l; i < length; i += l) {
-        l = raf.readIntoSync(buffer);
+      int length = raf.lengthSync();
+      if (end != null && end < length) {
+        length = end;
+      }
+      raf.setPositionSync(start);
+      int i = start, l, n;
+      while (i < length) {
+        n = length - i;
+        l = raf.readIntoSync(buffer, 0, n < bufferSize ? n : bufferSize);
+        if (l <= 0) break; // the file shrank while reading
         sink.add(buffer, 0, l);
+        i += l;
       }
       return sink.digest();
     } finally {

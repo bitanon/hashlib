@@ -1,6 +1,9 @@
 # _next_
 
 - Bump `convertlib` to `^3.8.0`
+- Fix `fileSync` to read from `start`, stop at `end`, and stop at the end of
+  the file; it ignored `start`, read past `end`, and never returned when `end`
+  was past the end of the file
 - [**Breaking Changes**] (from `convertlib` 3.7.0)
   - `HashDigest.bigInt()` now defaults to `Endian.big`, matching `number()`.
     Pass `endian: Endian.little` to get the old values.
