@@ -1,3 +1,12 @@
+# _next_
+
+- Bump `convertlib` to `^3.8.0`
+- [**Breaking Changes**] (from `convertlib` 3.7.0)
+  - `HashDigest.bigInt()` now defaults to `Endian.big`, matching `number()`.
+    Pass `endian: Endian.little` to get the old values.
+  - `fromHex` (re-exported from `package:hashlib/codecs.dart`) now throws a
+    `FormatException` on input values outside `0..255`.
+
 # 2.4.4
 
 - Fixes Argon2 32bit implementation for dart2js

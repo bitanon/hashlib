@@ -57,9 +57,11 @@ void main() {
 
     test('bigInt returns correct BigInt representation', () {
       expect(digest.bigInt(),
-          equals(BigInt.parse('0807060504030201', radix: 16))); // Little-endian
+          equals(BigInt.parse('0102030405060708', radix: 16))); // Big-endian
       expect(digest.bigInt(endian: Endian.big),
           equals(BigInt.parse('0102030405060708', radix: 16))); // Big-endian
+      expect(digest.bigInt(endian: Endian.little),
+          equals(BigInt.parse('0807060504030201', radix: 16))); // Little-endian
     });
 
     test('number returns correct integer representation', () {
