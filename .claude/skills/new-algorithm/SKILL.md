@@ -1,6 +1,6 @@
 ---
 name: new-algorithm
-description: Implement a new hash/MAC/KDF algorithm in hashlib end-to-end — sink, wrapper, exports, cited test vectors, compare tests, benchmark, README row, changelog. Use when asked to add, implement, or port a hash algorithm, checksum, MAC, or KDF.
+description: Add a hash, checksum, MAC or KDF to hashlib end to end: sink, 32-bit twin, wrapper, exports, cited vectors, compare tests, benchmark, README, CHANGELOG. Use when asked to add, implement or port one.
 argument-hint: '<algorithm-name> [spec-url]'
 ---
 
@@ -53,11 +53,17 @@ Create `lib/src/algorithms/<family>/<name>.dart` (or flat
 
 **If the algorithm uses 64-bit words**, write THREE files:
 `<name>_64bit.dart` (native ints, VM), `<name>_32bit.dart` (lo/hi 32-bit
-pairs, JS-safe), and the dispatcher `<name>.dart` containing only:
+pairs, JS-safe), and the dispatcher `<name>.dart`, copied from
+`algorithms/blake2/blake2b.dart` so it lists both web conditions:
 
 ```dart
-export '<name>_64bit.dart' if (dart.library.js_interop) '<name>_32bit.dart';
+export '<name>_64bit.dart'
+    if (dart.library.js_interop) '<name>_32bit.dart'
+    if (dart.library.js) '<name>_32bit.dart';
 ```
+
+`dart.library.js_interop` is also true on dart2wasm, so wasm runs the
+`_32bit` twin too.
 
 Both variants must produce byte-identical output; Phase 3 proves it.
 
@@ -143,26 +149,21 @@ Then register it everywhere:
 
 ## Phase 4 — Benchmark, README, CHANGELOG
 
-- `benchmark/<name>.dart`: copy `benchmark/sha256.dart`'s shape —
-  `HashlibBenchmark` + one class per competing package that implements the
-  algorithm, each with the standard names (`CryptoBenchmark`,
-  `PointyCastleBenchmark`, `HashBenchmark`), and a standalone `main()` over
-  the three standard conditions `[5<<20,10]`, `[1<<10,5000]`, `[10,100000]`.
-  Wire it into `benchmark/benchmark.dart` only if at least one comparison
-  package exists. Do NOT regenerate BENCHMARK.md.
-- `README.md`: add a row to the matching Features table —
+- **Benchmark:** follow the `add-benchmark` skill (`benchmark/<name>.dart`
+  plus its group in `benchmark/benchmark.dart`). Do NOT regenerate
+  BENCHMARK.md.
+- `README.md`: add a row to the matching table under
+  `## 🧬 Supported algorithms` —
   `| \`<name>\` | \`<name>sum\` | [<SPEC-NAME>](spec-url) |` — keeping the
   table's existing column pattern.
-- `CHANGELOG.md`: bullet under the unreleased/top section in house style,
-  e.g. `- New hash algorithm: \`<name>\` #<issue>`— but do NOT create a new`# X.Y.Z`heading or touch`pubspec.yaml` version; releases are the
-  maintainer's call.
+- `CHANGELOG.md`: a bullet under `# _next_` (create it if missing), e.g.
+  `` - New hash algorithm: `<name>` #<issue> ``. Never create a `# X.Y.Z`
+  heading or touch the `pubspec.yaml` version; releases are the maintainer's
+  call.
 
 ## Phase 5 — Gate
 
-Run the `preflight` skill in `full`-enough scope: format, analyze
-`--fatal-infos`, `dart test -p vm`, `dart test -p node` (mandatory when twins
-exist), integration smoke test. Then report with the checklist from
-AGENTS.md's "New algorithm" quality bar, each box explicitly checked, plus
-which vector source each test cites. Leave everything uncommitted — the
-maintainer reviews the working tree and decides when to commit (AGENTS.md
-ground rule 6).
+Run the `preflight` skill, including the twins gate when there are twins and
+the coverage gate. Then report each phase above as done (or why not), plus
+which vector source each test cites. Leave everything uncommitted (AGENTS.md
+hard rule 7).

@@ -1,138 +1,96 @@
 ---
 name: release
-description: Prepare a hashlib release — changelog section, version bump, release-grade verification, bump commit — and hand the tag push to the maintainer. Also orchestrates the cross-repo cascade (convertlib → hashlib → cipherlib).
+description: Release hashlib: upstream check, version, CHANGELOG, Version X.Y.Z commit, tag, CI watch, pub.dev check, then the cipherlib constraint bump. Use when asked to release, publish, ship, cut a version, or tag.
 argument-hint: "[X.Y.Z | patch | minor | major]"
-disable-model-invocation: true
 ---
 
-# Release: prepare everything, push nothing
+# Release: tag-driven publish to pub.dev
 
-Pushing a `v*` tag to `bitanon/hashlib` triggers `release.yml`: version check
-→ full test matrix + pana → `dart pub publish -f` (irreversible) → GitHub
-Release with the **top CHANGELOG section as its notes**. This skill prepares a
-release so that pipeline cannot fail, then stops at the tag.
+Pushing tag `vX.Y.Z` runs `.github/workflows/release.yml`:
 
-## Step 0 — Sanity
+1. checks that the tag equals `pubspec.yaml`'s version;
+2. runs `test.yml` with `release: true` (adds the beta SDK and
+   `pana --exit-code-threshold 0` to the usual matrix);
+3. publishes to pub.dev via OIDC (`dart pub publish -f`, irreversible);
+4. creates a GitHub release whose notes are the **top CHANGELOG section**.
 
-```sh
-git fetch origin
-git status --short
-git log --oneline origin/master..HEAD ; git log --oneline HEAD..origin/master
-git tag --sort=-v:refname | head -3
-```
+Your job: make tag, pubspec and CHANGELOG agree, and push nothing CI will
+reject.
 
-- Behind origin → `git pull --ff-only` first.
-- Unrelated dirty files → stop and ask what to include.
-- Confirm which commits since the last tag are going into this release:
-  `git log --oneline v<last>..HEAD` — this is the raw material for the
-  changelog section.
+## Hard rules
 
-## Step 1 — Pick the version
+- **The maintainer picks the version.** Propose one with a reason and wait.
+- **Tag, `version:` and the top `# X.Y.Z` heading are identical, on one
+  commit.** CI hard-fails on a mismatch.
+- **Never move, reuse or delete a tag.** A botched release gets a new patch
+  version.
+- **Never run `dart pub publish`** (only `--dry-run`); CI publishes.
+- **Commit, push and tag only on the maintainer's go-ahead in the current
+  message.** Ask once, covering commit + push + tag together.
+- Release only from a clean `master` that is in sync with `origin/master`.
+  Never touch the `v1` maintenance branch unless asked.
 
-From the argument, or infer from the unreleased changes and confirm with the
-maintainer: breaking exported-API change → major; new algorithm/feature →
-minor; fixes, dependency bumps, internal refactors → patch. When inferring,
-state the choice and the reason before proceeding.
+## Steps
 
-## Step 2 — CHANGELOG.md
+0. **Upstream check.** If this release needs an unreleased `convertlib`
+   change, convertlib releases first (its own `release` skill), then bump
+   `convertlib: ^A.B.C` here, `dart pub get`, and add
+   `- Update \`convertlib\` dependency to A.B.C` to the CHANGELOG.
+1. **Preflight** (`preflight` skill with the `release` argument). Everything
+   green.
+2. **Propose the version.** Read what changed since the last tag:
+   ```sh
+   last=$(git describe --tags --abbrev=0)
+   git log --oneline $last..HEAD
+   git diff --stat $last..HEAD -- lib/
+   ```
+   - **major:** a removed or renamed exported symbol (including `$`-members),
+     changed hash output, or an SDK floor change;
+   - **minor:** a new algorithm, MAC, KDF, or public API;
+   - **patch:** a fix with unchanged output, a dependency bump, docs, or perf.
+3. **CHANGELOG:** rename `# _next_` to `# X.Y.Z`. If there is no `# _next_`,
+   write the section from the log above. House style: `-` bullets, imperative
+   and capitalized, backticked identifiers, nested details indented 2 spaces,
+   breaking changes as `- [**Breaking Changes**]:` with a sub-list. Only
+   user-visible changes; it becomes the release notes verbatim.
+4. **`pubspec.yaml`:** `version: X.Y.Z`. Update the README install snippet.
+5. **Verify and commit:**
+   ```sh
+   grep '^version:' pubspec.yaml; head -1 CHANGELOG.md   # both say X.Y.Z
+   git add CHANGELOG.md pubspec.yaml README.md
+   git commit -m "Version X.Y.Z"
+   ```
+6. **Push and wait for green** before tagging, so a CI failure costs a fix
+   commit instead of a burned version:
+   ```sh
+   git push origin master
+   gh run watch "$(gh run list --workflow=test.yml --branch master --limit 1 --json databaseId -q '.[0].databaseId')" --exit-status
+   ```
+7. **Tag and watch the release:**
+   ```sh
+   git tag vX.Y.Z && git push origin vX.Y.Z
+   gh run watch "$(gh run list --workflow=release.yml --limit 1 --json databaseId -q '.[0].databaseId')" --exit-status
+   ```
+   - Fails **before** publish → fix on `master` and release a new patch
+     version. Don't re-tag.
+   - Fails **after** publish → the release is live; fix the leftover (e.g. the
+     GitHub release) and say so.
+8. **Verify pub.dev** (can take a few minutes):
+   ```sh
+   curl -s https://pub.dev/api/packages/hashlib | python -c "import json,sys; print(json.load(sys.stdin)['latest']['version'])"
+   ```
+9. **Bump the dependent package.** In the cipherlib checkout (usually
+   `../cipherlib`, branch `main`; locate it, don't assume):
+   - set `hashlib: ^X.Y.Z` in `pubspec.yaml`, run `dart pub get`;
+   - run cipherlib's `preflight` (vm and node at least);
+   - add a bullet for the bump under cipherlib's `# _next_` (create it if
+     missing), in its emoji style;
+   - leave cipherlib's own version alone: releasing cipherlib is its own
+     `release` run, on the maintainer's request;
+   - commit (`Bump \`hashlib\` to \`^X.Y.Z\``) only with the maintainer's
+     go-ahead.
 
-Add a new section at the very top, matching house style exactly:
+## Report
 
-```markdown
-# X.Y.Z
-
-- New hash algorithm: `foo` #NN
-- Fix `Bar` finalization on empty input.
-- Update `convertlib` dependency to A.B.C
-```
-
-Rules: H1 `# X.Y.Z` (no "v", no date); `-` bullets, imperative, capitalized;
-identifiers and filenames in backticks; nested details as 2-space-indented
-sub-bullets; breaking changes as `- [**Breaking Changes**]:` with a sub-list.
-Write it for users — this text becomes the GitHub release notes verbatim
-(the workflow extracts everything between the first and second `# ` heading).
-Every user-visible commit since the last tag must be represented; internal
-churn (CI tweaks, test refactors) is omitted.
-
-## Step 3 — pubspec.yaml
-
-- Set `version: X.Y.Z`.
-- If this release exists to pick up a new `convertlib`, bump the caret
-  (`convertlib: ^A.B.C`) and run `dart pub get`.
-
-## Step 4 — Release-grade verification (all must pass)
-
-```sh
-dart format --output=none --set-exit-if-changed .
-dart analyze --fatal-infos
-dart test                     # all platforms: vm, node, chrome
-cd test_integration && dart pub get && dart run main.dart && cd ..
-dart pub global run pana --exit-code-threshold 0
-dart pub publish --dry-run
-```
-
-(`pana` missing → `sh scripts/globals.sh`.) Any failure stops the release;
-report it and do not proceed to Step 5. Do not shortcut `dart test` to
-`-p vm` here — the release workflow runs node and beta-SDK jobs that local
-VM-only runs won't predict.
-
-## Step 5 — Triple check, then commit
-
-The three strings that must be byte-identical, because CI hard-fails on
-mismatch and the changelog job publishes the top section:
-
-1. `pubspec.yaml` → `version: X.Y.Z`
-2. `CHANGELOG.md` first heading → `# X.Y.Z`
-3. The tag that will be pushed → `vX.Y.Z`
-
-Verify mechanically:
-
-```sh
-grep '^version:' pubspec.yaml
-head -1 CHANGELOG.md
-```
-
-Commit in house style — the maintainer invoking this skill is the explicit
-authorization for this one bump commit (it never extends to Step 6's pushes):
-
-```sh
-git add pubspec.yaml CHANGELOG.md
-git commit -m "Bump version to X.Y.Z"
-```
-
-(Include `and update convertlib dependency to A.B.C` in the message when
-that applies — see `git log` for precedent.)
-
-## Step 6 — Hand off the trigger
-
-**Do not run these.** Print them for the maintainer:
-
-```sh
-git push origin master
-git tag vX.Y.Z
-git push origin vX.Y.Z     # ← this publishes to pub.dev
-```
-
-If the maintainer says push in this session, push `master` and the tag, then
-watch the pipeline: `gh run watch` (or `gh run list --workflow=release.yml
---limit 1`), and report the result including the pub.dev publish step.
-
-## Cross-repo cascade
-
-When the change originates in `convertlib` (branch `master`) or must
-reach `cipherlib` (branch `main` — and note it has its own AGENTS.md). Locate
-the sibling checkout first — try `../convertlib` / `../cipherlib` relative
-to this repo, else search or ask; clone from `github.com/bitanon/<name>` if
-absent:
-
-1. Release `convertlib` first (same procedure; same workflow files).
-2. Wait until the new version is live:
-   `curl -s https://pub.dev/api/packages/convertlib | jq -r .latest.version`
-3. In hashlib: bump `convertlib: ^A.B.C`, `dart pub get`, adapt code,
-   changelog entry `- Update \`convertlib\` dependency to A.B.C`,
-   release hashlib.
-4. In cipherlib: bump `hashlib: ^X.Y.Z`, same drill.
-
-Never substitute a committed path `dependency_overrides` for this chain; a
-temporary override is fine for local verification but must not reach a
-commit — `dart pub publish --dry-run` in Step 4 would flag it anyway.
+Released version, both workflow run URLs and statuses, the pub.dev latest
+version, and the cipherlib bump (done, uncommitted, or why it was skipped).

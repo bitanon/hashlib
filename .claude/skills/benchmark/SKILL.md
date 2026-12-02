@@ -1,10 +1,10 @@
 ---
-name: bench
-description: Measure hashlib performance properly — per-algorithm before/after comparison for optimization work, compiled-exe runs, correct interpretation. Use when optimizing, when asked "is this faster", to compare against crypto/pointycastle/hash, or before/after any change to a hot path ($update, $process, sink internals).
+name: benchmark
+description: Measure a hashlib performance change before and after (compiled exe, interleaved runs, node for _32bit code) and prove identical output. Use when optimizing, "is this faster?", or any hot-path change.
 argument-hint: "<algorithm> [baseline-git-ref]"
 ---
 
-# Bench: trustworthy before/after numbers
+# Benchmark: trustworthy before/after numbers
 
 Performance is a headline feature of this package (BENCHMARK.md is marketing).
 But JIT warmup, machine load, and cross-machine variance produce lying
@@ -35,8 +35,8 @@ git stash pop                           # restore the change
 ```
 
 (For comparing two committed refs use a worktree instead:
-`git worktree add /tmp/hashlib-base <ref>` … compile there … then
-`git worktree remove /tmp/hashlib-base`.)
+`git worktree add ../hashlib-baseline <ref>` … `dart pub get` and compile
+there … then `git worktree remove ../hashlib-baseline`.)
 
 ### 2. Candidate (post-change)
 
@@ -51,9 +51,9 @@ dart compile exe benchmark/<algo>.dart -o build/bench_after
 for i in 1 2 3; do ./build/bench_before; ./build/bench_after; done
 ```
 
-Each `benchmark/<algo>.dart` has a standalone `main()` that prints all three
-standard conditions (5MB×10, 1KB×5000, 10B×100000) with `[best]` markers and
-`Nx fast`/`Nx slow` annotations relative to hashlib. If no per-algorithm file
+Each `benchmark/<algo>.dart` has a standalone `main()` that prints the three
+standard sizes (5MB, 1KB, 10B) with `[best]` markers and `Nx fast`/`Nx slow`
+annotations relative to hashlib. If no per-algorithm file
 exists for the code you changed, check which algorithms flow through the
 touched code path (e.g. `BlockHashSink.$process` affects everything) and
 benchmark 2–3 representative ones: one 32-bit (sha256), one 64-bit twin
@@ -99,8 +99,10 @@ node; ignore their lines if they crash.)
 ## Hard rules
 
 - **Never commit BENCHMARK.md from this skill.** The committed file is
-  regenerated wholesale by `sh scripts/benchmark.sh` on the maintainer's
-  reference machine only, and only when the maintainer asks. If your diff
+  regenerated wholesale by `sh scripts/benchmark.sh` or
+  `scripts\benchmark.bat` on one of the maintainer's reference machines
+  (named in the footer those scripts write), and only when the maintainer
+  asks. If your diff
   contains BENCHMARK.md changes, revert them.
 - `build/` is gitignored — leave artifacts there, never commit them.
 - Report a failed optimization honestly and recommend reverting it; "it

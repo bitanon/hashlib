@@ -1,6 +1,6 @@
 ---
 name: optimize
-description: Playbook for making a hashlib hot path faster - what the Dart VM, dart2js and dart2wasm actually charge for, the techniques that paid off here (and in convertlib), the traps, and how to prototype, verify and cover an optimization. Use before optimizing any sink ($update, $process, $finalize), a `_32bit` twin, a KDF inner loop, or when asked to "optimize", "make it faster" or "push the algorithm further". Use together with the bench skill for the before/after numbers.
+description: Measured playbook for making a hashlib hot path faster: VM/dart2js/wasm costs, what paid off, traps, proof. Read before optimizing a sink, a _32bit twin or a KDF loop, "make it faster", or "push the algorithm further".
 argument-hint: "<algorithm or file>"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "<algorithm or file>"
 
 Every claim here was measured. Each one says where it came from: **[hashlib]**
 claims cite the commit; **[convertlib]** claims were measured on the sibling
-codec library (AOT, AMD Ryzen 7 5800X, Dart 3.14) and transfer because they
+codec library (AOT on x64, Dart 3.14) and transfer because they
 are about the compilers, not the algorithm. Re-measure before relying on a
 number, but start from these.
 
@@ -33,7 +33,7 @@ knowledge is lost. Put the numbers in the commit message too.
    check against the cited test vectors, then timing. Compile with
    `dart compile exe` (AOT); JIT ranks differently.
 4. **Confirm in the real build** with `benchmark/<algo>.dart` compiled to an
-   exe, before vs after, interleaved (bench skill). The harness only ranks
+   exe, before vs after, interleaved (benchmark skill). The harness only ranks
    ideas: whole-program AOT inlines differently (section 2).
 5. **Prove identical output and keep coverage at 100%** (section 6).
 
