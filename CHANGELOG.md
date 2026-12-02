@@ -1,6 +1,6 @@
 # 2.4.4
 
-- Fixes Argon2 32bit implementation for dart2js #38
+- Fixes Argon2 32bit implementation for dart2js
 
 # 2.4.3
 
