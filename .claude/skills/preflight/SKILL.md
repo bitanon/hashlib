@@ -7,9 +7,9 @@ argument-hint: '[quick|full]'
 # Preflight: reproduce CI locally before it bounces
 
 CI for this repo is strict: `dart format --set-exit-if-changed`,
-`dart analyze --fatal-infos`, a 3-OS × {stable, 2.19} VM test matrix, a
-consumer integration run, and (for releases) node tests + `pana` with zero
-tolerance. This skill runs the equivalent locally, scaled to what actually
+`dart analyze --fatal-infos`, a 3-OS × {stable, 2.19} × {vm, node} test
+matrix, `dart test -P wasm`, a consumer integration run, and (for releases,
+`test.yml` with `release: true`) the beta SDK + `pana` with zero tolerance. This skill runs the equivalent locally, scaled to what actually
 changed, and produces a pass/fail report.
 
 ## Step 1 — Determine scope
@@ -71,6 +71,13 @@ cd test_integration && dart pub get && dart run main.dart && cd ..
 
 The run must complete without an exception; its output is prints, not
 assertions, so scan stderr/exit code.
+
+If anything under `lib/` changed (lib/ is at 100% line coverage; keep it):
+
+```sh
+sh scripts/coverage.sh            # scripts\coverage.bat on Windows
+dart run tool/check_coverage.dart # lists uncovered lib/ lines, exits 1
+```
 
 If `full`:
 

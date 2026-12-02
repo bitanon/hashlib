@@ -71,7 +71,19 @@ median hashlib rate. State machine + `dart --version`. Verdict rules:
 - Also glance at the competitor lines: if hashlib lost a `[best]` marker it
   previously held, say so.
 
-### 5. Web numbers (only when relevant)
+### 5. Prove the output is unchanged
+
+Speed counts only if every digest is byte-identical. Run the algorithm's
+vector tests and its `test/compare/` differential test; for a `_32bit` change
+also its twin test (`test/*_32bit_test.dart`) and `dart test -p node`. If the
+changed path has no known-answer coverage (a block boundary, a partial final
+block, a long input), dump digests of varied inputs from the baseline build
+(lengths 0, 1, blockLength-1, blockLength, blockLength+1, 1000, random data)
+and diff them against the candidate. The expected values come from the
+baseline or an external reference, never from the new code. The `optimize`
+skill has the full proof checklist.
+
+### 6. Web numbers (only when relevant)
 
 If the change touched a `_32bit` file, the VM benchmark says nothing about
 it — the `_32bit` code never runs on the VM. Compile to JS and run on node:

@@ -1,12 +1,22 @@
-# hashlib
+<h1 align="center">hashlib</h1>
 
-[![package version](https://img.shields.io/pub/v/hashlib?label=pub)](https://pub.dev/packages/hashlib)
-[![dart support](https://img.shields.io/badge/dart-%3E%3D%202.19.0-0175C2?logo=dart&logoColor=white)](https://dart.dev/guides/whats-new)
-[![likes](https://img.shields.io/pub/likes/hashlib?logo=dart)](https://pub.dev/packages/hashlib/score)
-[![pub points](https://img.shields.io/pub/points/hashlib?logo=dart&color=teal)](https://pub.dev/packages/hashlib/score)
-[![codecov](https://codecov.io/gh/bitanon/hashlib/branch/master/graph/badge.svg?token=PYVMZWSQNU)](https://codecov.io/gh/bitanon/hashlib)
-[![Test](https://github.com/bitanon/hashlib/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/bitanon/hashlib/actions/workflows/test.yml)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/bitanon/hashlib)
+<p align="center">
+  <b>Fast, pure-Dart hash functions, MACs, KDFs, and secure random.</b>
+</p>
+
+<p align="center">
+  MD2/4/5 &middot; SHA-1 &middot; SHA-2 &middot; SHA-3 &middot; SHAKE &middot; Keccak &middot; BLAKE2 &middot; xxHash &middot; RIPEMD &middot; SM3 &middot; HMAC &middot; Poly1305 &middot; Argon2 &middot; scrypt &middot; bcrypt &middot; PBKDF2 &middot; HOTP / TOTP &middot; CRC &middot; Adler-32 &middot; Secure random &middot; UUID
+</p>
+
+<p align="center">
+  <a href="https://pub.dev/packages/hashlib"><img src="https://img.shields.io/pub/v/hashlib?label=pub" alt="package version"></a>
+  <a href="https://dart.dev/guides/whats-new"><img src="https://img.shields.io/badge/dart-%3E%3D%202.19.0-0175C2?logo=dart&amp;logoColor=white" alt="dart support"></a>
+  <a href="https://pub.dev/packages/hashlib/score"><img src="https://img.shields.io/pub/likes/hashlib?logo=dart" alt="likes"></a>
+  <a href="https://pub.dev/packages/hashlib/score"><img src="https://img.shields.io/pub/points/hashlib?logo=dart&amp;color=teal" alt="pub points"></a>
+  <a href="https://codecov.io/gh/bitanon/hashlib"><img src="https://codecov.io/gh/bitanon/hashlib/branch/master/graph/badge.svg?token=PYVMZWSQNU" alt="codecov"></a>
+  <a href="https://github.com/bitanon/hashlib/actions/workflows/test.yml"><img src="https://github.com/bitanon/hashlib/actions/workflows/test.yml/badge.svg?branch=master" alt="Test"></a>
+  <a href="https://deepwiki.com/bitanon/hashlib"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
+</p>
 
 A pure-Dart library of secure hash functions, checksums, MACs, key-derivation
 functions, OTP generators, and secure random — a broad, fast, dependency-light
@@ -14,31 +24,26 @@ toolbox that runs everywhere Dart does.
 
 `hashlib` is the middle layer of a three-package family:
 
-[![convertlib](https://img.shields.io/badge/convertlib-informational?style=for-the-badge&logo=dart)](https://pub.dev/packages/convertlib) &rarr; [![hashlib](https://img.shields.io/badge/hashlib-success?style=for-the-badge&logo=dart)](https://pub.dev/packages/hashlib) &rarr; [![cipherlib](https://img.shields.io/badge/cipherlib-blue?style=for-the-badge&logo=dart)](https://pub.dev/packages/cipherlib)
+<p align="center">
+  <a href="https://pub.dev/packages/convertlib"><img src="https://img.shields.io/badge/convertlib-informational?style=for-the-badge&amp;logo=dart" alt="convertlib"></a>
+  &rarr;
+  <a href="https://pub.dev/packages/hashlib"><img src="https://img.shields.io/badge/hashlib-success?style=for-the-badge&amp;logo=dart" alt="hashlib"></a>
+  &rarr;
+  <a href="https://pub.dev/packages/cipherlib"><img src="https://img.shields.io/badge/cipherlib-blue?style=for-the-badge&amp;logo=dart" alt="cipherlib"></a>
+</p>
 
-It builds on `convertlib` for hex, Base32/Base64, and UTF-8 conversion, and
-that is its only runtime dependency.
+## ✨ Highlights
 
-## Highlights
+|     | Feature                               | What you get                                                                                                                                                                                                                   |
+| :-: | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                             |
+| 🔋  | **Batteries included**                | Ten hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), TOTP/HOTP, and RNG/UUID generators. |
+| 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                |
+| 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                              |
+| ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                              |
+| 🧩  | **Codecs and secure random built in** | Companion `codecs` and `random` libraries ship in the same package.                                                                                                                                                            |
 
-- **Runs on every platform**: pure Dart with no native code or FFI, so the same
-  library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows,
-  macOS, Linux), and the web (dart2js and dart2wasm).
-- **Batteries included**: ten hash families (MD, SHA-1, SHA-2, SHA-3,
-  SHAKE, Keccak, BLAKE2, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs
-  (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), TOTP/HOTP,
-  and RNG/UUID generators.
-- **One-shot or streaming**: hash a `String` or byte buffer in a single call,
-  or feed data incrementally through a reusable sink for large or chunked input.
-- **Password-grade KDFs**: Argon2id, scrypt, bcrypt, and PBKDF2 with named
-  `security` presets that make the cost/latency trade-off explicit.
-- **Fast**: outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks
-  (`crypto` stays slightly ahead on some 10-byte inputs), see the
-  [benchmarks](#benchmarks) below.
-- **Codecs and secure random built in**: companion `codecs` and `random`
-  libraries ship in the same package.
-
-## Install
+## 📦 Install
 
 ```yaml
 dependencies:
@@ -63,7 +68,7 @@ import 'package:hashlib/random.dart'; // randomBytes, uuid, HashlibRandom
 Full API reference:
 [hashlib library](https://pub.dev/documentation/hashlib/latest/).
 
-## Which tool do I need?
+## 🧭 Which tool do I need?
 
 A hash turns any input — text, a file, bytes — into a short, fixed-size
 "fingerprint". Different jobs need different tools. Here is the plain-English
@@ -88,7 +93,7 @@ Three rules of thumb if you are new to this:
 - **Unsure which cryptographic hash?** `sha256` is the safe universal default;
   `blake2b256` is faster. Avoid `md5` and `sha1` for anything security-related.
 
-## Quickstart
+## ⚡ Quickstart
 
 ```dart
 import 'package:hashlib/hashlib.dart';
@@ -101,11 +106,11 @@ void main() {
 
 Every algorithm follows the same shape: call it on a `String`, a `List<int>`,
 or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
-[Usage](#usage) section below shows one short recipe per task.
+[Usage](#-usage) section below shows one short recipe per task.
 
-## Supported algorithms
+## 🧬 Supported algorithms
 
-### Block hash algorithms
+### 🧱 Block hash algorithms
 
 | Algorithm   | Available methods                                                  |         Source         |
 | ----------- | ------------------------------------------------------------------ | :--------------------: |
@@ -132,7 +137,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 > `xxh64code`/`xxh3code` may round results above 2^53; use the `sum`/`hex`
 > variants for exact values.
 
-### Password / key derivation algorithms
+### 🔑 Password / key derivation algorithms
 
 | Algorithm | Available methods                                                | Source     |
 | --------- | ---------------------------------------------------------------- | ---------- |
@@ -141,28 +146,28 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | scrypt    | `Scrypt`, `scrypt`                                               | [RFC-7914] |
 | bcrypt    | `Bcrypt`, `bcrypt`, `bcryptSalt`, `bcryptVerify`, `bcryptDigest` |            |
 
-### Message authentication codes (MAC)
+### 🏷️ Message authentication codes (MAC)
 
 | Algorithm | Available methods                      | Source     |
 | --------- | -------------------------------------- | ---------- |
 | HMAC      | `HMAC`, `#.hmac`                       | [RFC-2104] |
 | Poly1305  | `Poly1305`, `poly1305`, `poly1305auth` | [RFC-8439] |
 
-### One-time passwords (2FA)
+### 📱 One-time passwords (2FA)
 
 | Algorithm | Available methods | Source     |
 | --------- | ----------------- | ---------- |
 | HOTP      | `HOTP`            | [RFC-4226] |
 | TOTP      | `TOTP`            | [RFC-6238] |
 
-### Checksums
+### ✅ Checksums
 
 | Algorithm | Available methods         | Source             |
 | --------- | ------------------------- | ------------------ |
 | CRC       | `crc16`, `crc32`, `crc64` | [Wikipedia][crc]   |
 | Adler-32  | `adler32`                 | [Wikipedia][adler] |
 
-### Random and UUID
+### 🎲 Random and UUID
 
 The `random` library provides random number generators through `HashlibRandom`
 (`secure`, `system`, `keccak`, `sha256`, `md5`, `xxh64`, `sm3`), plus helpers
@@ -192,7 +197,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 [crc]: https://en.wikipedia.org/wiki/Cyclic_redundancy_check
 [adler]: https://en.wikipedia.org/wiki/Adler-32
 
-## Security notes
+## 🔐 Security notes
 
 - **Hash passwords with a KDF, not a bare hash.** Store `argon2id` (or `scrypt`
   / `bcrypt`) output with an appropriate `security` preset — never a plain
@@ -210,7 +215,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
   to run in constant time; weigh the deployment environment before relying on it
   in side-channel-sensitive settings.
 
-## Testing and reliability
+## 🧪 Testing and reliability
 
 Correctness is the first-order goal of this library, and the test suite is built
 to enforce it. There are **700 test cases across 60+ files** that runs after
@@ -244,7 +249,7 @@ Every algorithm is checked in several independent ways:
 The algorithms compute exactly what their standards define,
 verified against official vectors and multiple independent
 implementations.
-Please still read the [Security notes](#security-notes) above:
+Please still read the [Security notes](#-security-notes) above:
 choose the right primitive for your threat model (a KDF for passwords, a
 cryptographic hash rather than a checksum where an adversary is involved),
 and note that pure-Dart execution makes no hard constant-time guarantee.
@@ -259,7 +264,7 @@ dart test -p vm        # fast, VM-only iteration
 [crypto]: https://pub.dev/packages/crypto
 [pointycastle]: https://pub.dev/packages/pointycastle
 
-## Usage
+## 🍳 Usage
 
 Short, focused snippets follow — one per task. Every algorithm listed in the
 tables above plugs into the same calls, and full runnable programs live in the
@@ -372,7 +377,9 @@ randomString(32);         // a random text token
 uuid.v4();                // a random UUID (v1/v3/v5/v6/v7/v8 also available)
 ```
 
-## Benchmarks
+<!-- file: BENCHMARK.md -->
+
+## 🚀 Benchmarks
 
 ### Libraries
 
@@ -851,7 +858,9 @@ uuid.v4();                // a random UUID (v1/v3/v5/v6/v7/v8 also available)
 >
 > Dart SDK version: 3.12.2 (stable) (Tue Jun 9 01:11:39 2026 -0700) on "macos_arm64"
 
-## License
+<!-- end BENCHMARK.md -->
+
+## 📄 License
 
 BSD 3-Clause License. See the [LICENSE](LICENSE) file for details. Issues and
 contributions are welcome at

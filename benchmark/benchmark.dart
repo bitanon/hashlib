@@ -379,7 +379,7 @@ Future<void> measureKeyDerivation() async {
 // ---------------------------------------------------------------------
 
 void dumpHeaders() {
-  dump("## Benchmarks");
+  dump("## 🚀 Benchmarks");
   dump('');
   dump("### Libraries");
   dump('');

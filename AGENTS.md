@@ -75,8 +75,11 @@ test_integration/             Separate mini-package; consumer smoke test run
 benchmark/                    Per-algo benchmarks + benchmark.dart aggregator
                               that generates BENCHMARK.md
 scripts/                      *.sh + *.bat twins: coverage, benchmark, globals
-.github/workflows/            test.yml (CI), release.yml (tag-triggered
-                              pub.dev publish), release-test.yml (big matrix)
+tool/                         check_coverage.dart (lib/ line-coverage gate),
+                              sync_benchmark_readme.dart (BENCHMARK.md → README)
+.github/workflows/            test.yml (CI; `release: true` adds beta SDK +
+                              pana), release.yml (tag-triggered pub.dev
+                              publish; calls test.yml with `release: true`)
 ```
 
 Generated, gitignored, do not edit or commit: `doc/`, `coverage/`, `build/`,
@@ -106,7 +109,9 @@ Run from the repo root.
 | dart2wasm (needs Chrome)  | `dart test -P wasm`                                                        |
 | Consumer smoke test       | `cd test_integration && dart pub get && dart run main.dart`                |
 | Coverage                  | `sh scripts/coverage.sh` (needs `sh scripts/globals.sh` once)              |
+| Coverage gate (lib/ 100%) | `dart run tool/check_coverage.dart` (after the coverage script)            |
 | Full BENCHMARK.md regen   | `sh scripts/benchmark.sh` — reference hardware only, see mistakes          |
+| Re-embed BENCHMARK.md     | `dart run tool/sync_benchmark_readme.dart` (benchmark.sh already runs it)  |
 | One algorithm's benchmark | `dart compile exe benchmark/<algo>.dart -o build/<algo> && ./build/<algo>` |
 | pub.dev score check       | `dart pub global run pana --exit-code-threshold 0`                         |
 
@@ -114,13 +119,16 @@ Default to `-p vm`. Run `-p node` in addition whenever the change touches a
 file with a `_32bit`/`_64bit` twin, a conditional import, `lib/src/random/`,
 or anything else that could behave differently on JS. Full three-platform runs
 (`dart test` = vm + node + chrome) and `dart test -P wasm` (dart2wasm, run by
-the release matrix only) are for release verification, not iteration — but
+CI on every push) are for final verification, not iteration — but
 run `-P wasm` when touching typed-data views or carry/overflow code, since
 dart2wasm has its own integer and `Uint8List`-view semantics.
 
 Step-by-step procedures for the recurring tasks — local CI gate
 (`preflight`), adding an algorithm (`new-algorithm`), benchmarking (`bench`),
-and release preparation (`release`) — live in `.claude/skills/<name>/SKILL.md`.
+optimizing a hot path (`optimize`: measured costs, techniques that paid off,
+traps; read it before any performance work, and record new measurements in
+it), and release preparation (`release`) — live in
+`.claude/skills/<name>/SKILL.md`.
 They auto-load as skills in Claude Code; every other agent should read the
 relevant file as plain-Markdown reference documentation before performing
 that task.
@@ -266,8 +274,11 @@ that task.
    _Rule: `doc/`, `coverage/`, `build/` are gitignored machine output —
    never edit, never commit. `BENCHMARK.md` is tracked but generated: it is
    only regenerated wholesale by `scripts/benchmark.sh` on the maintainer's
-   reference machine (Apple M3 Pro). Never commit benchmark numbers from any
-   other machine unless explicitly asked._
+   reference machine (Apple M3 Pro), which also re-embeds it verbatim in
+   README.md between the `<!-- file: BENCHMARK.md -->` and
+   `<!-- end BENCHMARK.md -->` markers (`tool/sync_benchmark_readme.dart`).
+   Never commit benchmark numbers from any other machine unless explicitly
+   asked._
 
 8. **Registry drift.** Adding an algorithm but forgetting one of its
    registration points — or conversely, spending effort on the deprecated
@@ -427,6 +438,7 @@ be removed before commit (CI and pana will not tolerate it).
 Repo differences to remember: hashlib and convertlib use branch `master`;
 cipherlib uses `main`. Each sibling has its own agent guide (`AGENTS.md`) —
 follow it when working there. hashlib is the only one with `chrome` in its
-default `dart test` platforms; all three run `dart test -P wasm` (dart2wasm on
-Chrome) in CI — cipherlib on every push, convertlib and hashlib in the
-release matrix only.
+default `dart test` platforms. All three share the same CI layout: one
+`test.yml` (vm + node matrix, `dart test -P wasm` on every push, coverage)
+whose `release: true` input adds the beta SDK and pana, called by
+`release.yml` on tag push.

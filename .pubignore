@@ -5,6 +5,7 @@
 /doc
 /build
 /scripts
+/tool
 /.github
 /dart-*
 /.claude
