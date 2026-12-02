@@ -162,8 +162,14 @@ class Argon2Internal {
       }
     }
 
-    // final block
-    blake2b.reset();
+    // final block: V_{r+1} = H^(T - 32r)(V_r), a BLAKE2b whose digest size is
+    // the remaining length j (32 < j <= 64), per RFC 9106 section 3.3.
+    // Reuse the 64-byte sink when j is 64, as for every 1024-byte block.
+    if (j == 64) {
+      blake2b.reset();
+    } else {
+      blake2b = Blake2bHash(j);
+    }
     blake2b.add(hash);
     hash = blake2b.digest().bytes;
     for (i = 0; i < j; ++i, ++offset) {

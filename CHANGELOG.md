@@ -6,6 +6,12 @@
     Pass `endian: Endian.little` to get the old values.
   - `fromHex` (re-exported from `package:hashlib/codecs.dart`) now throws a
     `FormatException` on input values outside `0..255`.
+- [**Breaking Changes**]
+  - Fix Argon2 tags longer than 64 bytes to follow RFC 9106: the last block of
+    the variable-length hash is now a BLAKE2b of the remaining length, not a
+    truncated 64-byte BLAKE2b. Tags over 64 bytes whose length is not a
+    multiple of 32 change and now match other Argon2 implementations; tags of
+    up to 64 bytes are unchanged.
 
 # 2.4.4
 

@@ -313,6 +313,74 @@ void main() {
     });
   });
 
+  // Tags longer than 64 bytes use the variable-length hash H' of RFC 9106
+  // section 3.3, whose last block is H^(T - 32r)(V_r): a BLAKE2b with the
+  // remaining length as its digest size, not a truncated 64-byte BLAKE2b.
+  // Lengths that are not a multiple of 32 used to come out wrong; 128 is a
+  // control that was always right.
+  //
+  // password = "password", salt = "some salt", t = 2, m = 16, p = 1.
+  // Generated with two independent implementations that agree byte for byte:
+  // pointycastle 3.9.1 `Argon2BytesGenerator` (`process`) and argon2 1.0.1
+  // `Argon2BytesGenerator` (`generateBytes`), each initialized with
+  // `Argon2Parameters(type, salt, iterations: 2, memory: 16, lanes: 1,
+  // version: v)` and the given output length.
+  group('Argon2 tags longer than 64 bytes', () {
+    const vectors = {
+      'argon2d v19 65':
+          '54801e7ba8be9555ec9399427d3eea0702bfc43c726dfc422d9d72101c1b0ccb'
+              'aab4936fe34e1f661bff7414d79d8eae70508eb23096271c4a707d594f519919'
+              'ca',
+      'argon2i v19 65':
+          '9bff29d384b52484ede82c09dbf91a6cba5a7cd2534c9f48c4e49f3dc45685ba'
+              '275e075461178acd72bb7a7e74e341c772867f8e430e388c5af1f2174a9d8bb4'
+              '76',
+      'argon2id v19 65':
+          '57a68d49331d1a0cd6169bf996bf020a1366cdc40732efd41dc23aa1ac9f3d20'
+              '19f122eae9504afca79f4997f7668a720b34efd1c0d4d69245f22f3db8faba09'
+              'c2',
+      'argon2id v19 100':
+          '8ea88a71e62892b3c170fdd737ffbfa36754d065e52f304dbf3077d9b89c7d88'
+              '6abefb292f246a934c1d7c1af7b928993c18df26285f967a890bb4dd37bcc41f'
+              '31e394bf602e2a863fe9eaf92b8c508911605d086678ca0496ddadfaa7d44c5a'
+              '4eb02009',
+      'argon2id v19 128':
+          'd89e6c61e022d606f27124e22703bf7b075992869b01db6182f27b74b9c313f5'
+              '2a6e2bc2245360b29cdfbe98479f127d64f3e57674a324ac38a8ac16968e9a2d'
+              '7c8f5c348db236562147bee16673358d412e7d8931df455b89b96629c3e870d0'
+              '2296ea747471f260a716382428a9eba6c56258ac03cb16a19a2ad040e2129d16',
+      'argon2d v16 100':
+          'b3867ccc77412931418ee0ce6e24edd923a36390c927e2d36aefe05cd7ec9477'
+              'f6a27c9d9df0698f69d63aeed7f5b6b2e78d7a40ee8e37eb9bc838034b88d7a6'
+              '7cb4d615b2ed2033d3f5b8c7dc71e738b457752c2baf568b0890be1a67930f23'
+              'cbe6c105',
+      'argon2i v16 100':
+          '18592de57db179f6980e205d99d538179da9e9c527816a9e79baef3bd635c926'
+              '4cf336cdf98f1bf99ed712a73290b8390aff3505b839955c1d40f3551d97c3ca'
+              '72b63502a7392d4d4b9bb97cc770b4b3b4c9501dc5532304fad4167221239176'
+              'be468546',
+      'argon2id v16 65':
+          'cfece19abd5458e29e1ee0a2daf172348453144469d88589eebab27744a586b7'
+              'e9ea2dbc6a73486c61084b850beb4cac03c26755dd776b2493c8b48dfa5d271f'
+              'c8',
+    };
+    vectors.forEach((name, hex) {
+      test(name, () {
+        final parts = name.split(' ');
+        final argon2 = Argon2(
+          type: Argon2Type.fromName(parts[0]),
+          version: parts[1] == 'v19' ? Argon2Version.v13 : Argon2Version.v10,
+          hashLength: int.parse(parts[2]),
+          iterations: 2,
+          parallelism: 1,
+          memorySizeKB: 16,
+          salt: 'some salt'.codeUnits,
+        );
+        expect(argon2.convert('password'.codeUnits).hex(), hex);
+      });
+    });
+  });
+
   group('Argon2Context Tests', () {
     // Test for Argon2Context constructor
     test('Creates Argon2Context with valid parameters', () {
