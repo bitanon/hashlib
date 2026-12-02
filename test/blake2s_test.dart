@@ -179,4 +179,176 @@ void main() {
           "d19a652b914f52e1437a5273d74aee9aba8921bbde5656ebddc8ffa8");
     });
   });
+
+  // Differential vectors from Python's `hashlib.blake2s` (CPython 3.14.5,
+  // the BLAKE2 reference C code), generated with `py -3 -I` on:
+  //
+  //   import hashlib
+  //   def msg(n): return bytes((i * 31 + n) & 0xFF for i in range(n))
+  //   MODES = {'plain': {},
+  //            'salt+person': {'salt': SALT, 'person': PERSON},
+  //            'key32': {'key': bytes(range(32))},
+  //            'key1+salt+person': {'key': b'\x80', 'salt': SALT,
+  //                                 'person': PERSON}}
+  //   # SALT = bytes(range(0x10, 0x18)), PERSON = b'hashlib!'
+  //   # sweep: sha256 over the concatenated digests of every
+  //   #   digest_size d in 1..32 (outer) and length n in 0..99 (inner)
+  //   hashlib.sha256(b''.join(hashlib.blake2s(msg(n), digest_size=d, **kw)
+  //       .digest() for d in range(1, 33) for n in range(100))).hexdigest()
+  //   # single: hashlib.blake2s(msg(n), digest_size=d, **kw).hexdigest()
+  group('blake2s differential with Python hashlib', () {
+    final salt = List<int>.generate(8, (i) => 0x10 + i);
+    final person = 'hashlib!'.codeUnits;
+    List<int> msg(int n) => List<int>.generate(n, (i) => (i * 31 + n) & 0xFF);
+
+    HashBase algo(String mode, int d) {
+      switch (mode) {
+        case 'plain':
+          return Blake2s(d);
+        case 'salt+person':
+          return Blake2s(d, salt: salt, aad: person);
+        case 'key32':
+          return Blake2s(d).mac.by(List<int>.generate(32, (i) => i))
+              as HashBase;
+        default: // key1+salt+person
+          return Blake2s(d).mac.by([0x80], salt: salt, aad: person) as HashBase;
+      }
+    }
+
+    const sweeps = {
+      'plain':
+          'ed856e91234e6b95304009beca470e26b929bc2a710e054f1b83b01119adf37e',
+      'salt+person':
+          '9cd688c4de40dae517472d259528027351494ce9151f01d5841ceb6344c4256b',
+      'key32':
+          '29541da6f15a6fdfd3df926eca70fca0c51bae48180c4314a13cecb9c1045b2e',
+      'key1+salt+person':
+          '0ac35c0423d7653d7ef670840d154d98d2d148cc436208de8885360224a62d51',
+    };
+    sweeps.forEach((mode, expected) {
+      test('$mode: digest sizes 1..32 x lengths 0..99', () {
+        final all = <int>[];
+        for (int d = 1; d <= 32; ++d) {
+          final h = algo(mode, d);
+          for (int n = 0; n < 100; ++n) {
+            all.addAll(h.convert(msg(n)).bytes);
+          }
+        }
+        expect(sha256.convert(all).hex(), expected);
+      });
+    });
+
+    const singles = [
+      [
+        'plain',
+        32,
+        63,
+        '2c8dd033bfd8ce1b9ecdd73c6ccab230441b1c15803e8b3461c4d0efc82d662a'
+      ],
+      [
+        'plain',
+        32,
+        64,
+        '8ed421a420abf8fdd0add26128bc6ac5116776728b6f9b251746f5ec706f632c'
+      ],
+      [
+        'plain',
+        32,
+        65,
+        '2cb21fe8c110fe957be7d2117649b9901a4cf8843bff3c85d99575ace0d2a1c1'
+      ],
+      ['plain', 16, 128, '0b97791399a06bda446dba2dcbf11620'],
+      ['plain', 20, 129, '3a6c65eb9208170ecc70bab404a5ce34b733d2f6'],
+      [
+        'plain',
+        28,
+        0,
+        '1fa1291e65248b37b3433475b2a0dd63d54a11ecc4e3e034e7bc1ef4'
+      ],
+      [
+        'salt+person',
+        32,
+        63,
+        '9c6884b841147f93dac87a8d24d78fa076cf9e40d574ae803920ca4201b77570'
+      ],
+      [
+        'salt+person',
+        32,
+        64,
+        '1498cd026f38da388b52290e8fbff39d56a4d5bf5e8a5ea2e3eb63cd2f3337fa'
+      ],
+      [
+        'salt+person',
+        32,
+        65,
+        '7362d3a1f18902a49836b4bcdfc63f1dfcd4d59757fcf49305d41053c208eedd'
+      ],
+      ['salt+person', 16, 128, 'f83e05d20db548877a7d58b7f8d1a59b'],
+      ['salt+person', 20, 129, 'cd3b74db2be9c7d74169195f67d8890f1a20a4f1'],
+      [
+        'salt+person',
+        28,
+        0,
+        'cdfa234cf8a2093d9cb0e7aa67913663279cbd8035776abeb2191eb2'
+      ],
+      [
+        'key32',
+        32,
+        63,
+        '4d3be486942e8338a6e38dc531f666ddfac194ecfaaa57171fa9c48ba7c55dc2'
+      ],
+      [
+        'key32',
+        32,
+        64,
+        'bc73080da7e2b12e204311809d02299f7e2d2525cf3e69eee3c9535f898008f4'
+      ],
+      [
+        'key32',
+        32,
+        65,
+        '3855498eba2a91b539498268b8fa33e88190783e7f61f89dc9126194910504b6'
+      ],
+      ['key32', 16, 128, '30bb0fae9d3dd75f2d32e29e09f53644'],
+      ['key32', 20, 129, 'ff6f43f0f8615546735c80d71adea00dba596f8c'],
+      [
+        'key32',
+        28,
+        0,
+        '07b3d87f6867837673308ca7fa4d27aba7405a924b5a3881dc5d48e1'
+      ],
+      [
+        'key1+salt+person',
+        32,
+        63,
+        'bd5b58d12147ff07c4ece72b5f3233cd11d6d80b837e2ff080f95109ba3c3b50'
+      ],
+      [
+        'key1+salt+person',
+        32,
+        64,
+        'b02c9401f4df4087b74e563274f9c5cc663f62a8740f32a98ed198bb91cba051'
+      ],
+      [
+        'key1+salt+person',
+        32,
+        65,
+        '95a500290d43733ea80402d49bfa14e6212c1313ec727b20cbd1064f524426e6'
+      ],
+      ['key1+salt+person', 16, 128, '5bffeb2c2a3ce0eff12a2474c30a622e'],
+      ['key1+salt+person', 20, 129, '0a63adb24c3f964c28c7a226d8d61e8ffc889634'],
+      [
+        'key1+salt+person',
+        28,
+        0,
+        '524a887de2780c597da86a591bbc9e76d0f4d3eefa96c60d43f867fe'
+      ],
+    ];
+    for (final v in singles) {
+      final mode = v[0] as String, d = v[1] as int, n = v[2] as int;
+      test('$mode: ${d * 8}-bit digest of $n bytes', () {
+        expect(algo(mode, d).convert(msg(n)).hex(), v[3]);
+      });
+    }
+  });
 }
