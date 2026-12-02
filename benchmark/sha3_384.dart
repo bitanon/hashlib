@@ -16,7 +16,7 @@ class HashlibBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    return hashlib.sha384.convert(input).bytes;
+    return hashlib.sha3_384.convert(input).bytes;
   }
 }
 
