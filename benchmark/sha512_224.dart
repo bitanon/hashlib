@@ -41,7 +41,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    final d = pc.SHA512tDigest(16);
+    final d = pc.SHA512tDigest(28);
     return d.process(input);
   }
 }

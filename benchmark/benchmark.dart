@@ -10,9 +10,12 @@ import 'argon2.dart' as argon2;
 import 'bcrypt.dart' as bcrypt;
 import 'blake2b.dart' as blake2b;
 import 'blake2s.dart' as blake2s;
+import 'checksum.dart' as checksum;
 import 'hmac_md5.dart' as md5_hmac;
 import 'hmac_sha1.dart' as sha1_hmac;
 import 'hmac_sha256.dart' as sha256_hmac;
+import 'keccak256.dart' as keccak256;
+import 'md2.dart' as md2;
 import 'md4.dart' as md4;
 import 'pbkdf2.dart' as pbkdf2;
 import 'md5.dart' as md5;
@@ -31,6 +34,10 @@ import 'sha3_256.dart' as sha3_256;
 import 'sha3_384.dart' as sha3_384;
 import 'sha3_512.dart' as sha3_512;
 import 'sha512.dart' as sha512;
+import 'sha512_224.dart' as sha512_224;
+import 'sha512_256.dart' as sha512_256;
+import 'shake128.dart' as shake128;
+import 'shake256.dart' as shake256;
 import 'sm3.dart' as sm3;
 import 'xxhash.dart' as xxhash;
 
@@ -50,6 +57,9 @@ void dump(String message) {
 /// group hashlib is listed first, so it is the baseline in a cell.
 Map<String, List<Benchmark>> buildHashFunctions(int size) {
   return {
+    "MD2": [
+      md2.HashlibBenchmark(size),
+    ],
     "MD4": [
       md4.HashlibBenchmark(size),
       md4.PointyCastleBenchmark(size),
@@ -103,6 +113,16 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
       sha512.HashBenchmark(size),
       sha512.PointyCastleBenchmark(size),
     ],
+    "SHA-512/224": [
+      sha512_224.HashlibBenchmark(size),
+      sha512_224.CryptoBenchmark(size),
+      sha512_224.PointyCastleBenchmark(size),
+    ],
+    "SHA-512/256": [
+      sha512_256.HashlibBenchmark(size),
+      sha512_256.CryptoBenchmark(size),
+      sha512_256.PointyCastleBenchmark(size),
+    ],
     "SHA3-224": [
       sha3_224.HashlibBenchmark(size),
       sha3_224.PointyCastleBenchmark(size),
@@ -118,6 +138,18 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     "SHA3-512": [
       sha3_512.HashlibBenchmark(size),
       sha3_512.PointyCastleBenchmark(size),
+    ],
+    "SHAKE-128": [
+      shake128.HashlibBenchmark(size),
+      shake128.PointyCastleBenchmark(size),
+    ],
+    "SHAKE-256": [
+      shake256.HashlibBenchmark(size),
+      shake256.PointyCastleBenchmark(size),
+    ],
+    "Keccak-256": [
+      keccak256.HashlibBenchmark(size),
+      keccak256.PointyCastleBenchmark(size),
     ],
     "RIPEMD-128": [
       ripemd128.HashlibBenchmark(size),
@@ -162,6 +194,18 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     "SM3": [
       sm3.HashlibBenchmark(size),
       sm3.PointyCastleBenchmark(size),
+    ],
+    "CRC16": [
+      checksum.CRC16Benchmark(size, "hashlib"),
+    ],
+    "CRC32": [
+      checksum.CRC32Benchmark(size, "hashlib"),
+    ],
+    "CRC64": [
+      checksum.CRC64Benchmark(size, "hashlib"),
+    ],
+    "Adler-32": [
+      checksum.Adler32Benchmark(size, "hashlib"),
     ],
   };
 }
