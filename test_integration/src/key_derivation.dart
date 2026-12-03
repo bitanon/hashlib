@@ -60,4 +60,17 @@ void keyDerivation() {
   check('PBKDF2 verify', kdf.verify(kdf.convert(pw).bytes, pw), true);
   check('PBKDF2 == pbkdf2()', kdf.convert(pw).hex(),
       pbkdf2(pw, iv, 100, 32).hex());
+
+  // RFC 5869, appendix A.1 (HKDF-SHA256)
+  final ikm = List.filled(22, 0x0b);
+  final hkdfSalt = fromHex('000102030405060708090a0b0c');
+  final info = fromHex('f0f1f2f3f4f5f6f7f8f9');
+  const okm = '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c'
+      '5db02d56ecc4c5bf34007208d5b887185865';
+  final hkdfKdf = sha256.hkdf(salt: hkdfSalt, info: info, keyLength: 42);
+  check('HKDF/SHA-256 RFC 5869', hkdfKdf.convert(ikm).hex(), okm);
+  check('hkdf()', hkdf(ikm, salt: hkdfSalt, info: info, keyLength: 42).hex(),
+      okm);
+  check('HKDF extract', hkdfKdf.extract(ikm).hex(),
+      '077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5');
 }

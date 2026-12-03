@@ -2,9 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:convert';
-import 'dart:typed_data';
 
-import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/algorithms/rapidhash/rapidhash.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 
