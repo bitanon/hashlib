@@ -8,13 +8,23 @@ import 'package:test/test.dart';
 void main() {
   group('Adler-32 test', () {
     test("name", () {
-      expect(adler32.name, 'ALDER-32');
+      expect(adler32.name, 'ADLER-32');
     });
     test('adler32code with empty string', () {
       expect(adler32code(""), 1);
     });
     test('adler32code with a string', () {
       expect(adler32code("Wikipedia"), 300286872);
+    });
+    // Expected values from CPython zlib.adler32:
+    //   hex(zlib.adler32(bytes([0])))                  -> 0x10001
+    //   hex(zlib.adler32(bytes([0, 255, 1, 128, 127]))) -> 0x5830200
+    test("code unit 256 ('Ā') is read as byte 0", () {
+      expect(adler32code('Ā'), 0x10001);
+    });
+    test('input values outside 0..255 are masked to 8 bits', () {
+      final input = <int>[0x100, 0x1FF, 0x101, 0x180, -129];
+      expect(adler32.convert(input).number(), 0x5830200);
     });
     test('sink test', () {
       final sink = Adler32Hash();

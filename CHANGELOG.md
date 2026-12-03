@@ -26,6 +26,10 @@
     silently covering only its first 2^32 values.
   - `RNG.md5` now generates from MD5; it used MD4. Seeded `RNG.md5`
     sequences change.
+  - `adler32` now reads each input value as a byte (`& 0xFF`), like every
+    other algorithm; it summed values above 255 as they were, so strings with
+    code units above 255 hashed differently from their bytes.
+  - `adler32.name` is now `'ADLER-32'`; it was misspelled `'ALDER-32'`.
 
 # 2.4.4
 

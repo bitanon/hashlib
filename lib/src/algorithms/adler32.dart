@@ -29,7 +29,7 @@ class Adler32Hash extends HashDigestSink {
   @override
   void $process(List<int> chunk, int start, int end) {
     for (; start < end; start++) {
-      a = (a + chunk[start]) % _adler32Mod;
+      a = (a + (chunk[start] & 0xFF)) % _adler32Mod;
       b = (b + a) % _adler32Mod;
     }
   }

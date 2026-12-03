@@ -25,7 +25,7 @@ class _Adler32 extends HashBase {
   const _Adler32();
 
   @override
-  final String name = 'ALDER-32';
+  final String name = 'ADLER-32';
 
   @override
   Adler32Hash createSink() => Adler32Hash();
