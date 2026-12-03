@@ -16,6 +16,7 @@ export 'core/registry.dart';
 export 'crc16.dart';
 export 'crc32.dart';
 export 'crc64.dart';
+export 'hkdf.dart';
 export 'hmac.dart';
 export 'hotp.dart';
 export 'keccak224.dart';

@@ -37,7 +37,7 @@ toolbox that runs everywhere Dart does.
 |     | Feature                               | What you get                                                                                                                                                                                                                   |
 | :-: | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                             |
-| 🔋  | **Batteries included**                | Ten hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), TOTP/HOTP, and RNG/UUID generators. |
+| 🔋  | **Batteries included**                | Ten hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
 | 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                |
 | 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                              |
 | ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                              |
@@ -144,6 +144,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | --------- | ---------------------------------------------------------------- | ---------- |
 | Argon2    | `Argon2`, `argon2d`, `argon2i`, `argon2id`, `argon2Verify`       | [RFC-9106] |
 | PBKDF2    | `PBKDF2`, `pbkdf2`, `#.pbkdf2`                                   | [RFC-8018] |
+| HKDF      | `HKDF`, `hkdf`, `#.hkdf`                                         | [RFC-5869] |
 | scrypt    | `Scrypt`, `scrypt`                                               | [RFC-7914] |
 | bcrypt    | `Bcrypt`, `bcrypt`, `bcryptSalt`, `bcryptVerify`, `bcryptDigest` |            |
 
@@ -191,6 +192,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 [RFC-9106]: https://datatracker.ietf.org/doc/html/rfc9106
 [RFC-8018]: https://datatracker.ietf.org/doc/html/rfc8018
 [RFC-7914]: https://datatracker.ietf.org/doc/html/rfc7914
+[RFC-5869]: https://datatracker.ietf.org/doc/html/rfc5869
 [RFC-2104]: https://datatracker.ietf.org/doc/html/rfc2104
 [RFC-8439]: https://datatracker.ietf.org/doc/html/rfc8439
 [RFC-4226]: https://datatracker.ietf.org/doc/html/rfc4226

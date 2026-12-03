@@ -45,6 +45,8 @@
     as the reference does; they threw `Unknown version`.
 - [**New**]
   - `whirlpool` (ISO/IEC 10118-3), with `whirlpoolsum` #15
+  - HKDF ([RFC 5869](https://datatracker.ietf.org/doc/html/rfc5869)): `HKDF`,
+    `hkdf`, and `#.hkdf` on block hashes and MACs.
   - `TOTP.verify(code, window: 1)` checks a code against the current period
     and its neighbors.
   - `HOTP.uri` and `TOTP.uri` give the `otpauth://` Key Uri Format string
