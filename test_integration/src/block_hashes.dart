@@ -31,6 +31,8 @@ void blockHashes() {
     'BLAKE2s-256': blake2s256,
     'BLAKE2b-160': blake2b160,
     'BLAKE2b-512': blake2b512,
+    'BLAKE3': blake3,
+    'BLAKE3/64': blake3.of(64),
     'RIPEMD-128': ripemd128,
     'RIPEMD-160': ripemd160,
     'RIPEMD-256': ripemd256,
@@ -56,6 +58,7 @@ void blockHashes() {
   check('xxh64sum', xxh64sum(text), xxh64.string(text).hex());
   check('xxh3sum', xxh3sum(text), xxh3.string(text).hex());
   check('xxh128sum', xxh128sum(text), xxh128.string(text).hex());
+  check('blake3sum', blake3sum(text), blake3.string(text).hex());
   check('xxh32code', xxh32code(text), xxh32.string(text).number(32));
 
   // RFC 1321, RFC 6234, FIPS 202 and ISO/IEC 10118-3 vectors for "abc"
@@ -75,4 +78,7 @@ void blockHashes() {
       blake2b512.string('abc').hex(),
       'ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d1'
           '7d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923');
+  // BLAKE3 test_vectors.json, input_len 0
+  check('BLAKE3 ""', blake3sum(''),
+      'af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262');
 }

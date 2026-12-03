@@ -34,14 +34,14 @@ toolbox that runs everywhere Dart does.
 
 ## ✨ Highlights
 
-|     | Feature                               | What you get                                                                                                                                                                                                                   |
-| :-: | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                             |
-| 🔋  | **Batteries included**                | Ten hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
-| 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                |
-| 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                              |
-| ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                              |
-| 🧩  | **Codecs and secure random built in** | Companion `codecs` and `random` libraries ship in the same package.                                                                                                                                                            |
+|     | Feature                               | What you get                                                                                                                                                                                                                                    |
+| :-: | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                                              |
+| 🔋  | **Batteries included**                | Eleven hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
+| 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                                 |
+| 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                                               |
+| ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                                               |
+| 🧩  | **Codecs and secure random built in** | Companion `codecs` and `random` libraries ship in the same package.                                                                                                                                                                             |
 
 ## 📦 Install
 
@@ -125,6 +125,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | Keccak      | `keccak224`, `keccak256`, `keccak384`, `keccak512`                 |     [Team Keccak]      |
 | Blake2b     | `blake2b160`, `blake2b256`, `blake2b384`, `blake2b512`             |       [RFC-7693]       |
 | Blake2s     | `blake2s128`, `blake2s160`, `blake2s224`, `blake2s256`             |       [RFC-7693]       |
+| BLAKE3      | `Blake3`, `blake3`, `blake3sum`, `#.of`, `#.deriveKey`             |        [BLAKE3]        |
 | xxHash-32   | `XXHash32`, `xxh32`, `xxh32code`                                   |       [Cyan4973]       |
 | xxHash-64   | `XXHash64`, `xxh64`, `xxh64code`                                   |       [Cyan4973]       |
 | xxHash3-64  | `XXH3`, `xxh3`, `xxh3code`                                         |       [Cyan4973]       |
@@ -154,6 +155,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | --------- | -------------------------------------- | ---------- |
 | HMAC      | `HMAC`, `#.hmac`                       | [RFC-2104] |
 | Poly1305  | `Poly1305`, `poly1305`, `poly1305auth` | [RFC-8439] |
+| BLAKE3    | `blake3.mac`                           | [BLAKE3]   |
 
 ### 📱 One-time passwords (2FA)
 
@@ -187,6 +189,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 [Team Keccak]: https://keccak.team/
 [RFC-7693]: https://datatracker.ietf.org/doc/html/rfc7693
 [Cyan4973]: https://github.com/Cyan4973/xxHash
+[BLAKE3]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
 [ISO/IEC 10118-3:2018]: https://www.iso.org/standard/67116.html
 [GB/T 32905-2016]: https://www.codeofchina.com/standard/GBT32905-2016.html
 [RFC-9106]: https://datatracker.ietf.org/doc/html/rfc9106

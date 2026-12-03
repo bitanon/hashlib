@@ -10,6 +10,7 @@ import 'argon2.dart' as argon2;
 import 'bcrypt.dart' as bcrypt;
 import 'blake2b.dart' as blake2b;
 import 'blake2s.dart' as blake2s;
+import 'blake3.dart' as blake3;
 import 'checksum.dart' as checksum;
 import 'hmac_md5.dart' as md5_hmac;
 import 'hmac_sha1.dart' as sha1_hmac;
@@ -185,6 +186,9 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
       blake2b.HashlibBenchmark(size),
       blake2b.PointyCastleBenchmark(size),
       blake2b.CryptographyBenchmark(size),
+    ],
+    "BLAKE3": [
+      blake3.HashlibBenchmark(size),
     ],
     "Poly1305": [
       poly1305.HashlibBenchmark(size),
