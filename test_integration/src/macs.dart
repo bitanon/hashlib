@@ -14,6 +14,11 @@ void macs() {
   show('BLAKE2b-MAC/224', Blake2b(28).mac.by(pw).string(text));
   show('BLAKE2s-MAC/256', blake2s256.mac.by(pw).string(text));
 
+  // BLAKE3 test_vectors.json, keyed_hash, input_len 0
+  final b3key = 'whats the Elvish word for friend'.codeUnits;
+  check('BLAKE3 keyed', blake3.mac.by(b3key).convert([]).hex(),
+      '92b2b75604ed3c761f9d6f62392c8a9227ad0ea3f09573e783f1498a4ed60d26');
+
   // RFC 4231, test case 2
   final jefe = 'Jefe'.codeUnits;
   final message = 'what do ya want for nothing?'.codeUnits;

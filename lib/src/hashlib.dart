@@ -6,6 +6,7 @@ export 'argon2.dart';
 export 'bcrypt.dart';
 export 'blake2b.dart';
 export 'blake2s.dart';
+export 'blake3.dart';
 export 'core/block_hash.dart';
 export 'core/hash_base.dart';
 export 'core/hash_digest.dart';

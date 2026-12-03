@@ -73,4 +73,9 @@ void keyDerivation() {
       okm);
   check('HKDF extract', hkdfKdf.extract(ikm).hex(),
       '077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5');
+
+  // BLAKE3 test_vectors.json, derive_key, input_len 0
+  const context = 'BLAKE3 2019-12-27 16:29:52 test vectors context';
+  check('BLAKE3 deriveKey', blake3.deriveKey(context).convert([]).hex(),
+      '2cc39783c223154fea8dfb7c1b1660f2ac2dcbd1c1de8277b0b0dd39b7e50d7d');
 }

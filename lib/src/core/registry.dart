@@ -54,6 +54,7 @@ void _buildRegistry() {
     _norm(blake2s224.name): blake2s224,
     _norm(blake2s256.name): blake2s256,
     _norm('BLAKE2s'): blake2s256,
+    _norm(blake3.name): blake3,
     _norm(keccak224.name): keccak224,
     _norm(keccak256.name): keccak256,
     _norm(keccak384.name): keccak384,
