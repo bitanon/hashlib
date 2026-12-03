@@ -59,5 +59,14 @@ void main() {
       sink.reset();
       expect(_hex(sink, data), first);
     });
+
+    test('the chaining state matches after a block', () {
+      final data = List<int>.generate(128, (_) => random.nextInt(256));
+      final web = webOf('SHA-512')..add(data);
+      final native = SHA512Hash()..add(data);
+      expect(web, isA<ChainingStateSink>());
+      expect(native, isA<ChainingStateSink>());
+      expect(web.state, native.state);
+    });
   });
 }

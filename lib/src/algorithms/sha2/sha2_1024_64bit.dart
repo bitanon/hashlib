@@ -44,8 +44,9 @@ const List<int> _k = [
 ///
 /// [rfc6234]: https://www.ietf.org/rfc/rfc6234.html
 /// [fips180]: https://csrc.nist.gov/publications/detail/fips/180/4/final
-class SHA2of1024 extends BlockHashSink {
+class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
   final List<int> seed;
+  @override
   final Uint32List state;
   final Uint64List chunk;
 

@@ -81,3 +81,14 @@ abstract class BlockHashSink extends HashDigestSink {
   /// The method starts reading the block from [offset] index
   void $update(List<int> block, [int offset = 0, bool last = false]);
 }
+
+/// A [BlockHashSink] whose whole state between blocks is its [state] plus
+/// [BlockHashSink.pos] and [BlockHashSink.messageLength]: the Merkle-Damgard
+/// hashes with 32-bit words (MD4, MD5, SHA-1, SHA-2, SM3 and RIPEMD).
+///
+/// HMAC uses it to save the state after hashing a padded key once, and
+/// restore it on every reset instead of hashing the key again.
+abstract class ChainingStateSink {
+  /// The chaining state, updated after every block.
+  Uint32List get state;
+}

@@ -18,7 +18,8 @@ const _iv = <int>[
 /// [RIPEMD-128][bc].
 ///
 /// [bc]: https://github.com/bcgit/bc-java/blob/master/core/src/main/java/org/bouncycastle/crypto/digests/RIPEMD128Digest.java
-class RIPEMD128Hash extends BlockHashSink {
+class RIPEMD128Hash extends BlockHashSink implements ChainingStateSink {
+  @override
   final Uint32List state;
 
   @override

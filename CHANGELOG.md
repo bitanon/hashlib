@@ -1,68 +1,66 @@
 # _next_
 
 - Bump `convertlib` to `^3.8.0`
-- Fix `fileSync` to read from `start`, stop at `end`, and stop at the end of
-  the file; it ignored `start`, read past `end`, and never returned when `end`
-  was past the end of the file
-- Fix `HashlibRandom.nextBool` to return `true` half the time; it returned
-  `true` only about 1 time in 16
-- Fix `HashlibRandom.nextString` and `randomString` to pick every allowed
-  character with equal probability; mapping one byte per character made some
-  characters up to 25% more likely than others
-- Compare keys in constant time in `verify` of Argon2, bcrypt, scrypt and
-  PBKDF2; it stopped at the first mismatching byte
-- Fix random UUIDs and seeds to use the full range: `nextInt(0xFFFF)` and
-  `nextInt(0xFFFFFFFF)` never returned the top value, so some bits were
-  slightly biased
-- Set the multicast bit in the random node of `uuid.v1` and `uuid.v6`, as
-  RFC 9562 section 6.10 requires
-- Document that `HashlibRandom.secure` and `RNG.secure` ignore a seed
-- Document the bcrypt cost range (0 to 31) and that `$2x` is hashed like the
-  other versions, without PHP's sign-extension bug
-- Add `TOTP.verify(code, window: 1)` to check a code against the current
-  period and its neighbors
-- Add `HOTP.uri` and `TOTP.uri`: the `otpauth://` Key Uri Format string that
-  authenticator apps read from a QR code, using `label` and `issuer`
-- Make `adler32` about 1.5x faster on large inputs by reducing its sums once
-  every 5552 bytes instead of on every byte
-- Accept Argon2 encoded strings without `$v=` as version 1.0 (`0x10`), as the
-  reference implementation does; they threw `Unknown version`
-- [**Breaking Changes**] (from `convertlib` 3.7.0)
-  - `HashDigest.bigInt()` now defaults to `Endian.big`, matching `number()`.
-    Pass `endian: Endian.little` to get the old values.
-  - `fromHex` (re-exported from `package:hashlib/codecs.dart`) now throws a
-    `FormatException` on input values outside `0..255`.
 - [**Breaking Changes**]
-  - Fix Argon2 tags longer than 64 bytes to follow RFC 9106: the last block of
-    the variable-length hash is now a BLAKE2b of the remaining length, not a
-    truncated 64-byte BLAKE2b. Tags over 64 bytes whose length is not a
-    multiple of 32 change and now match other Argon2 implementations; tags of
-    up to 64 bytes are unchanged.
-  - `HashlibRandom.nextBetween(low, high)` now includes `high`, as documented;
-    it used to exclude it, so `nextBetween(0, 1)` always returned 0. A range
-    spanning more than 2^32 values now throws an `ArgumentError` instead of
-    silently covering only its first 2^32 values.
-  - `RNG.md5` now generates from MD5; it used MD4. Seeded `RNG.md5`
-    sequences change.
-  - `adler32` now reads each input value as a byte (`& 0xFF`), like every
-    other algorithm; it summed values above 255 as they were, so strings with
-    code units above 255 hashed differently from their bytes.
-  - `adler32.name` is now `'ADLER-32'`; it was misspelled `'ALDER-32'`.
-  - `Bcrypt` and `uuid.v8` now read a salt or nonce that is a typed-data view
-    from the view's own bytes; they read from the start of its buffer, so a
-    bcrypt hash made with such a salt could never be verified.
-  - `bcryptVerify` now throws a `FormatException` when the hash part is not
-    53 characters; it threw a `TypeError` or `RangeError`, or returned `false`
-    for a salt with no hash.
-  - `PBKDF2`, `pbkdf2`, `Scrypt` and `scrypt` now throw `ArgumentError`
-    instead of `StateError` for out-of-range parameters, like Argon2 and
-    bcrypt.
-  - `HashlibRandom.nextDouble` now returns a value in `[0, 1)` with 53 bits
-    of precision from two draws; it divided one 32-bit draw by `0xFFFFFFFF`,
-    so it could return `1.0`. Seeded `nextDouble` sequences change.
-  - `HOTP` and `TOTP` now throw an `ArgumentError` unless `digits` is between
-    4 and 10; it was checked only by asserts, which release builds drop.
-    Values above 10 used to work but only added leading zeros.
+  - Argon2 tags over 64 bytes follow RFC 9106: the last block of the
+    variable-length hash is a BLAKE2b of the remaining length, not a
+    truncated 64-byte one. Such tags change unless their length is a
+    multiple of 32, and now match other implementations.
+  - `HashlibRandom.nextBetween(low, high)` includes `high`, as documented
+    (`nextBetween(0, 1)` always returned 0), and throws `ArgumentError` for a
+    range of more than 2^32 values instead of covering only the first 2^32.
+  - `HashlibRandom.nextDouble` returns a 53-bit value in `[0, 1)` from two
+    draws; it could return `1.0`. Seeded sequences change.
+  - `RNG.md5` uses MD5, not MD4. Seeded sequences change.
+  - `adler32` reads each value as a byte (`& 0xFF`), like every other
+    algorithm, and its `name` is `'ADLER-32'` (was `'ALDER-32'`).
+  - `Bcrypt` and `uuid.v8` read a salt or nonce that is a typed-data view
+    from the view's own bytes, not from the start of its buffer; a bcrypt
+    hash made with such a salt could never be verified.
+  - `bcryptVerify` throws `FormatException` when the hash part is not 53
+    characters; it threw `TypeError` or `RangeError`, or returned `false`.
+  - `PBKDF2`, `pbkdf2`, `Scrypt` and `scrypt` throw `ArgumentError` instead
+    of `StateError` for out-of-range parameters, like Argon2 and bcrypt.
+  - `HOTP` and `TOTP` throw `ArgumentError` unless `digits` is 4 to 10; only
+    asserts checked it, and values above 10 just added leading zeros.
+  - From `convertlib` 3.7.0: `HashDigest.bigInt()` defaults to `Endian.big`,
+    like `number()` (pass `endian: Endian.little` for the old values), and
+    `fromHex` throws `FormatException` for values outside `0..255`.
+- [**Fixes**]
+  - `fileSync` reads from `start` and stops at `end` or the end of the file;
+    it ignored `start`, read past `end`, and never returned when `end` was
+    past the end of the file.
+  - `HashlibRandom.nextBool` returns `true` half the time, not 1 in 16.
+  - `HashlibRandom.nextString` and `randomString` pick every allowed
+    character equally; some were up to 25% more likely.
+  - Random UUIDs and seeds use the full range: `nextInt(0xFFFF)` and
+    `nextInt(0xFFFFFFFF)` never returned the top value.
+  - `uuid.v1` and `uuid.v6` set the multicast bit of a random node, as
+    RFC 9562 section 6.10 requires.
+  - XXH3 and XXH128 sinks reused after `reset()` hashed a message of up to
+    240 bytes together with the end of the previous one.
+  - `verify` of Argon2, bcrypt, scrypt and PBKDF2 compares keys in constant
+    time.
+  - Argon2 encoded strings without `$v=` are read as version 1.0 (`0x10`),
+    as the reference does; they threw `Unknown version`.
+- [**New**]
+  - `TOTP.verify(code, window: 1)` checks a code against the current period
+    and its neighbors.
+  - `HOTP.uri` and `TOTP.uri` give the `otpauth://` Key Uri Format string
+    that authenticator apps read from a QR code.
+  - `ChainingStateSink`, implemented by the MD4, MD5, SHA-1, SHA-2, SM3 and
+    RIPEMD sinks, so that HMAC can restore their saved state.
+- [**Performance**]
+  - XXH3 and XXH128: about 4x faster on the VM and 1.8x on the web.
+  - PBKDF2: about 1.8x faster on the VM and 1.4x on the web; a reused HMAC
+    sink restores the states saved after the padded keys.
+  - UUID generation: about 2x faster.
+  - `adler32`: about 1.5x faster on large inputs.
+  - bcrypt: about 17% faster on the VM and over 20% on the web.
+- [**Docs**]
+  - `HashlibRandom.secure` and `RNG.secure` ignore a seed.
+  - The bcrypt cost range is 0 to 31, and `$2x` is hashed like the other
+    versions, without PHP's sign-extension bug.
 
 # 2.4.4
 

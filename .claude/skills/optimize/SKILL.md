@@ -85,6 +85,14 @@ knowledge is lost. Put the numbers in the commit message too.
 - **All 64 bits are usable on the VM.** `int` wraps modulo 2^64 and `>>>`
   is unsigned, so 64-bit rotations need no masking. Write 2^63 - 1 as
   `-1 >>> 1`: dart2js rejects a 64-bit literal even in code it never runs.
+- **PBKDF2 is bound by the hash's compression.** PBKDF2-HMAC-SHA256 does 2
+  compressions per iteration; a bare SHA-256 block costs ~640 ns, so 100k
+  iterations cannot go below ~128 ms. Restoring saved HMAC states
+  (`ChainingStateSink`) took it from 286 to 170 ms; restoring without
+  `reset()` (which copied the IV only to overwrite it) and passing the inner
+  hash to `$process` took it to 157 ms (SHA-512 226 -> 212, SHA-1
+  111 -> 104). Calling `$finalize()` instead of `digest()` in the PBKDF2
+  loop, to skip a `HashDigest` per hash, gained nothing [hashlib, C2].
 - **Per-instance state beats per-call setup.** HMAC creates a fresh
   `HMACSink` per `createSink()` instead of resetting a shared one, which
   also let `HMAC` become `const` [hashlib, ad16bb7]. Check where the setup
@@ -105,6 +113,20 @@ knowledge is lost. Put the numbers in the commit message too.
   Keccak, `Uint64` registers (hi/lo fields) were ~1.5-1.9x faster on node
   than index-based helpers over a `List<int>` [hashlib, 3284544]. Allocate
   the registers as fields in the constructor, never inside `$update`.
+- **Index separate lists, not one list with an `|` offset.** bcrypt read
+  its four S-boxes from one 1024-word `Uint32List` as `s[0x100 | x]`; four
+  256-word views read as `s1[x]` made a Blowfish harness 224 -> 57 ms on
+  node (~4x) and 55 -> 52 ms on the VM. `s[0x100 + x]` was no better, and
+  hoisting P into 18 locals or masking `l`/`h` to 32 bits gained nothing.
+  In the real build, cost 10 went 61.4 -> 50.8 ms on the VM together with
+  inlining the closure (C5) [hashlib, bcrypt review]. The round is
+  latency-bound at ~10 cycles (index, load, add/xor/add, xor), so only the
+  address path was left to shorten.
+- **One routine with constant arguments, if it inlines.** bcrypt's key
+  expansion (salt XOR) and cost rounds (no salt) now share one `_fill` that
+  takes the salt words; the rounds pass `0`. Without `prefer-inline` it was
+  4% slower (cost 10: 50.8 -> 52.9 ms); with it, the zero XORs and swaps fold
+  away and it ties the two hand-written copies [hashlib, bcrypt review].
 - **Detect dart2js with a constant:** `identical(1, 1.0)` is true only on
   dart2js and every compiler folds it, so `_isJS ? slowExact : fast`
   costs nothing on the VM.

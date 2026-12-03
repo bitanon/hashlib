@@ -19,6 +19,12 @@ class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   late final innerKey = Uint8List(_sink.blockLength);
   late final outerKey = Uint8List(_sink.blockLength);
 
+  // The sink's chaining state after the inner and the outer padded key, when
+  // the sink is a [ChainingStateSink]; `null` otherwise.
+  Uint32List? _innerState;
+  Uint32List? _outerState;
+  Uint32List? _chain; // the sink's state, when it is a [ChainingStateSink]
+
   HMACSink(
     T algo,
     List<int> keyBytes,
@@ -47,10 +53,39 @@ class HMACSink<T extends BlockHashBase> extends MACSinkBase {
     _sink.add(innerKey);
   }
 
-  @override
-  void reset() {
+  /// Saves the states after each padded key, if the sink is a
+  /// [ChainingStateSink].
+  /// Done on the first [reset], so a sink used only once pays nothing.
+  void _saveStates() {
+    final sink = _sink;
+    if (sink is! ChainingStateSink) return;
+    final chain = _chain = (sink as ChainingStateSink).state;
+    _sink.reset();
+    _sink.add(outerKey);
+    _outerState = Uint32List.fromList(chain);
     _sink.reset();
     _sink.add(innerKey);
+    _innerState = Uint32List.fromList(chain);
+  }
+
+  /// Puts the sink in the state it has after hashing a padded key: [state]
+  /// if it was saved, otherwise by hashing [key] again.
+  void _startWith(Uint32List? state, Uint8List key) {
+    if (state != null) {
+      // all a [ChainingStateSink] holds between blocks; no reset needed
+      _chain!.setAll(0, state);
+      _sink.pos = 0;
+      _sink.messageLength = _sink.blockLength;
+    } else {
+      _sink.reset();
+      _sink.add(key);
+    }
+  }
+
+  @override
+  void reset() {
+    if (_innerState == null) _saveStates();
+    _startWith(_innerState, innerKey);
     super.reset();
   }
 
@@ -62,9 +97,8 @@ class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   @override
   Uint8List $finalize() {
     var hash = _sink.$finalize();
-    _sink.reset();
-    _sink.add(outerKey);
-    _sink.add(hash);
+    _startWith(_outerState, outerKey);
+    _sink.$process(hash, 0, hash.length);
     return _sink.$finalize();
   }
 }

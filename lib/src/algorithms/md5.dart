@@ -46,7 +46,8 @@ const _rc = <int>[
 /// [MD5 Message-Digest Algorithm][rfc1321].
 ///
 /// [rfc1321]: https://www.ietf.org/rfc/rfc1321.html
-class MD5Hash extends BlockHashSink {
+class MD5Hash extends BlockHashSink implements ChainingStateSink {
+  @override
   final Uint32List state;
 
   @override
