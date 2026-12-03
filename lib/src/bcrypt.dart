@@ -23,7 +23,9 @@ export 'algorithms/bcrypt/security.dart' show BcryptSecurity;
 /// - [password] : The password to hash. The algorithm uses first 72 bytes, and
 ///   the rest are ignored.
 /// - [salt] : An randomly generated 16-byte string.
-/// - [nb] : Number of rounds in terms of power of 2. 0 < [nb] < 31
+/// - [nb] : Number of rounds in terms of power of 2, from 0 to 31. Other
+///   implementations require at least 4, so a hash with a lower cost may not
+///   verify elsewhere.
 /// - [version] : The [BcryptVersion] to use. Default [BcryptVersion.$2b]
 /// - [security] : The default parameter source for [nb] if not provided
 ///   (default is [BcryptSecurity.good]).
@@ -45,7 +47,9 @@ BcryptHashDigest bcryptDigest(
 /// Generate the encoded salt to be used by the [Bcrypt] algorithm.
 ///
 /// Parameters:
-/// - [nb] : Number of rounds in terms of power of 2. 0 < [nb] < 31
+/// - [nb] : Number of rounds in terms of power of 2, from 0 to 31. Other
+///   implementations require at least 4, so a hash with a lower cost may not
+///   verify elsewhere.
 /// - [version] : The [BcryptVersion] to use. Default [BcryptVersion.$2b]
 /// - [security] : The default parameter source for [nb] if not provided
 ///   (default is [BcryptSecurity.good]).

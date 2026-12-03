@@ -44,6 +44,33 @@ void main() {
         expect(sink.digest().hex(), algo.hex(data));
       });
     }
+
+    // A reset sink used to keep the last 240 bytes of the previous message,
+    // so a following message of up to 240 bytes hashed wrong.
+    final fixtures = <String, List<List<Object>>>{
+      'xxh64': xxh64Vectors,
+      'xxh3': xxh3Vectors,
+      'xxh128': xxh128Vectors,
+    };
+    BlockHashSink sinkOf(String name, int seed) => name == 'xxh64'
+        ? xxh64.withSeed(seed).createSink()
+        : name == 'xxh3'
+            ? xxh3.withSeed(seed).createSink()
+            : xxh128.withSeed(seed).createSink();
+    fixtures.forEach((name, vectors) {
+      test('$name sink gives the fixtures after a reset', () {
+        for (final v in vectors) {
+          final seed = v[0] as int;
+          final length = v[1] as int;
+          final sink = sinkOf(name, seed);
+          sink.add(_input(300));
+          sink.digest();
+          sink.reset();
+          sink.add(_input(length));
+          expect(sink.digest().hex(), v[2], reason: '$seed, $length');
+        }
+      });
+    });
   });
 
   test('xxh32 works on every platform', () {

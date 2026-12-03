@@ -1,7 +1,6 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
@@ -39,7 +38,8 @@ class XXH3Sink128bit extends BlockHashSink {
   final int rounds;
   final Uint8List secret;
   final Uint64List state = Uint64List(8);
-  final ListQueue<int> last = ListQueue<int>(_midsizeMax);
+  final Uint64List _stripe = Uint64List(_stripeLen >>> 3);
+  late final Uint8List _stripe8 = Uint8List.view(_stripe.buffer);
   late final Uint64List qbuffer = Uint64List.view(buffer.buffer);
   late final Uint64List secret64 = Uint64List.view(secret.buffer);
   late final ByteData secretBD = secret.buffer.asByteData();
@@ -117,10 +117,6 @@ class XXH3Sink128bit extends BlockHashSink {
         pos = 0;
       }
       buffer[pos] = chunk[start];
-      if (last.length == _midsizeMax) {
-        last.removeFirst();
-      }
-      last.add(chunk[start]);
     }
   }
 
@@ -483,27 +479,28 @@ class XXH3Sink128bit extends BlockHashSink {
 
   @override
   Uint8List $finalize() {
-    int i;
+    int i, j;
     ByteData key;
-    Uint64List input = Uint64List(_midsizeMax >>> 3);
-    Uint8List input8 = Uint8List.view(input.buffer);
 
     if (messageLength <= _midsizeMax) {
-      var it = last.iterator;
-      for (i = 0; it.moveNext(); ++i) {
-        input8[i] = it.current;
-      }
+      // The block is at least 576 bytes, so no block was processed yet and
+      // the whole message is in the buffer.
       if (seed == 0) {
         key = secretBD;
       } else {
         key = Uint8List.fromList(_kSecret).buffer.asByteData();
       }
-      return _finalizeShort(input.buffer.asByteData(), i, key);
+      return _finalizeShort(bdata, messageLength, key);
     } else {
-      for (i = _stripeLen - 1; i >= 0; --i) {
-        input8[i] = last.removeLast();
+      // The last 64 bytes of the message. When the buffer holds fewer, the
+      // rest are the tail of the previous block, still in place after them.
+      j = pos - _stripeLen;
+      if (j < 0) j += blockLength;
+      for (i = 0; i < _stripeLen; ++i) {
+        if (j == blockLength) j = 0;
+        _stripe8[i] = buffer[j++];
       }
-      return _finalizeLong(input);
+      return _finalizeLong(_stripe);
     }
   }
 }

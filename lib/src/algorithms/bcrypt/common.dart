@@ -20,6 +20,9 @@ enum BcryptVersion {
 
   /// This was introduced by PHP `crypt_blowfish` implementation to mark hashes
   /// generated with a bug in their implementation.
+  ///
+  /// The bug is not emulated: `$2x` is hashed like the other versions, so it
+  /// matches PHP only for passwords without bytes of 0x80 or above.
   $2x._('2x'),
 
   /// This was introduced by PHP `crypt_blowfish` implementation to mark hashes
@@ -85,7 +88,13 @@ class BcryptContext {
   /// Parameters:
   /// - [version] : The BcryptVersion to use. Default `BcryptVersion.$2b`.
   /// - [salt] : An uniquely and randomly generated string.
-  /// - [cost] : Number of rounds in terms of power of 2. 0 < [cost] < 31.
+  /// - [cost] : Number of rounds in terms of power of 2, from 0 to 31. Other
+  ///   implementations require at least 4, so a hash with a lower cost may
+  ///   not verify elsewhere.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if [cost] is outside 0 to 31 or [salt] is not 16
+  ///   bytes long.
   factory BcryptContext({
     required int cost,
     List<int>? salt,
@@ -151,7 +160,9 @@ class BcryptContext {
     );
   }
 
-  /// Make the 72-byte long password using version-specific strategy.
+  /// Make the 72-byte key from the password: the password bytes and a zero
+  /// terminator, repeated to fill 72 bytes. It is the same for every
+  /// [BcryptVersion]; a password longer than 72 bytes is truncated.
   Uint32List makePassword(List<int> password) {
     int i, j;
     var long32 = Uint32List(18);

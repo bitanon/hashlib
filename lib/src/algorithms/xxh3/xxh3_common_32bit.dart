@@ -1,7 +1,6 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/uint64.dart';
@@ -84,7 +83,6 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
   final int rounds;
   final Uint8List secret;
   final Uint64 seed64;
-  final ListQueue<int> last = ListQueue<int>(midsizeMax);
   late final ByteData secretBD = secret.buffer.asByteData();
   final List<Uint64> acc = List<Uint64>.generate(8, (_) => Uint64());
 
@@ -124,10 +122,6 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
         pos = 0;
       }
       buffer[pos] = chunk[start];
-      if (last.length == midsizeMax) {
-        last.removeFirst();
-      }
-      last.add(chunk[start]);
     }
   }
 
@@ -244,16 +238,20 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
   /// returned. For long messages, only the last 64-byte stripe is copied (as
   /// the 64-bit implementations do) and `-1` is returned.
   int collectInput(Uint8List input8) {
-    int i;
+    int i, j;
     if (messageLength <= midsizeMax) {
-      var it = last.iterator;
-      for (i = 0; it.moveNext(); ++i) {
-        input8[i] = it.current;
-      }
-      return i;
+      // The block is at least 576 bytes, so no block was processed yet and
+      // the whole message is in the buffer.
+      input8.setRange(0, messageLength, buffer);
+      return messageLength;
     }
-    for (i = stripeLen - 1; i >= 0; --i) {
-      input8[i] = last.removeLast();
+    // When the buffer holds fewer than 64 bytes, the rest are the tail of
+    // the previous block, which is still in place after them.
+    j = pos - stripeLen;
+    if (j < 0) j += blockLength;
+    for (i = 0; i < stripeLen; ++i) {
+      if (j == blockLength) j = 0;
+      input8[i] = buffer[j++];
     }
     return -1;
   }

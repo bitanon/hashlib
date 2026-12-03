@@ -17,6 +17,8 @@
 - Set the multicast bit in the random node of `uuid.v1` and `uuid.v6`, as
   RFC 9562 section 6.10 requires
 - Document that `HashlibRandom.secure` and `RNG.secure` ignore a seed
+- Document the bcrypt cost range (0 to 31) and that `$2x` is hashed like the
+  other versions, without PHP's sign-extension bug
 - Add `TOTP.verify(code, window: 1)` to check a code against the current
   period and its neighbors
 - Add `HOTP.uri` and `TOTP.uri`: the `otpauth://` Key Uri Format string that
