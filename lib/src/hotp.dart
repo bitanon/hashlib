@@ -1,13 +1,14 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/core/otpauth.dart';
 import 'package:hashlib/src/hmac.dart';
 import 'package:hashlib/src/sha1.dart';
 
-// power of 10 upto max safe integer in javascript
+// powers of 10 up to 10^10: the 31-bit code has at most 10 digits
 const _pow10 = [
   1,
   10,
@@ -20,12 +21,16 @@ const _pow10 = [
   100000000,
   1000000000,
   10000000000,
-  100000000000,
-  1000000000000,
-  10000000000000,
-  100000000000000,
-  1000000000000000,
 ];
+
+/// Returns `10^digits`, the modulus for a code of [digits] digits.
+@pragma('vm:prefer-inline')
+int _modulusFor(int digits) {
+  if (digits < 4 || digits > 10) {
+    throw ArgumentError('The digits must be between 4 and 10');
+  }
+  return _pow10[digits];
+}
 
 /// An HMAC-based One-Time Password (HOTP) algorithm implementation derived
 /// from [rfc4226].
@@ -50,12 +55,16 @@ class HOTP extends OTPAuth {
   ///
   /// Parameters:
   /// - [secret] is the shared secret as a list of bytes for generating the OTP.
-  /// - [digits] is the number of digits in the generated OTP (default is 6).
+  /// - [digits] is the number of digits in the generated OTP, from 4 to 10
+  ///   (default is 6).
   /// - [counter] is the counter value used in the HOTP algorithm (required).
   /// - [algo] is the block hash algorithm to use (default is [sha1]).
   /// - [label] is an optional string to identify the account or service the OTP
   ///   is associated with.
   /// - [issuer] is an optional string to specify the entity issuing the OTP.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if [digits] is not between 4 and 10.
   HOTP(
     this.secret, {
     int digits = 6,
@@ -63,9 +72,8 @@ class HOTP extends OTPAuth {
     BlockHashBase algo = sha1,
     String? label,
     String? issuer,
-  })  : assert(digits <= 15),
+  })  : _max = _modulusFor(digits),
         algo = HMAC(algo).by(secret),
-        _max = _pow10[digits],
         super(
           digits,
           label: label,
@@ -81,5 +89,37 @@ class HOTP extends OTPAuth {
         ((digest[offset + 2] & 0xFF) << 8) |
         (digest[offset + 3] & 0xFF);
     return dbc % _max;
+  }
+
+  /// The [Key Uri Format][kuf] URI for this generator, which authenticator
+  /// apps read from a QR code: `otpauth://hotp/<issuer>:<label>?secret=...`
+  /// with the `issuer`, `algorithm`, `digits` and `counter` parameters.
+  ///
+  /// Throws:
+  /// - [FormatException] if [label] or [issuer] has an unpaired surrogate.
+  ///
+  /// [kuf]: https://github.com/google/google-authenticator/wiki/Key-Uri-Format
+  String get uri => $uri(
+        'hotp',
+        'counter',
+        counter.isEmpty ? '0' : '${toBigInt(counter, msbFirst: true)}',
+      );
+
+  /// Percent-encodes [text] as a URI component (as `encodeURIComponent` does).
+  @pragma('vm:prefer-inline')
+  static String _percent(String text) =>
+      toPercent(toUtf8(text), component: true);
+
+  /// Builds an `otpauth://<type>/` URI ending with `&<param>=<paramValue>`.
+  /// [uri] uses it; it is not meant to be called directly.
+  String $uri(String type, String param, String paramValue) {
+    final iss = issuer == null ? null : _percent(issuer!);
+    // `@` may stay in the label; `:` is escaped, as it separates the issuer.
+    final account = _percent(label ?? '').replaceAll('%40', '@');
+    final key = toBase32(secret, codec: Base32Codec.standardNoPadding);
+    final alg = name.replaceAll('/HMAC', '').replaceAll('-', '').toUpperCase();
+    return 'otpauth://$type/${iss == null ? account : '$iss:$account'}'
+        '?secret=$key${iss == null ? '' : '&issuer=$iss'}'
+        '&algorithm=${_percent(alg)}&digits=$digits&$param=$paramValue';
   }
 }

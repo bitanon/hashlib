@@ -363,6 +363,10 @@ final secret = 'my-shared-secret'.codeUnits;
 
 TOTP(secret).value();                  // 6-digit code, rotates every 30 seconds
 HOTP(secret, counter: counter).value(); // counter-based code (counter is bytes)
+
+final totp = TOTP(secret, label: 'alice@example.com', issuer: 'Example');
+totp.verify(int.parse(userInput));      // true within +/- 1 period of drift
+totp.uri; // otpauth://totp/Example:alice@example.com?secret=... (for a QR code)
 ```
 
 ### Secure random values and UUIDs

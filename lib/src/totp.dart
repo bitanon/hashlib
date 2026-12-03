@@ -22,12 +22,16 @@ class TOTP extends HOTP {
   ///
   /// Parameters:
   /// - [secret] is the shared secret as a list of bytes for generating the OTP.
-  /// - [digits] is the number of digits in the generated OTP (default is 6).
+  /// - [digits] is the number of digits in the generated OTP, from 4 to 10
+  ///   (default is 6).
   /// - [period] is duration in seconds an OTP is valid for (default is 30).
   /// - [algo] is the block hash algorithm to use (default is [sha1]).
   /// - [label] is an optional string to identify the account or service the OTP
   ///   is associated with.
   /// - [issuer] is an optional string to specify the entity issuing the OTP.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if [digits] is not between 4 and 10.
   TOTP(
     super.secret, {
     super.algo = sha1,
@@ -67,12 +71,50 @@ class TOTP extends HOTP {
 
   @override
   int value() {
-    int i, c;
-    c = currentTime ~/ _periodMS;
-    for (i = 7; i >= 0; --i, c >>>= 8) {
-      counter[i] = c & 0xFF;
-    }
+    _setCounter(currentTime ~/ _periodMS);
     return super.value();
+  }
+
+  /// The [Key Uri Format][kuf] URI for this generator, which authenticator
+  /// apps read from a QR code: `otpauth://totp/<issuer>:<label>?secret=...`
+  /// with the `issuer`, `algorithm`, `digits` and `period` parameters.
+  ///
+  /// Throws:
+  /// - [FormatException] if [label] or [issuer] has an unpaired surrogate.
+  ///
+  /// [kuf]: https://github.com/google/google-authenticator/wiki/Key-Uri-Format
+  @override
+  String get uri => $uri('totp', 'period', '${period.inSeconds}');
+
+  /// Checks whether [code] is the OTP of the current period or of up to
+  /// [window] periods before or after it, to allow for clock drift.
+  ///
+  /// Every candidate period is checked: it does not stop at the first match.
+  /// Parse a code typed as text with `int.parse`; leading zeros do not
+  /// matter.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if [window] is negative.
+  bool verify(int code, {int window = 1}) {
+    if (window < 0) {
+      throw ArgumentError('The window must not be negative');
+    }
+    int t, end, match = 0;
+    t = currentTime ~/ _periodMS;
+    end = t + window;
+    for (t -= window; t <= end; ++t) {
+      _setCounter(t);
+      match |= super.value() == code ? 1 : 0;
+    }
+    return match == 1;
+  }
+
+  /// Writes the period number [t] into [counter] as 8 big-endian bytes.
+  @pragma('vm:prefer-inline')
+  void _setCounter(int t) {
+    for (int i = 7; i >= 0; --i, t >>>= 8) {
+      counter[i] = t & 0xFF;
+    }
   }
 
   /// Adjust the internal clock with the parameter [delta] - the difference in

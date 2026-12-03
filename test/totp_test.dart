@@ -2,8 +2,10 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:hashlib/codecs.dart';
 import 'package:test/test.dart';
 import 'package:hashlib/hashlib.dart';
 
@@ -41,15 +43,111 @@ void main() {
       expect(TOTP(secret).valueString().length, equals(6));
     });
 
-    test('number of digits must be at least 4', () {
+    test('number of digits must be between 4 and 10', () {
       for (int i = 0; i < 20; ++i) {
         int cb() => TOTP(secret, digits: i).valueString().length;
-        if (i < 4 || i > 15) {
-          expect(cb, throwsA((e) => e is AssertionError), reason: 'digits: $i');
+        if (i < 4 || i > 10) {
+          expect(cb, throwsArgumentError, reason: 'digits: $i');
         } else {
           expect(cb(), equals(i), reason: 'digits: $i');
         }
       }
+    });
+
+    // RFC 6238, Appendix B: 8 digits, 30-second period; the seed is the
+    // ASCII string "1234567890" repeated to 20, 32 and 64 bytes.
+    test('RFC 6238 test values', () {
+      final seed = '1234567890' * 7;
+      final algos = [sha1, sha256, sha512];
+      final keys = [20, 32, 64];
+      const vectors = {
+        59: [94287082, 46119246, 90693936],
+        1111111109: [7081804, 68084774, 25091201],
+        1111111111: [14050471, 67062674, 99943326],
+        1234567890: [89005924, 91819424, 93441116],
+        2000000000: [69279037, 90698825, 38618901],
+        20000000000: [65353130, 77737706, 47863826],
+      };
+      vectors.forEach((time, codes) {
+        for (int i = 0; i < 3; ++i) {
+          final totp = TOTP(
+            utf8.encode(seed.substring(0, keys[i])),
+            algo: algos[i],
+            digits: 8,
+          );
+          totp.adjustClock(
+              time * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
+          expect(totp.value(), codes[i], reason: 'T=$time, ${algos[i].name}');
+        }
+      });
+    });
+
+    group('verify', () {
+      // RFC 6238, Appendix B: T = 1111111111 gives 14050471 with SHA-1.
+      final key = utf8.encode('12345678901234567890');
+      TOTP at(int seconds) {
+        final totp = TOTP(key, digits: 8);
+        totp.adjustClock(
+            seconds * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
+        return totp;
+      }
+
+      test('accepts the current code', () {
+        expect(at(1111111111).verify(14050471), isTrue);
+        expect(at(1111111111).verify(14050471, window: 0), isTrue);
+      });
+
+      test('rejects a wrong code', () {
+        expect(at(1111111111).verify(14050472), isFalse);
+      });
+
+      test('accepts a code within the window', () {
+        // The same code, one and two periods later.
+        expect(at(1111111111 + 30).verify(14050471), isTrue);
+        expect(at(1111111111 + 30).verify(14050471, window: 0), isFalse);
+        expect(at(1111111111 + 60).verify(14050471), isFalse);
+        expect(at(1111111111 + 60).verify(14050471, window: 2), isTrue);
+        expect(at(1111111111 - 30).verify(14050471), isTrue);
+      });
+
+      test('a negative window throws', () {
+        expect(() => at(0).verify(0, window: -1), throwsArgumentError);
+      });
+
+      test('value is unchanged after verify', () {
+        final totp = at(1111111111);
+        totp.verify(0, window: 3);
+        expect(totp.value(), 14050471);
+      });
+    });
+
+    // Google Authenticator Key Uri Format, "Examples" section.
+    test('uri matches the Key Uri Format example', () {
+      final totp = TOTP(
+        fromBase32('HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ'),
+        label: 'john.doe@email.com',
+        issuer: 'ACME Co',
+      );
+      expect(
+        totp.uri,
+        'otpauth://totp/ACME%20Co:john.doe@email.com'
+        '?secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co'
+        '&algorithm=SHA1&digits=6&period=30',
+      );
+    });
+
+    test('uri with other parameters and no issuer', () {
+      final totp = TOTP(
+        [0xff],
+        algo: sha256,
+        digits: 8,
+        period: Duration(seconds: 60),
+        label: 'bob',
+      );
+      expect(
+        totp.uri,
+        'otpauth://totp/bob?secret=74&algorithm=SHA256&digits=8&period=60',
+      );
     });
 
     test('should generate different OTPs over time', () {

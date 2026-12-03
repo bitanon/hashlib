@@ -24,8 +24,8 @@ OTPAuth parse(String keyUri) {
   }
 
   int digits = int.parse(query['digits'] ?? '6');
-  if (digits < 6 || digits > 12) {
-    throw StateError('Number of digits should be between 6 to 12');
+  if (digits < 4 || digits > 10) {
+    throw StateError('Number of digits should be between 4 to 10');
   }
 
   var label = Uri.decodeComponent(uri.path.substring(1));
@@ -56,7 +56,7 @@ OTPAuth parse(String keyUri) {
       }
       return HOTP(
         secret,
-        digits: 6,
+        digits: digits,
         counter: counter,
         algo: algo,
         label: label,

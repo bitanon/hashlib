@@ -22,14 +22,14 @@ abstract class OTPAuth {
   /// Creates an [OTPAuth] with the given number of [digits].
   ///
   /// Parameters:
-  /// - [digits] is the number of digits in the generated OTP (must be >= 4).
+  /// - [digits] is the number of digits in the generated OTP, from 4 to 10.
   /// - [label] optionally identifies the account.
   /// - [issuer] optionally names the issuing provider or service.
   const OTPAuth(
     this.digits, {
     this.label,
     this.issuer,
-  }) : assert(digits >= 4);
+  }) : assert(digits >= 4 && digits <= 10);
 
   /// Generates the next OTP value
   int value();

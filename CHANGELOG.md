@@ -17,6 +17,10 @@
 - Set the multicast bit in the random node of `uuid.v1` and `uuid.v6`, as
   RFC 9562 section 6.10 requires
 - Document that `HashlibRandom.secure` and `RNG.secure` ignore a seed
+- Add `TOTP.verify(code, window: 1)` to check a code against the current
+  period and its neighbors
+- Add `HOTP.uri` and `TOTP.uri`: the `otpauth://` Key Uri Format string that
+  authenticator apps read from a QR code, using `label` and `issuer`
 - Accept Argon2 encoded strings without `$v=` as version 1.0 (`0x10`), as the
   reference implementation does; they threw `Unknown version`
 - [**Breaking Changes**] (from `convertlib` 3.7.0)
@@ -52,6 +56,9 @@
   - `HashlibRandom.nextDouble` now returns a value in `[0, 1)` with 53 bits
     of precision from two draws; it divided one 32-bit draw by `0xFFFFFFFF`,
     so it could return `1.0`. Seeded `nextDouble` sequences change.
+  - `HOTP` and `TOTP` now throw an `ArgumentError` unless `digits` is between
+    4 and 10; it was checked only by asserts, which release builds drop.
+    Values above 10 used to work but only added leading zeros.
 
 # 2.4.4
 

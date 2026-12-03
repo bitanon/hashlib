@@ -67,6 +67,9 @@ void main() {
   var counter = fromHex(nw.toRadixString(16).padLeft(16, '0'));
   print('TOTP[time=$nw] => ${TOTP(iv).value()}');
   print('HOTP[counter=$nw] => ${HOTP(iv, counter: counter).value()}');
+  var totp = TOTP(iv, label: 'alice@example.com', issuer: 'Example');
+  print('TOTP verify => ${totp.verify(totp.value())}');
+  print('TOTP uri => ${totp.uri}');
   print('');
 
   var random = randomString(16, lower: true, upper: true, numeric: true);
