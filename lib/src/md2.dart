@@ -3,7 +3,7 @@
 
 import 'dart:convert';
 
-import 'package:hashlib/src/algorithms/md2.dart';
+import 'package:hashlib/src/algorithms/md2/md2.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 
 /// MD2 was primarily used in early software systems and digital signature

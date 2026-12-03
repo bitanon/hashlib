@@ -57,6 +57,7 @@
   - UUID generation: about 2x faster.
   - `adler32`: about 1.5x faster on large inputs.
   - bcrypt: about 17% faster on the VM and over 20% on the web.
+  - MD2: about 10% faster on the VM.
 - [**Docs**]
   - `HashlibRandom.secure` and `RNG.secure` ignore a seed.
   - The bcrypt cost range is 0 to 31, and `$2x` is hashed like the other

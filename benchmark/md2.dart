@@ -35,7 +35,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
 
 void main() async {
   print('--------- MD2 ----------');
-  for (int size in [1 << 16, 1 << 10, 10]) {
+  for (int size in [1 << 18, 1 << 10, 10]) {
     print('---- message: ${formatSize(size)} ----');
     await HashlibBenchmark(size).measureDiff([
       PointyCastleBenchmark(size),

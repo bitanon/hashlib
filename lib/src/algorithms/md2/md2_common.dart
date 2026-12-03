@@ -7,7 +7,7 @@ import 'package:hashlib/src/core/block_hash.dart';
 
 /// Permutation of 0..255 constructed from the digits of pi. It gives a
 /// "random" nonlinear byte substitution operation.
-const _pi = <int>[
+const md2Pi = <int>[
   41, 46, 67, 201, 162, 216, 124, 1, 61, 54, 84, 161, 236, 240, 6, //
   19, 98, 167, 5, 243, 192, 199, 115, 140, 152, 147, 43, 217, 188,
   76, 130, 202, 30, 155, 87, 60, 253, 212, 224, 22, 103, 66, 111, 24,
@@ -48,18 +48,24 @@ const _padding = <List<int>>[
   [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
 ];
 
+/// The parts of the MD2 sink shared by the native (`md2_64bit.dart`) and
+/// web (`md2_32bit.dart`) implementations, which differ only in [$update].
+///
 /// This implementation is derived from the RSA Laboratories'
 /// [The MD2 Message-Digest Algorithm][rfc1319].
 ///
 /// [rfc1319]: https://www.ietf.org/rfc/rfc1319.html
-class MD2Hash extends BlockHashSink {
+abstract class MD2HashBase extends BlockHashSink {
+  /// The 48-byte state; only the first 16 bytes carry over between blocks.
   final state = Uint8List(48);
+
+  /// The running 16-byte checksum.
   final checksum = Uint8List(16);
 
   @override
   final int hashLength;
 
-  MD2Hash()
+  MD2HashBase()
       : hashLength = 128 >>> 3,
         super(16);
 
@@ -70,6 +76,8 @@ class MD2Hash extends BlockHashSink {
     super.reset();
   }
 
+  /// Copies every block into [buffer] so that [$update] only ever sees a
+  /// `Uint8List` at offset 0.
   @override
   void $process(List<int> chunk, int start, int end) {
     for (; start < end; start++, pos++) {
@@ -82,26 +90,6 @@ class MD2Hash extends BlockHashSink {
     if (pos == blockLength) {
       $update(buffer);
       pos = 0;
-    }
-  }
-
-  @override
-  void $update(List<int> block, [int offset = 0, bool last = false]) {
-    int i, j, t;
-    for (i = 0; i < 16; i++) {
-      state[16 + i] = block[i];
-      state[32 + i] = block[i] ^ state[i];
-    }
-    t = 0;
-    for (i = 0; i < 18; i++) {
-      for (j = 0; j < 48; ++j) {
-        t = state[j] ^= _pi[t];
-      }
-      t = (t + i) & 0xFF;
-    }
-    t = checksum[15];
-    for (i = 0; i < 16; i++) {
-      t = checksum[i] ^= _pi[block[i] ^ t];
     }
   }
 

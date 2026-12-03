@@ -172,6 +172,16 @@ knowledge is lost. Put the numbers in the commit message too.
 - `x ~/ d` on operands above 2^31 takes a slow path [convertlib].
 - Measure with `dart compile js -O2 benchmark/<algo>.dart -o build/b.js`
   and `node build/b.js`. Leave web code alone unless node wins at every size.
+- **Long unrolled loop bodies make V8 bimodal.** MD2 with its 48-byte state
+  in locals and each round's 48 steps written out (18 rounds still looped)
+  ran 77-83 Mbps or 44 Mbps per node process (about 1 in 3 slow), vs a steady
+  63 for the plain loop; `--no-use-osr`, `--no-maglev` or
+  `--no-concurrent-recompilation` each made every run fast, so it is
+  concurrent OSR of the big loop body. Unrolling the 18 rounds too (no back
+  edge) was 10x slower: V8 would not optimize the function. Run a node
+  benchmark in 6+ separate processes before trusting one number. The VM took
+  the locals version (+8-11% AOT), the web kept the loop via an
+  `md2_64bit`/`md2_32bit` twin [hashlib, MD2 review].
 
 **dart2wasm** (Chrome, `dart test -P wasm`):
 
