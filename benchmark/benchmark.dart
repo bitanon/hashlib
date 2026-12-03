@@ -20,6 +20,7 @@ import 'md4.dart' as md4;
 import 'pbkdf2.dart' as pbkdf2;
 import 'md5.dart' as md5;
 import 'poly1305.dart' as poly1305;
+import 'rapidhash.dart' as rapidhash;
 import 'ripemd128.dart' as ripemd128;
 import 'ripemd160.dart' as ripemd160;
 import 'ripemd256.dart' as ripemd256;
@@ -201,6 +202,9 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     ],
     "XXH128": [
       xxhash.XXH128Benchmark(size, "hashlib"),
+    ],
+    "Rapidhash": [
+      rapidhash.HashlibBenchmark(size),
     ],
     "SM3": [
       sm3.HashlibBenchmark(size),

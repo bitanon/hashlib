@@ -93,6 +93,26 @@ knowledge is lost. Put the numbers in the commit message too.
   hash to `$process` took it to 157 ms (SHA-512 226 -> 212, SHA-1
   111 -> 104). Calling `$finalize()` instead of `digest()` in the PBKDF2
   loop, to skip a `HashDigest` per hash, gained nothing [hashlib, C2].
+- **64x64 -> 128 multiply: use the `mulhu` carry chain.** `rl = la*lb;
+  t = ha*lb + (rl >>> 32); w = (t & m32) + la*hb; hi = ha*hb + (t >>> 32)
+  + (w >>> 32); lo = (w << 32) | (rl & m32)` (no intermediate overflows)
+  beat summing the three bit-32 terms into one `mid` by 9% at 5 MB and
+  10% at 1 KB in rapidhash; `lo = a * b` (5 multiplies) tied. Return the
+  `lo ^ hi` fold directly; do not stash `hi` in a top-level variable
+  (the maintainer rejects runtime globals) [hashlib, rapidhash review].
+- **Write a short digest byte by byte.** `Uint8List.fromList([h >>> 56,
+  ...])` builds a growable list first; 8 stores into `Uint8List(8)` took
+  rapidhash at 10 B from 670 to 1270 Mbps (AOT) [hashlib, rapidhash
+  review].
+- **`setRange` only between typed lists.** Copying input into the block
+  buffer with `buffer.setRange(..., chunk, start)` won 5-13% at 10 B-1 KB
+  when `chunk` was a `Uint8List` (memmove), but lost 16-25% to a plain
+  byte loop when it was a `List<int>` (what `string()`'s `codeUnits` and
+  the benchmarks pass). Branch on `chunk is Uint8List`. On dart2js it lost
+  5-15% even for `Uint8List`, so the `_32bit` twin keeps the loop.
+  Assembling 64-bit words straight from a `List<int>` (no copy) gained 25%
+  there but cost 12% on 1 KB `Uint8List` input; rejected [hashlib,
+  rapidhash review; AOT and node on Windows x64, Dart 3.14].
 - **Per-instance state beats per-call setup.** HMAC creates a fresh
   `HMACSink` per `createSink()` instead of resetting a shared one, which
   also let `HMAC` become `const` [hashlib, ad16bb7]. Check where the setup

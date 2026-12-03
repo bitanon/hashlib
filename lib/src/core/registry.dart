@@ -97,6 +97,7 @@ void _buildRegistry() {
     _norm('XXH3-64'): xxh3,
     _norm(xxh32.name): xxh32,
     _norm(xxh64.name): xxh64,
+    _norm(rapidhash.name): rapidhash,
     _norm(xxh128.name): xxh128,
     _norm('XXH3-128'): xxh128,
   });
