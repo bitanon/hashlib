@@ -1,11 +1,11 @@
 // Copyright (c) 2024, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'package:convertlib/convertlib.dart';
+import 'dart:typed_data';
 
 import 'generators.dart' show secureRandom;
+import 'uuid_format.dart';
 
-const int _pow16 = 0x10000;
 const int _pow32 = 0x100000000;
 
 /*
@@ -26,49 +26,18 @@ class UUIDv4 {
 
   /// UUIDv4 is meant for generating UUIDs from random numbers.
   String generate() {
-    int rah, ral, rb, rch, rcl;
+    int i, x;
     final rng = secureRandom();
-    final codec = Base16Codec.lower.encoder;
-
-    rah = rng.nextInt(_pow16);
-    ral = rng.nextInt(_pow32);
-    rb = rng.nextInt(_pow16);
-    rch = rng.nextInt(_pow32);
-    rcl = rng.nextInt(_pow32);
-
-    final part1 = codec.convert([
-      rah >>> 8,
-      rah,
-      ral >>> 24,
-      ral >>> 16,
-    ]);
-    final part2 = codec.convert([
-      ral >>> 8,
-      ral,
-    ]);
-    final part3 = codec.convert([
-      0x40 ^ ((rb >>> 8) & 0xF),
-      rb,
-    ]);
-    final part4 = codec.convert([
-      0x80 ^ ((rch >>> 24) & 0x3F),
-      rch >>> 16,
-    ]);
-    final part5 = codec.convert([
-      rch >>> 8,
-      rch,
-      rcl >>> 24,
-      rcl >>> 16,
-      rcl >>> 8,
-      rcl,
-    ]);
-
-    return [
-      String.fromCharCodes(part1),
-      String.fromCharCodes(part2),
-      String.fromCharCodes(part3),
-      String.fromCharCodes(part4),
-      String.fromCharCodes(part5),
-    ].join('-');
+    final bytes = Uint8List(16);
+    for (i = 0; i < 16; i += 4) {
+      x = rng.nextInt(_pow32);
+      bytes[i] = x >>> 24;
+      bytes[i + 1] = x >>> 16;
+      bytes[i + 2] = x >>> 8;
+      bytes[i + 3] = x;
+    }
+    bytes[6] = 0x40 | (bytes[6] & 0x0F); // version 4
+    bytes[8] = 0x80 | (bytes[8] & 0x3F); // variant 10
+    return $formatUuid(bytes);
   }
 }

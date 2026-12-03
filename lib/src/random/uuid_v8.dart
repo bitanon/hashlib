@@ -3,9 +3,8 @@
 
 import 'dart:typed_data';
 
-import 'package:convertlib/convertlib.dart';
-
 import 'generators.dart' show secureRandom;
+import 'uuid_format.dart';
 
 const int _pow32 = 0x100000000;
 
@@ -30,7 +29,6 @@ class UUIDv8 {
   String generate({Uint8List? nonce}) {
     int a, b, c, d;
     final rng = secureRandom();
-    final codec = Base16Codec.lower.encoder;
 
     if (nonce != null) {
       if (nonce.length != 16) {
@@ -47,25 +45,17 @@ class UUIDv8 {
       d = rng.nextInt(_pow32);
     }
 
-    final part1 = codec.convert([
+    return $formatUuid([
       a,
       a >>> 8,
       a >>> 16,
       a >>> 24,
-    ]);
-    final part2 = codec.convert([
       b,
       b >>> 8,
-    ]);
-    final part3 = codec.convert([
       0x80 ^ ((b >>> 16) & 0xF),
       b >>> 24,
-    ]);
-    final part4 = codec.convert([
       0x80 ^ (c & 0x3F),
       c >>> 8,
-    ]);
-    final part5 = codec.convert([
       c >>> 16,
       c >>> 24,
       d,
@@ -73,13 +63,5 @@ class UUIDv8 {
       d >>> 16,
       d >>> 24,
     ]);
-
-    return [
-      String.fromCharCodes(part1),
-      String.fromCharCodes(part2),
-      String.fromCharCodes(part3),
-      String.fromCharCodes(part4),
-      String.fromCharCodes(part5),
-    ].join('-');
   }
 }

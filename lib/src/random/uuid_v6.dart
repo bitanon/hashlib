@@ -1,9 +1,8 @@
 // Copyright (c) 2024, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'package:convertlib/convertlib.dart';
-
 import 'generators.dart' show secureRandom;
+import 'uuid_format.dart';
 
 const int _mask32 = 0xFFFFFFFF;
 const int _pow16 = 0x10000;
@@ -36,7 +35,6 @@ class UUIDv6 {
     int? node,
   }) {
     final rng = secureRandom();
-    final codec = Base16Codec.lower.encoder;
 
     now ??= DateTime.now().toUtc();
     clockSeq ??= rng.nextInt(_pow16);
@@ -61,25 +59,17 @@ class UUIDv6 {
       nh = rng.nextInt(_pow16) | 0x0100;
     }
 
-    final part1 = codec.convert([
+    return $formatUuid([
       th >>> 20,
       th >>> 12,
       th >>> 4,
       ((th & 0xF) << 4) ^ (tl >>> 28),
-    ]);
-    final part2 = codec.convert([
       tl >>> 20,
       tl >>> 12,
-    ]);
-    final part3 = codec.convert([
       0x60 ^ ((tl >>> 8) & 0xF),
       tl,
-    ]);
-    final part4 = codec.convert([
       0x80 ^ ((clockSeq >>> 8) & 0x3F),
       clockSeq,
-    ]);
-    final part5 = codec.convert([
       nh >>> 8,
       nh,
       nl >>> 24,
@@ -87,13 +77,5 @@ class UUIDv6 {
       nl >>> 8,
       nl,
     ]);
-
-    return [
-      String.fromCharCodes(part1),
-      String.fromCharCodes(part2),
-      String.fromCharCodes(part3),
-      String.fromCharCodes(part4),
-      String.fromCharCodes(part5),
-    ].join('-');
   }
 }
