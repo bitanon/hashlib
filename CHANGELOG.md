@@ -21,6 +21,8 @@
   period and its neighbors
 - Add `HOTP.uri` and `TOTP.uri`: the `otpauth://` Key Uri Format string that
   authenticator apps read from a QR code, using `label` and `issuer`
+- Make `adler32` about 1.5x faster on large inputs by reducing its sums once
+  every 5552 bytes instead of on every byte
 - Accept Argon2 encoded strings without `$v=` as version 1.0 (`0x10`), as the
   reference implementation does; they threw `Unknown version`
 - [**Breaking Changes**] (from `convertlib` 3.7.0)

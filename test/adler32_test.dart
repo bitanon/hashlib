@@ -26,6 +26,32 @@ void main() {
       final input = <int>[0x100, 0x1FF, 0x101, 0x180, -129];
       expect(adler32.convert(input).number(), 0x5830200);
     });
+    // Expected values from CPython zlib.adler32, around the 5552-byte block
+    // after which the sums are reduced:
+    //   zlib.adler32(b'\xff' * n)
+    //   zlib.adler32(bytes((i * 7 + 3) & 255 for i in range(n)))
+    test('long inputs across the 5552-byte reduction block', () {
+      const expected = {
+        5551: [1443076749, 1318177395],
+        5552: [4052720524, 434096959],
+        5553: [2385091723, 3857828882],
+        11104: [4285478694, 1096783756],
+        11105: [933443621, 3650000943],
+        100000: [345649196, 771462159],
+      };
+      expected.forEach((n, values) {
+        final ones = List<int>.filled(n, 0xFF);
+        final pattern = List<int>.generate(n, (i) => (i * 7 + 3) & 0xFF);
+        expect(adler32.convert(ones).number(), values[0], reason: 'n: $n');
+        expect(adler32.convert(pattern).number(), values[1], reason: 'n: $n');
+        // The same input in uneven pieces gives the same value.
+        final sink = adler32.createSink();
+        for (int i = 0; i < n; i += 1000) {
+          sink.add(pattern.sublist(i, i + 1000 > n ? n : i + 1000));
+        }
+        expect(sink.digest().number(), values[1], reason: 'chunked n: $n');
+      });
+    });
     test('sink test', () {
       final sink = Adler32Hash();
       expect(sink.closed, isFalse);

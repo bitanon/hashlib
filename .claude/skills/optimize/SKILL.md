@@ -124,6 +124,10 @@ knowledge is lost. Put the numbers in the commit message too.
 - **A harness shifts by ~10%** when you add variants (code layout, global
   type flow) [convertlib]. Compare only within one exe, run twice, alternate
   the order.
+- **Node's clock is coarse: time at least ~200 ms per measurement.** A
+  10B×100000 run takes ~26 ms on node, and the rates came out in steps
+  (286, 296, 308, 320 Mbps): a fake 7% Adler-32 regression. With 2,000,000
+  iterations the gap was +2%, noise [hashlib, C3 review].
 - **Constant inputs hide data-dependent branches.** Benchmark random data too.
 - **Equality first, timing second.** A wrong constant can still produce
   correct output through a fix-up path, only slower; if a variant is
