@@ -2,6 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
@@ -32,6 +33,37 @@ void main() {
       const encoded =
           r"$2a$05$bvIG6Nmid91Mu9RcmmWZfO5HJIMCT8riNW0hEp8f6/FuA2/mHZFpe";
       expect(bcryptVerify(encoded, password.codeUnits), true);
+    });
+
+    // Expected value from pyca/bcrypt 5.1.0 (salt bytes 1..16):
+    //   bcrypt.hashpw(b'password', b'$2b$04$.OGB/.SE/ueHAeqKBO2NC.')
+    test("a salt view at offset 1 or 4 reads its own bytes", () {
+      const encoded =
+          r"$2b$04$.OGB/.SE/ueHAeqKBO2NC.5JB7Ndzwajh4Jm9f5iirW8kHOw1undW";
+      final salt = List<int>.generate(16, (i) => i + 1);
+      for (final offset in [1, 4]) {
+        final buffer = Uint8List(offset + 20)..setAll(offset, salt);
+        final view = Uint8List.sublistView(buffer, offset, offset + 16);
+        final output = Bcrypt(cost: 4, salt: view).convert(
+          utf8.encode('password'),
+        );
+        expect(output.encoded(), equals(encoded), reason: 'offset: $offset');
+      }
+    });
+
+    test("bcryptVerify throws FormatException on an incomplete hash", () {
+      const inputs = [
+        r"$2b$04", // no salt or hash: null check failed
+        r"$2b$04$SQe9knOzepOVKoY", // shorter than a salt: RangeError
+        r"$2b$04$SQe9knOzepOVKoYXo9xTte", // salt only: returned false
+      ];
+      for (final encoded in inputs) {
+        expect(
+          () => bcryptVerify(encoded, 'password'.codeUnits),
+          throwsFormatException,
+          reason: encoded,
+        );
+      }
     });
 
     test("bcryptSalt", () {

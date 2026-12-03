@@ -30,6 +30,12 @@
     other algorithm; it summed values above 255 as they were, so strings with
     code units above 255 hashed differently from their bytes.
   - `adler32.name` is now `'ADLER-32'`; it was misspelled `'ALDER-32'`.
+  - `Bcrypt` and `uuid.v8` now read a salt or nonce that is a typed-data view
+    from the view's own bytes; they read from the start of its buffer, so a
+    bcrypt hash made with such a salt could never be verified.
+  - `bcryptVerify` now throws a `FormatException` when the hash part is not
+    53 characters; it threw a `TypeError` or `RangeError`, or returned `false`
+    for a salt with no hash.
 
 # 2.4.4
 

@@ -79,10 +79,17 @@ String bcrypt(List<int> password, [String? salt]) =>
 ///
 /// The encoded hash may look like this:
 /// `$2b$04$SQe9knOzepOVKoYXo9xTteNYr6MBwVz4tpriJVe3PNgYufGIsgKcW`
+///
+/// Throws:
+/// - [FormatException] if [encoded] is not a complete bcrypt hash: the part
+///   after the cost must be 53 characters, the salt and the hash.
 bool bcryptVerify(String encoded, List<int> plain) {
   var data = fromCrypt(encoded);
-  var hash = data.hash!.substring(22);
-  var hashBytes = fromBase64(hash, codec: Base64Codec.bcrypt);
+  var hash = data.hash;
+  if (hash == null || hash.length != 53) {
+    throw FormatException('Invalid hash');
+  }
+  var hashBytes = fromBase64(hash.substring(22), codec: Base64Codec.bcrypt);
   var instance = Bcrypt.fromEncoded(data);
   return instance.verify(hashBytes, plain);
 }

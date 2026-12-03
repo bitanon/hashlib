@@ -36,11 +36,10 @@ class UUIDv8 {
       if (nonce.length != 16) {
         throw ArgumentError('Nonce length must be 16-byte');
       }
-      var nonce32 = Uint32List.view(nonce.buffer);
-      a = nonce32[0];
-      b = nonce32[1];
-      c = nonce32[2];
-      d = nonce32[3];
+      a = nonce[0] | (nonce[1] << 8) | (nonce[2] << 16) | (nonce[3] << 24);
+      b = nonce[4] | (nonce[5] << 8) | (nonce[6] << 16) | (nonce[7] << 24);
+      c = nonce[8] | (nonce[9] << 8) | (nonce[10] << 16) | (nonce[11] << 24);
+      d = nonce[12] | (nonce[13] << 8) | (nonce[14] << 16) | (nonce[15] << 24);
     } else {
       a = rng.nextInt(_mask32);
       b = rng.nextInt(_mask32);

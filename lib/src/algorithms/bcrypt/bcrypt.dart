@@ -182,13 +182,15 @@ class Bcrypt extends KeyDerivatorBase {
   }
 
   static Uint32List _makeSaltKey(Uint8List salt) {
-    var salt32 = Uint32List.view(salt.buffer);
+    int i, j;
     var dest = Uint32List(18);
-    dest[0] = _swap32(salt32[0]);
-    dest[1] = _swap32(salt32[1]);
-    dest[2] = _swap32(salt32[2]);
-    dest[3] = _swap32(salt32[3]);
-    for (int i = 4, j = 0; i < 18; i++, j++) {
+    for (i = j = 0; i < 4; i++, j += 4) {
+      dest[i] = (salt[j] << 24) |
+          (salt[j + 1] << 16) |
+          (salt[j + 2] << 8) |
+          salt[j + 3];
+    }
+    for (j = 0; i < 18; i++, j++) {
       dest[i] = dest[j];
     }
     return dest;

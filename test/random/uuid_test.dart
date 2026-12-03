@@ -233,6 +233,15 @@ void main() {
       final res = uuid.v8(nonce: nonce);
       expect(res, equals(out));
     });
+    test("a nonce view at offset 1 or 4 reads its own bytes", () {
+      final nonce = fromHex('2489E9AD2EE20E000EC932D5F69181C0');
+      final out = '2489e9ad-2ee2-8e00-8ec9-32d5f69181c0';
+      for (final offset in [1, 4]) {
+        final buffer = Uint8List(offset + 20)..setAll(offset, nonce);
+        final view = Uint8List.sublistView(buffer, offset, offset + 16);
+        expect(uuid.v8(nonce: view), equals(out), reason: 'offset: $offset');
+      }
+    });
     test("throws argument error on invalid nonce", () {
       for (int i = 0; i < 20; ++i) {
         final nonce = Uint8List(i);
