@@ -57,120 +57,60 @@ class Bcrypt extends KeyDerivatorBase {
   /// Generate a derived key using the Bcrypt algorithm.
   @override
   BcryptHashDigest convert(List<int> password) {
-    int i, j, l, h, t;
-    int s0, s1, s2, s3;
+    int i, j;
     int nb = 1 << _ctx.cost;
-    var pass32 = _ctx.makePassword(password);
-    var salt32 = _makeSaltKey(_ctx.salt);
+    final pass32 = _ctx.makePassword(password);
+    final salt32 = _makeSaltKey(_ctx.salt);
 
     // Initialize state: P (Subkeys) + S (Substitution boxes)
-    var state = Uint32List.fromList(_sv);
-    var p = Uint32List.view(state.buffer, 0, 18);
-    var s = Uint32List.view(state.buffer, 18 << 2, 1024);
-
-    // Blowfish encrypt routine
-    l = 0;
-    h = 0;
-    void encrypt() {
-      l ^= p[0];
-      h ^= _fsub(s, l) ^ p[1];
-      l ^= _fsub(s, h) ^ p[2];
-      h ^= _fsub(s, l) ^ p[3];
-      l ^= _fsub(s, h) ^ p[4];
-      h ^= _fsub(s, l) ^ p[5];
-      l ^= _fsub(s, h) ^ p[6];
-      h ^= _fsub(s, l) ^ p[7];
-      l ^= _fsub(s, h) ^ p[8];
-      h ^= _fsub(s, l) ^ p[9];
-      l ^= _fsub(s, h) ^ p[10];
-      h ^= _fsub(s, l) ^ p[11];
-      l ^= _fsub(s, h) ^ p[12];
-      h ^= _fsub(s, l) ^ p[13];
-      l ^= _fsub(s, h) ^ p[14];
-      h ^= _fsub(s, l) ^ p[15];
-      l ^= _fsub(s, h) ^ p[16];
-      h ^= p[17];
-      // swap
-      t = l;
-      l = h;
-      h = t;
-    }
+    final state = Uint32List.fromList(_sv);
+    final p = Uint32List.view(state.buffer, 0, 18);
+    // The four S-boxes as separate lists: indexing one 1024-word list with
+    // `0x100 | x` was about 4x slower on dart2js (and 5% on the VM).
+    final s0 = Uint32List.view(state.buffer, 18 << 2, 256);
+    final s1 = Uint32List.view(state.buffer, (18 + 256) << 2, 256);
+    final s2 = Uint32List.view(state.buffer, (18 + 512) << 2, 256);
+    final s3 = Uint32List.view(state.buffer, (18 + 768) << 2, 256);
 
     // Key Expansion
-    l = 0;
-    h = 0;
-    s0 = salt32[0];
-    s1 = salt32[1];
-    s2 = salt32[2];
-    s3 = salt32[3];
     for (i = 0; i < 18; ++i) {
       p[i] ^= pass32[i];
     }
-    for (i = 0; i < state.length; i += 2) {
-      // block ^= salt
-      l ^= s0;
-      h ^= s1;
-      // blowfish encrypt
-      encrypt();
-      // set state
-      state[i] = l;
-      state[i + 1] = h;
-      // s0 <-> s2
-      t = s0;
-      s0 = s2;
-      s2 = t;
-      // s1 <-> s3
-      t = s1;
-      s1 = s3;
-      s3 = t;
-    }
+    _fill(
+      p, s0, s1, s2, s3, state, //
+      0, 0, salt32[0], salt32[1], salt32[2], salt32[3],
+    );
 
     // Bcrypt Rounds
     for (j = 0; j < nb; ++j) {
       // mix with password
-      l = 0;
-      h = 0;
       for (i = 0; i < 18; ++i) {
         p[i] ^= pass32[i];
       }
-      for (i = 0; i < state.length;) {
-        encrypt();
-        state[i++] = l;
-        state[i++] = h;
-      }
+      _fill(
+        p, s0, s1, s2, s3, state, //
+        0, 0, 0, 0, 0, 0,
+      );
       // mix with salt
-      l = 0;
-      h = 0;
       for (i = 0; i < 18; ++i) {
         p[i] ^= salt32[i];
       }
-      for (i = 0; i < state.length;) {
-        encrypt();
-        state[i++] = l;
-        state[i++] = h;
-      }
+      _fill(
+        p, s0, s1, s2, s3, state, //
+        0, 0, 0, 0, 0, 0,
+      );
     }
 
-    // Encrypt IV
+    // Encrypt IV: each block 64 times, the last of a 64-block chain
     var result = Uint32List.fromList(_iv);
-    for (i = 0; i < 64; i++) {
-      l = result[0];
-      h = result[1];
-      encrypt();
-      result[0] = l;
-      result[1] = h;
-
-      l = result[2];
-      h = result[3];
-      encrypt();
-      result[2] = l;
-      result[3] = h;
-
-      l = result[4];
-      h = result[5];
-      encrypt();
-      result[4] = l;
-      result[5] = h;
+    var chain = Uint32List(128);
+    for (i = 0; i < 6; i += 2) {
+      _fill(
+        p, s0, s1, s2, s3, chain, //
+        result[i], result[i + 1], 0, 0, 0, 0,
+      );
+      result[i] = chain[126];
+      result[i + 1] = chain[127];
     }
 
     // Transform to bytes
@@ -181,6 +121,7 @@ class Bcrypt extends KeyDerivatorBase {
     return BcryptHashDigest(_ctx, output);
   }
 
+  @pragma('vm:prefer-inline')
   static Uint32List _makeSaltKey(Uint8List salt) {
     int i, j;
     var dest = Uint32List(18);
@@ -203,13 +144,73 @@ class Bcrypt extends KeyDerivatorBase {
       ((x >>> 8) & 0x0000ff00) |
       ((x >>> 24) & 0x000000ff);
 
+  /// The Blowfish encryption, as bcrypt uses it: encrypts the block (`l`,
+  /// `h`), XORed with the salt words ([x0], [x1]), and writes the output to
+  /// the next two words of [out], which is then the next block. The salt
+  /// words alternate with ([x2], [x3]). [out] may be the state that [p] and
+  /// the S-boxes [s0] to [s3] are views of.
+  @pragma('vm:prefer-inline')
+  static void _fill(
+    Uint32List p,
+    Uint32List s0,
+    Uint32List s1,
+    Uint32List s2,
+    Uint32List s3,
+    Uint32List out,
+    int l,
+    int h,
+    int x0,
+    int x1,
+    int x2,
+    int x3,
+  ) {
+    int i, t;
+    for (i = 0; i < out.length; i += 2) {
+      l ^= x0 ^ p[0];
+      h ^= x1;
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[1];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[2];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[3];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[4];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[5];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[6];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[7];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[8];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[9];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[10];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[11];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[12];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[13];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[14];
+      h ^= _fsub(s0, s1, s2, s3, l) ^ p[15];
+      l ^= _fsub(s0, s1, s2, s3, h) ^ p[16];
+      h ^= p[17];
+      out[i] = h;
+      out[i + 1] = l;
+      // swap
+      t = l;
+      l = h;
+      h = t;
+      t = x0;
+      x0 = x2;
+      x2 = t;
+      t = x1;
+      x1 = x3;
+      x3 = t;
+    }
+  }
+
   /// Feistel substitution
   @pragma('vm:prefer-inline')
-  static int _fsub(Uint32List s, int l) =>
-      ((s[(l >>> 24) & 0xff] + //
-              s[0x100 | ((l >>> 16) & 0xff)]) ^
-          s[0x200 | ((l >>> 8) & 0xff)]) +
-      s[0x300 | (l & 0xff)];
+  static int _fsub(
+    Uint32List s0,
+    Uint32List s1,
+    Uint32List s2,
+    Uint32List s3,
+    int l,
+  ) =>
+      ((s0[(l >>> 24) & 0xff] + s1[(l >>> 16) & 0xff]) ^ s2[(l >>> 8) & 0xff]) +
+      s3[l & 0xff];
 }
 
 /// Hex form of text: 'OrpheanBeholderScryDoubt'
