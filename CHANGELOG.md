@@ -11,6 +11,12 @@
   characters up to 25% more likely than others
 - Compare keys in constant time in `verify` of Argon2, bcrypt, scrypt and
   PBKDF2; it stopped at the first mismatching byte
+- Fix random UUIDs and seeds to use the full range: `nextInt(0xFFFF)` and
+  `nextInt(0xFFFFFFFF)` never returned the top value, so some bits were
+  slightly biased
+- Set the multicast bit in the random node of `uuid.v1` and `uuid.v6`, as
+  RFC 9562 section 6.10 requires
+- Document that `HashlibRandom.secure` and `RNG.secure` ignore a seed
 - Accept Argon2 encoded strings without `$v=` as version 1.0 (`0x10`), as the
   reference implementation does; they threw `Unknown version`
 - [**Breaking Changes**] (from `convertlib` 3.7.0)
@@ -43,6 +49,9 @@
   - `PBKDF2`, `pbkdf2`, `Scrypt` and `scrypt` now throw `ArgumentError`
     instead of `StateError` for out-of-range parameters, like Argon2 and
     bcrypt.
+  - `HashlibRandom.nextDouble` now returns a value in `[0, 1)` with 53 bits
+    of precision from two draws; it divided one 32-bit draw by `0xFFFFFFFF`,
+    so it could return `1.0`. Seeded `nextDouble` sequences change.
 
 # 2.4.4
 

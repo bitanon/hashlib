@@ -5,7 +5,8 @@ import 'package:convertlib/convertlib.dart';
 
 import 'generators.dart' show secureRandom;
 
-const int _mask32 = 0xFFFFFFFF;
+const int _pow16 = 0x10000;
+const int _pow32 = 0x100000000;
 
 /*
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -29,11 +30,11 @@ class UUIDv4 {
     final rng = secureRandom();
     final codec = Base16Codec.lower.encoder;
 
-    rah = rng.nextInt(0xFFFF);
-    ral = rng.nextInt(_mask32);
-    rb = rng.nextInt(0xFFFF);
-    rch = rng.nextInt(_mask32);
-    rcl = rng.nextInt(_mask32);
+    rah = rng.nextInt(_pow16);
+    ral = rng.nextInt(_pow32);
+    rb = rng.nextInt(_pow16);
+    rch = rng.nextInt(_pow32);
+    rcl = rng.nextInt(_pow32);
 
     final part1 = codec.convert([
       rah >>> 8,

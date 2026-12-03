@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'generators.dart';
 
 const int _mask32 = 0xFFFFFFFF;
+const int _pow32 = 0x100000000;
+const int _pow53 = 0x20000000000000;
 
 const String _alphaLower = 'abcdefghijklmnopqrstuvwxyz';
 const String _alphaUpper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -29,11 +31,14 @@ class HashlibRandom {
   const HashlibRandom.custom(this._nextInt);
 
   /// Creates an instance based on [generator] with optional [seed] value.
+  ///
+  /// [RNG.secure] cannot be seeded: it ignores [seed].
   factory HashlibRandom(RNG generator, {int? seed}) =>
       HashlibRandom.custom(generator.build(seed));
 
-  /// Creates an instance based on `RNG.secure` generator with
-  /// optional [seed] value.
+  /// Creates an instance based on `RNG.secure` generator.
+  ///
+  /// A secure generator cannot be seeded: [seed] is ignored.
   factory HashlibRandom.secure({int? seed}) =>
       HashlibRandom.custom(RNG.secure.build(seed));
 
@@ -53,9 +58,11 @@ class HashlibRandom {
   @pragma('vm:prefer-inline')
   bool nextBool() => (nextInt() & 1) == 1;
 
-  /// Generates a double number
+  /// Generates a double in the range `[0, 1)`, with 53 bits of precision.
+  ///
+  /// It takes two 32-bit draws, combined into a 53-bit value.
   @pragma('vm:prefer-inline')
-  double nextDouble() => nextInt() / _mask32;
+  double nextDouble() => ((nextInt() & 0x1FFFFF) * _pow32 + nextInt()) / _pow53;
 
   /// Generates a random integer between [low] and [high], both inclusive.
   /// The bounds may be given in either order.
@@ -81,7 +88,7 @@ class HashlibRandom {
     if (range < 0 || range > _mask32) {
       throw ArgumentError('The range must span at most 2^32 values');
     }
-    t = (nextInt() & 0x1FFFFF) * 0x100000000 + nextInt();
+    t = (nextInt() & 0x1FFFFF) * _pow32 + nextInt();
     return low + t % (range + 1);
   }
 

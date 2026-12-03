@@ -6,7 +6,8 @@ import 'package:convertlib/convertlib.dart';
 import 'generators.dart' show secureRandom;
 
 const int _mask32 = 0xFFFFFFFF;
-const int _pow32 = _mask32 + 1;
+const int _pow16 = 0x10000;
+const int _pow32 = 0x100000000;
 
 /*
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -35,9 +36,9 @@ class UUIDv7 {
     final codec = Base16Codec.lower.encoder;
 
     now ??= DateTime.now().toUtc();
-    ra = rng.nextInt(0xFFFF);
-    rbh = rng.nextInt(_mask32);
-    rbl = rng.nextInt(_mask32);
+    ra = rng.nextInt(_pow16);
+    rbh = rng.nextInt(_pow32);
+    rbl = rng.nextInt(_pow32);
     tl = now.millisecondsSinceEpoch & _mask32;
     th = now.millisecondsSinceEpoch ~/ _pow32;
 

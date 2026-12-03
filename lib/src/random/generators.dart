@@ -22,12 +22,15 @@ export 'generator_vm.dart'
     if (dart.library.js_interop) 'generator_vm.dart';
 
 const int _mask32 = 0xFFFFFFFF;
+const int _pow32 = 0x100000000;
 
 /// A function that returns the next 32-bit random integer.
 typedef NextIntFunction = int Function();
 
 /// Available Random Number Generators
 enum RNG {
+  /// The platform's cryptographically secure generator. It cannot be seeded:
+  /// a seed is ignored.
   secure,
   system,
   keccak,
@@ -98,13 +101,13 @@ void $seedList(TypedData data, int seed) {
 /// Returns a iterable of 32-bit integers backed by system's [Random].
 NextIntFunction _secureGenerator() {
   final random = secureRandom();
-  return () => random.nextInt(_mask32);
+  return () => random.nextInt(_pow32);
 }
 
 /// Returns a iterable of 32-bit integers backed by system's [Random].
 NextIntFunction _systemGenerator([int? seed]) {
   final random = Random(seed ?? $generateSeed());
-  return () => random.nextInt(_mask32);
+  return () => random.nextInt(_pow32);
 }
 
 /// Returns a iterable of 32-bit integers generated from the [KeccakHash].

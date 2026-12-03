@@ -7,7 +7,7 @@ import 'package:convertlib/convertlib.dart';
 
 import 'generators.dart' show secureRandom;
 
-const int _mask32 = 0xFFFFFFFF;
+const int _pow32 = 0x100000000;
 
 /*
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -41,10 +41,10 @@ class UUIDv8 {
       c = nonce[8] | (nonce[9] << 8) | (nonce[10] << 16) | (nonce[11] << 24);
       d = nonce[12] | (nonce[13] << 8) | (nonce[14] << 16) | (nonce[15] << 24);
     } else {
-      a = rng.nextInt(_mask32);
-      b = rng.nextInt(_mask32);
-      c = rng.nextInt(_mask32);
-      d = rng.nextInt(_mask32);
+      a = rng.nextInt(_pow32);
+      b = rng.nextInt(_pow32);
+      c = rng.nextInt(_pow32);
+      d = rng.nextInt(_pow32);
     }
 
     final part1 = codec.convert([

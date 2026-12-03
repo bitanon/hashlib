@@ -84,6 +84,17 @@ void main() {
     }, tags: ['vm-only']);
   });
 
+  test('secureRandom nextDouble is in [0, 1)', () {
+    // On node, NodeRandom used `1 << 53`, which is 0 in dart2js: Infinity.
+    final rand = secureRandom();
+    final values = List.generate(1000, (_) => rand.nextDouble());
+    for (final x in values) {
+      expect(x, inInclusiveRange(0.0, 1.0));
+      expect(x, lessThan(1.0));
+    }
+    expect(values.toSet().length, greaterThan(990));
+  });
+
   test('seed generator uniqueness with futures', () async {
     final seeds = await Future.wait(List.generate(
       1000,
@@ -248,6 +259,17 @@ void main() {
       var i = 0;
       return HashlibRandom.custom(() => draws[i++]);
     }
+
+    // Expected values from Python: (2**53 - 1) / 2**53, 1 / 2**53 and
+    // (0x12345 * 2**32 + 0xABCDEF01) / 2**53.
+    test('nextDouble is in [0, 1) with 53 bits', () {
+      // Used to be nextInt() / 0xFFFFFFFF: 1.0 for the draw 0xFFFFFFFF.
+      expect(seq([0xFFFFFFFF, 0xFFFFFFFF]).nextDouble(), 0.9999999999999999);
+      expect(seq([0xFFFFFFFF, 0xFFFFFFFF]).nextDouble(), lessThan(1.0));
+      expect(seq([0, 0]).nextDouble(), 0.0);
+      expect(seq([0, 1]).nextDouble(), 1.1102230246251565e-16);
+      expect(seq([0x12345, 0xABCDEF01]).nextDouble(), 0.035555682712100745);
+    });
 
     test('nextBool is the lowest bit of a draw', () {
       // Used to be `nextByte() & 0x55 == 0`: true for the draw 0.

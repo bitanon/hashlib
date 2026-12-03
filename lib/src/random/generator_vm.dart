@@ -3,7 +3,7 @@
 
 import 'dart:math' show Random;
 
-const int _mask32 = 0xFFFFFFFF;
+const int _pow32 = 0x100000000;
 
 /// Returns a secure random generator
 @pragma('vm:prefer-inline')
@@ -11,4 +11,4 @@ Random secureRandom() => Random.secure();
 
 /// Generates a random seed
 @pragma('vm:prefer-inline')
-int $generateSeed() => Random.secure().nextInt(_mask32);
+int $generateSeed() => Random.secure().nextInt(_pow32);

@@ -6,7 +6,8 @@ import 'package:convertlib/convertlib.dart';
 import 'generators.dart' show secureRandom;
 
 const int _mask32 = 0xFFFFFFFF;
-const int _pow32 = _mask32 + 1;
+const int _pow16 = 0x10000;
+const int _pow32 = 0x100000000;
 
 /*
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -38,7 +39,7 @@ class UUIDv6 {
     final codec = Base16Codec.lower.encoder;
 
     now ??= DateTime.now().toUtc();
-    clockSeq ??= rng.nextInt(0xFFFF);
+    clockSeq ??= rng.nextInt(_pow16);
 
     int tl, th, t0, t1, t2;
     t0 = now.millisecondsSinceEpoch & _mask32;
@@ -55,8 +56,9 @@ class UUIDv6 {
       nl = node & _mask32;
       nh = node ~/ _pow32;
     } else {
-      nl = rng.nextInt(_mask32);
-      nh = rng.nextInt(0xFFFF);
+      nl = rng.nextInt(_pow32);
+      // Random node: set the multicast bit (RFC 9562, section 6.10).
+      nh = rng.nextInt(_pow16) | 0x0100;
     }
 
     final part1 = codec.convert([

@@ -47,6 +47,19 @@ void main() {
       ));
       expect(seeds.toSet().length, 1000);
     });
+    test('random node has the multicast bit set', () {
+      // RFC 9562, section 6.10: the least significant bit of the first node
+      // octet is 1. It used to be random, so about half missed it.
+      for (int i = 0; i < 100; ++i) {
+        final node = uuid.v1().split('-')[4];
+        final first = int.parse(node.substring(0, 2), radix: 16);
+        expect(first & 1, 1, reason: node);
+      }
+    });
+    test('a given node is kept as is', () {
+      final res = uuid.v1(node: 0x1E6BDECED846);
+      expect(res.split('-')[4], '1e6bdeced846');
+    });
 
     test('uniqueness with isolates', () async {
       final receiver = ReceivePort();
@@ -171,6 +184,19 @@ void main() {
         (_) => Future.microtask(uuid.v6),
       ));
       expect(seeds.toSet().length, 1000);
+    });
+    test('random node has the multicast bit set', () {
+      // RFC 9562, section 6.10: the least significant bit of the first node
+      // octet is 1. It used to be random, so about half missed it.
+      for (int i = 0; i < 100; ++i) {
+        final node = uuid.v6().split('-')[4];
+        final first = int.parse(node.substring(0, 2), radix: 16);
+        expect(first & 1, 1, reason: node);
+      }
+    });
+    test('a given node is kept as is', () {
+      final res = uuid.v6(node: 0x1E6BDECED846);
+      expect(res.split('-')[4], '1e6bdeced846');
     });
 
     test('uniqueness with isolates', () async {
