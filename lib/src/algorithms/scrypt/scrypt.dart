@@ -54,6 +54,11 @@ class Scrypt extends KeyDerivatorBase {
   });
 
   /// Creates an [Scrypt] instance with a sink for MAC generation.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if [cost] is not a power of 2 between 1 and 2^24, if
+  ///   [derivedKeyLength], [blockSize] or [parallelism] is below 1, or if
+  ///   `blockSize * parallelism` is 2^25 or more.
   factory Scrypt({
     List<int>? salt,
     required int cost,
@@ -63,25 +68,25 @@ class Scrypt extends KeyDerivatorBase {
   }) {
     // validate parameters
     if (cost < 1) {
-      throw StateError('The cost must be at least 1');
+      throw ArgumentError('The cost must be at least 1');
     }
     if (cost > 0xFFFFFF) {
-      throw StateError('The cost must be less than 2^24');
+      throw ArgumentError('The cost must be less than 2^24');
     }
     if (cost & (cost - 1) != 0) {
-      throw StateError('The cost must be a power of 2');
+      throw ArgumentError('The cost must be a power of 2');
     }
     if (derivedKeyLength < 1) {
-      throw StateError('The derivedKeyLength must be at least 1');
+      throw ArgumentError('The derivedKeyLength must be at least 1');
     }
     if (blockSize < 1) {
-      throw StateError('The blockSize must be at least 1');
+      throw ArgumentError('The blockSize must be at least 1');
     }
     if (parallelism < 1) {
-      throw StateError('The parallelism must be at least 1');
+      throw ArgumentError('The parallelism must be at least 1');
     }
     if (blockSize * parallelism > 0x1FFFFFF) {
-      throw StateError('The blockSize * parallelism is too big');
+      throw ArgumentError('The blockSize * parallelism is too big');
     }
     salt ??= randomBytes(16);
 

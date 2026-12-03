@@ -64,6 +64,9 @@ extension PBKDF2onBlockHashBase on BlockHashBase {
 /// The idea is to prevent a brute force attack on the original password by
 /// making the key derivation time long.
 ///
+/// Throws:
+/// - [ArgumentError] if a parameter is out of range (see [PBKDF2.new]).
+///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc8018.html#section-5.2
 @pragma('vm:prefer-inline')
 HashDigest pbkdf2(

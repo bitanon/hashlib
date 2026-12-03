@@ -186,7 +186,7 @@ void main() {
     test('throws if cost is less than 1', () {
       expect(
         () => Scrypt(cost: 0),
-        throwsA(isA<StateError>().having(
+        throwsA(isA<ArgumentError>().having(
             (e) => e.message, 'message', 'The cost must be at least 1')),
       );
     });
@@ -194,7 +194,7 @@ void main() {
     test('throws if cost is greater than 2^24', () {
       expect(
         () => Scrypt(cost: 0x1000000),
-        throwsA(isA<StateError>().having(
+        throwsA(isA<ArgumentError>().having(
             (e) => e.message, 'message', 'The cost must be less than 2^24')),
       );
     });
@@ -202,7 +202,7 @@ void main() {
     test('throws if cost is not a power of 2', () {
       expect(
         () => Scrypt(cost: 5),
-        throwsA(isA<StateError>().having(
+        throwsA(isA<ArgumentError>().having(
             (e) => e.message, 'message', 'The cost must be a power of 2')),
       );
     });
@@ -210,7 +210,7 @@ void main() {
     test('throws if derivedKeyLength is less than 1', () {
       expect(
         () => Scrypt(cost: 2, derivedKeyLength: 0),
-        throwsA(isA<StateError>().having((e) => e.message, 'message',
+        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
             'The derivedKeyLength must be at least 1')),
       );
     });
@@ -218,7 +218,7 @@ void main() {
     test('throws if blockSize is less than 1', () {
       expect(
         () => Scrypt(cost: 2, blockSize: 0),
-        throwsA(isA<StateError>().having(
+        throwsA(isA<ArgumentError>().having(
             (e) => e.message, 'message', 'The blockSize must be at least 1')),
       );
     });
@@ -226,7 +226,7 @@ void main() {
     test('throws if parallelism is less than 1', () {
       expect(
         () => Scrypt(cost: 2, parallelism: 0),
-        throwsA(isA<StateError>().having(
+        throwsA(isA<ArgumentError>().having(
             (e) => e.message, 'message', 'The parallelism must be at least 1')),
       );
     });
@@ -234,7 +234,7 @@ void main() {
     test('throws if blockSize * parallelism is too big', () {
       expect(
         () => Scrypt(cost: 2, blockSize: 0x2000000, parallelism: 1),
-        throwsA(isA<StateError>().having((e) => e.message, 'message',
+        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
             'The blockSize * parallelism is too big')),
       );
     });

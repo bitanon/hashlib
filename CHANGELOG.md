@@ -38,6 +38,9 @@
   - `bcryptVerify` now throws a `FormatException` when the hash part is not
     53 characters; it threw a `TypeError` or `RangeError`, or returned `false`
     for a salt with no hash.
+  - `PBKDF2`, `pbkdf2`, `Scrypt` and `scrypt` now throw `ArgumentError`
+    instead of `StateError` for out-of-range parameters, like Argon2 and
+    bcrypt.
 
 # 2.4.4
 

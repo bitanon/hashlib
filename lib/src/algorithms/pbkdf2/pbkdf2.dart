@@ -51,6 +51,10 @@ class PBKDF2 extends KeyDerivatorBase {
   });
 
   /// Create a [PBKDF2] instance with a MAC instance.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if [iterations] is below 1 or 2^31 or more, or if
+  ///   [keyLength] is below 1.
   factory PBKDF2(
     MACHash mac,
     int iterations, {
@@ -62,13 +66,13 @@ class PBKDF2 extends KeyDerivatorBase {
 
     // validate parameters
     if (iterations < 1) {
-      throw StateError('The iterations must be at least 1');
+      throw ArgumentError('The iterations must be at least 1');
     }
     if (iterations > 0x7FFFFFFF) {
-      throw StateError('The iterations must be less than 2^31');
+      throw ArgumentError('The iterations must be less than 2^31');
     }
     if (keyLength < 1) {
-      throw StateError('The keyLength must be at least 1');
+      throw ArgumentError('The keyLength must be at least 1');
     }
 
     // create instance

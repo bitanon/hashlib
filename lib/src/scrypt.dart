@@ -31,6 +31,9 @@ export 'algorithms/scrypt/security.dart' show ScryptSecurity;
 /// yield good results, but as technology advances, it is likely that the
 /// optimum values for both r and p will increase.
 ///
+/// Throws:
+/// - [ArgumentError] if a parameter is out of range (see [Scrypt.new]).
+///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc7914.html
 @pragma('vm:prefer-inline')
 HashDigest scrypt(
