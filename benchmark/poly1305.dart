@@ -4,6 +4,8 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart' as cg;
+import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/api.dart';
 import 'package:pointycastle/macs/poly1305.dart' as pc;
@@ -45,11 +47,27 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
+class CryptographyBenchmark extends SyncBenchmark {
+  final List<int> input;
+  final cg.SecretKeyData secretKey;
+  CryptographyBenchmark(int size)
+      : input = List.filled(size, 0x3f),
+        secretKey = cg.SecretKeyData([...key, ...secret]),
+        super('cryptography', size);
+
+  @override
+  dynamic run() {
+    return cg.DartPoly1305().calculateMacSync(input,
+        secretKeyData: secretKey, nonce: const []).bytes;
+  }
+}
+
 void main() async {
   print('------- Poly1305 --------');
   for (int size in [5 << 20, 1 << 10, 10]) {
     print('---- message: ${formatSize(size)} ----');
     await HashlibBenchmark(size).measureDiff([
+      CryptographyBenchmark(size),
       PointyCastleBenchmark(size),
     ]);
     print('');

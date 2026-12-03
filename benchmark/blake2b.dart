@@ -3,6 +3,7 @@
 
 import 'dart:typed_data';
 
+import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/blake2b.dart' as pc;
 
@@ -33,11 +34,24 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
+class CryptographyBenchmark extends SyncBenchmark {
+  final List<int> input;
+  CryptographyBenchmark(int size)
+      : input = List.filled(size, 0x3f),
+        super('cryptography', size);
+
+  @override
+  dynamic run() {
+    return cg.DartBlake2b().hashSync(input).bytes;
+  }
+}
+
 void main() async {
   print('--------- BLAKE-2b ----------');
   for (int size in [5 << 20, 1 << 10, 10]) {
     print('---- message: ${formatSize(size)} ----');
     await HashlibBenchmark(size).measureDiff([
+      CryptographyBenchmark(size),
       PointyCastleBenchmark(size),
     ]);
     print('');

@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
+import 'package:cryptography/dart.dart' as cg;
 import 'package:hash/hash.dart' as hash;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/sha384.dart' as pc;
@@ -59,11 +60,24 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
+class CryptographyBenchmark extends SyncBenchmark {
+  final List<int> input;
+  CryptographyBenchmark(int size)
+      : input = List.filled(size, 0x3f),
+        super('cryptography', size);
+
+  @override
+  dynamic run() {
+    return const cg.DartSha384().hashSync(input).bytes;
+  }
+}
+
 void main() async {
   print('--------- SHA-384 ----------');
   for (int size in [5 << 20, 1 << 10, 10]) {
     print('---- message: ${formatSize(size)} ----');
     await HashlibBenchmark(size).measureDiff([
+      CryptographyBenchmark(size),
       CryptoBenchmark(size),
       HashBenchmark(size),
       PointyCastleBenchmark(size),

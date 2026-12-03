@@ -4,6 +4,8 @@
 import 'dart:typed_data';
 
 import 'package:argon2/argon2.dart' as argon2;
+import 'package:cryptography/cryptography.dart' as cg;
+import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart';
 
 import '_base.dart';
@@ -87,7 +89,29 @@ class Argon2Argon2idBenchmark extends SyncBenchmark {
   }
 }
 
-void main() {
+class CryptographyArgon2idBenchmark extends AsyncBenchmark {
+  final Argon2Security security;
+
+  CryptographyArgon2idBenchmark(this.security) : super('cryptography', 0);
+
+  @override
+  Future<dynamic> run() async {
+    final algo = cg.DartArgon2id(
+      parallelism: security.p,
+      memory: security.m,
+      iterations: security.t,
+      hashLength: 24,
+      maxIsolates: 0, // single-threaded, like the others
+    );
+    final key = await algo.deriveKey(
+      secretKey: cg.SecretKey('password'.codeUnits),
+      nonce: 'some salt'.codeUnits,
+    );
+    return key.extractBytes();
+  }
+}
+
+void main() async {
   Measurement m;
   print('--------- Argon2id ----------');
   m = HashlibArgon2idBenchmark(Argon2Security.test).measure();
@@ -149,5 +173,17 @@ void main() {
   print('argon2/argon2id[good]: ${m.runtimeMillis} ms');
   m = Argon2Argon2idBenchmark(Argon2Security.strong).measure();
   print('argon2/argon2id[strong]: ${m.runtimeMillis} ms');
+  print('');
+
+  print('--------- cryptography argon2id ----------');
+  for (final s in [
+    Argon2Security.little,
+    Argon2Security.moderate,
+    Argon2Security.good,
+    Argon2Security.owasp,
+  ]) {
+    m = await CryptographyArgon2idBenchmark(s).measure();
+    print('cryptography/argon2id[${s.name}]: ${m.runtimeMillis} ms');
+  }
   print('');
 }

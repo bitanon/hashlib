@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/sha3.dart' as pc;
+import 'package:sha3/sha3.dart' as sha3pkg;
 
 import '_base.dart';
 
@@ -33,11 +34,24 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
+class Sha3Benchmark extends SyncBenchmark {
+  final List<int> input;
+  Sha3Benchmark(int size)
+      : input = List.filled(size, 0x3f),
+        super('sha3', size);
+
+  @override
+  dynamic run() {
+    return sha3pkg.SHA3(224, sha3pkg.SHA3_PADDING, 224).update(input).digest();
+  }
+}
+
 void main() async {
   print('--------- SHA3-224 ----------');
   for (int size in [5 << 20, 1 << 10, 10]) {
     print('---- message: ${formatSize(size)} ----');
     await HashlibBenchmark(size).measureDiff([
+      Sha3Benchmark(size),
       PointyCastleBenchmark(size),
     ]);
     print('');

@@ -57,13 +57,6 @@ void dump(String message) {
 /// group hashlib is listed first, so it is the baseline in a cell.
 Map<String, List<Benchmark>> buildHashFunctions(int size) {
   return {
-    "MD2": [
-      md2.HashlibBenchmark(size),
-    ],
-    "MD4": [
-      md4.HashlibBenchmark(size),
-      md4.PointyCastleBenchmark(size),
-    ],
     "MD5": [
       md5.HashlibBenchmark(size),
       md5.CryptoBenchmark(size),
@@ -80,38 +73,45 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
       sha1.CryptoBenchmark(size),
       sha1.PointyCastleBenchmark(size),
       sha1.HashBenchmark(size),
+      sha1.CryptographyBenchmark(size),
     ],
     "HMAC(SHA-1)": [
       sha1_hmac.HashlibBenchmark(size),
       sha1_hmac.CryptoBenchmark(size),
+      sha1_hmac.CryptographyBenchmark(size),
     ],
     "SHA-224": [
       sha224.HashlibBenchmark(size),
       sha224.CryptoBenchmark(size),
       sha224.HashBenchmark(size),
       sha224.PointyCastleBenchmark(size),
+      sha224.CryptographyBenchmark(size),
     ],
     "SHA-256": [
       sha256.HashlibBenchmark(size),
       sha256.CryptoBenchmark(size),
       sha256.HashBenchmark(size),
       sha256.PointyCastleBenchmark(size),
+      sha256.CryptographyBenchmark(size),
     ],
     "HMAC(SHA-256)": [
       sha256_hmac.HashlibBenchmark(size),
       sha256_hmac.CryptoBenchmark(size),
+      sha256_hmac.CryptographyBenchmark(size),
     ],
     "SHA-384": [
       sha384.HashlibBenchmark(size),
       sha384.CryptoBenchmark(size),
       sha384.HashBenchmark(size),
       sha384.PointyCastleBenchmark(size),
+      sha384.CryptographyBenchmark(size),
     ],
     "SHA-512": [
       sha512.HashlibBenchmark(size),
       sha512.CryptoBenchmark(size),
       sha512.HashBenchmark(size),
       sha512.PointyCastleBenchmark(size),
+      sha512.CryptographyBenchmark(size),
     ],
     "SHA-512/224": [
       sha512_224.HashlibBenchmark(size),
@@ -126,30 +126,37 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     "SHA3-224": [
       sha3_224.HashlibBenchmark(size),
       sha3_224.PointyCastleBenchmark(size),
+      sha3_224.Sha3Benchmark(size),
     ],
     "SHA3-256": [
       sha3_256.HashlibBenchmark(size),
       sha3_256.PointyCastleBenchmark(size),
+      sha3_256.Sha3Benchmark(size),
     ],
     "SHA3-384": [
       sha3_384.HashlibBenchmark(size),
       sha3_384.PointyCastleBenchmark(size),
+      sha3_384.Sha3Benchmark(size),
     ],
     "SHA3-512": [
       sha3_512.HashlibBenchmark(size),
       sha3_512.PointyCastleBenchmark(size),
+      sha3_512.Sha3Benchmark(size),
     ],
     "SHAKE-128": [
       shake128.HashlibBenchmark(size),
       shake128.PointyCastleBenchmark(size),
+      shake128.Sha3Benchmark(size),
     ],
     "SHAKE-256": [
       shake256.HashlibBenchmark(size),
       shake256.PointyCastleBenchmark(size),
+      shake256.Sha3Benchmark(size),
     ],
     "Keccak-256": [
       keccak256.HashlibBenchmark(size),
       keccak256.PointyCastleBenchmark(size),
+      keccak256.Sha3Benchmark(size),
     ],
     "RIPEMD-128": [
       ripemd128.HashlibBenchmark(size),
@@ -170,14 +177,17 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     ],
     "BLAKE-2s": [
       blake2s.HashlibBenchmark(size),
+      blake2s.CryptographyBenchmark(size),
     ],
     "BLAKE-2b": [
       blake2b.HashlibBenchmark(size),
       blake2b.PointyCastleBenchmark(size),
+      blake2b.CryptographyBenchmark(size),
     ],
     "Poly1305": [
       poly1305.HashlibBenchmark(size),
       poly1305.PointyCastleBenchmark(size),
+      poly1305.CryptographyBenchmark(size),
     ],
     "XXH32": [
       xxhash.XXH32Benchmark(size, "hashlib"),
@@ -187,6 +197,7 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     ],
     "XXH3": [
       xxhash.XXH3Benchmark(size, "hashlib"),
+      xxhash.Xxh3PackageBenchmark(size),
     ],
     "XXH128": [
       xxhash.XXH128Benchmark(size, "hashlib"),
@@ -195,23 +206,34 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
       sm3.HashlibBenchmark(size),
       sm3.PointyCastleBenchmark(size),
     ],
+    "MD2": [
+      md2.HashlibBenchmark(size),
+      md2.PointyCastleBenchmark(size),
+    ],
+    "MD4": [
+      md4.HashlibBenchmark(size),
+      md4.PointyCastleBenchmark(size),
+    ],
     "CRC16": [
       checksum.CRC16Benchmark(size, "hashlib"),
     ],
     "CRC32": [
       checksum.CRC32Benchmark(size, "hashlib"),
+      checksum.ArchiveCRC32Benchmark(size),
     ],
     "CRC64": [
       checksum.CRC64Benchmark(size, "hashlib"),
+      checksum.ArchiveCRC64Benchmark(size),
     ],
     "Adler-32": [
       checksum.Adler32Benchmark(size, "hashlib"),
+      checksum.ArchiveAdler32Benchmark(size),
     ],
   };
 }
 
 // The message sizes used for the hash tables.
-final messageSizes = [5 << 20, 1 << 10, 10];
+final messageSizes = [2 << 20, 1 << 10, 32];
 String sizeHeader(int size) => '${formatSize(size)} message';
 
 // ---------------------------------------------------------------------
@@ -431,6 +453,10 @@ void dumpHeaders() {
   dump("- **Crypto** : https://pub.dev/packages/crypto");
   dump("- **PointyCastle** : https://pub.dev/packages/pointycastle");
   dump("- **Hash** : https://pub.dev/packages/hash");
+  dump("- **Cryptography** : https://pub.dev/packages/cryptography");
+  dump("- **SHA3** : https://pub.dev/packages/sha3");
+  dump("- **xxh3** : https://pub.dev/packages/xxh3");
+  dump("- **Archive** : https://pub.dev/packages/archive");
   dump('');
 }
 

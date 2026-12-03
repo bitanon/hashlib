@@ -1,7 +1,10 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:typed_data';
+
 import 'package:hashlib/hashlib.dart' as hashlib;
+import 'package:xxh3/xxh3.dart' as xxh3pkg;
 
 import '_base.dart';
 
@@ -53,11 +56,25 @@ class XXH128Benchmark extends SyncBenchmark {
   }
 }
 
+class Xxh3PackageBenchmark extends SyncBenchmark {
+  final Uint8List input;
+  Xxh3PackageBenchmark(int size)
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
+        super('xxh3', size);
+
+  @override
+  dynamic run() {
+    return xxh3pkg.xxh3(input);
+  }
+}
+
 void main() async {
   final sizes = [1 << 9, 1 << 15, 1 << 23];
   print('--------- XXH3 ----------');
   for (int size in sizes) {
-    await XXH3Benchmark(size).measureRate();
+    await XXH3Benchmark(size, 'hashlib').measureDiff([
+      Xxh3PackageBenchmark(size),
+    ]);
   }
   print('--------- XXH32 ----------');
   for (int size in sizes) {

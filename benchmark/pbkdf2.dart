@@ -3,6 +3,8 @@
 
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart' as cg;
+import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart';
 import 'package:pointycastle/export.dart' show Pbkdf2Parameters;
 import 'package:pointycastle/pointycastle.dart' as pc;
@@ -27,7 +29,7 @@ class HashlibBenchmark extends SyncBenchmark {
 class PointyCastleBenchmark extends SyncBenchmark {
   final PBKDF2Security security;
 
-  PointyCastleBenchmark(this.security) : super('hashlib', 0);
+  PointyCastleBenchmark(this.security) : super('PointyCastle', 0);
 
   @override
   dynamic run() {
@@ -41,7 +43,29 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
-void main() {
+class CryptographyBenchmark extends AsyncBenchmark {
+  final PBKDF2Security security;
+
+  CryptographyBenchmark(this.security) : super('cryptography', 0);
+
+  @override
+  Future<dynamic> run() async {
+    final pbkdf2 = cg.DartPbkdf2(
+      macAlgorithm: const cg.DartHmac(cg.DartSha256()),
+      iterations: security.c,
+      bits: 64 * 8,
+      // no 1 ms pause every 2000 iterations, which it adds by default
+      pausePeriod: Duration.zero,
+    );
+    final key = await pbkdf2.deriveKey(
+      secretKey: cg.SecretKey('some password'.codeUnits),
+      nonce: 'some salt'.codeUnits,
+    );
+    return key.extractBytes();
+  }
+}
+
+void main() async {
   Measurement m;
   print('--------- Hashlib/PBKDF2 ----------');
   m = HashlibBenchmark(PBKDF2Security.test).measure();
@@ -72,5 +96,16 @@ void main() {
   print('pc/pbkdf2[good]: ${m.runtimeMillis} ms');
   m = PointyCastleBenchmark(PBKDF2Security.strong).measure();
   print('pc/pbkdf2[strong]: ${m.runtimeMillis} ms');
+  print('');
+  print('--------- Cryptography/PBKDF2 ----------');
+  for (final s in [
+    PBKDF2Security.little,
+    PBKDF2Security.moderate,
+    PBKDF2Security.good,
+    PBKDF2Security.owasp,
+  ]) {
+    m = await CryptographyBenchmark(s).measure();
+    print('cryptography/pbkdf2[${s.name}]: ${m.runtimeMillis} ms');
+  }
   print('');
 }
