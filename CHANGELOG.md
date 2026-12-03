@@ -9,6 +9,8 @@
 - Fix `HashlibRandom.nextString` and `randomString` to pick every allowed
   character with equal probability; mapping one byte per character made some
   characters up to 25% more likely than others
+- Compare keys in constant time in `verify` of Argon2, bcrypt, scrypt and
+  PBKDF2; it stopped at the first mismatching byte
 - [**Breaking Changes**] (from `convertlib` 3.7.0)
   - `HashDigest.bigInt()` now defaults to `Endian.big`, matching `number()`.
     Pass `endian: Endian.little` to get the old values.

@@ -51,14 +51,14 @@ extension PBKDF2onBlockHashBase on BlockHashBase {
 }
 
 /// This is an implementation of Password Based Key Derivation Algorithm,
-/// PBKDF2 derived from [RFC-8081][rfc], which internally uses [sha256] hash
+/// PBKDF2 derived from [RFC-8018][rfc], which internally uses [sha256] hash
 /// function for key derivation.
 ///
 /// Parameters:
 /// - [password] is the raw password to be encoded.
 /// - [salt] should be at least 8 bytes long. 16 bytes is recommended.
 /// - [iterations] is the number of iterations. Default: 50000
-/// - [keyLength] is the length of the generated key. Default: 32
+/// - [keyLength] is the length of the generated key in bytes. Default: 64
 ///
 /// The strength of the generated key depends on the number of [iterations].
 /// The idea is to prevent a brute force attack on the original password by

@@ -14,7 +14,7 @@ int _defaultKeyLength = 24;
 int _defaultSaltLength = 16;
 
 /// This is an implementation of Password Based Key Derivation Algorithm,
-/// PBKDF2 derived from [RFC-8081][rfc], which internally uses a MAC based
+/// PBKDF2 derived from [RFC-8018][rfc], which internally uses a MAC based
 /// Pseudo Random Function (PRF) for key derivation.
 ///
 /// PBKDF2 is part of Public-Key Cryptography Standards (PKCS) series published

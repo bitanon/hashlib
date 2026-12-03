@@ -142,7 +142,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | Algorithm | Available methods                                                | Source     |
 | --------- | ---------------------------------------------------------------- | ---------- |
 | Argon2    | `Argon2`, `argon2d`, `argon2i`, `argon2id`, `argon2Verify`       | [RFC-9106] |
-| PBKDF2    | `PBKDF2`, `pbkdf2`, `#.pbkdf2`                                   | [RFC-8081] |
+| PBKDF2    | `PBKDF2`, `pbkdf2`, `#.pbkdf2`                                   | [RFC-8018] |
 | scrypt    | `Scrypt`, `scrypt`                                               | [RFC-7914] |
 | bcrypt    | `Bcrypt`, `bcrypt`, `bcryptSalt`, `bcryptVerify`, `bcryptDigest` |            |
 
@@ -188,7 +188,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 [ISO/IEC 10118-3:2018]: https://www.iso.org/standard/67116.html
 [GB/T 32905-2016]: https://www.codeofchina.com/standard/GBT32905-2016.html
 [RFC-9106]: https://datatracker.ietf.org/doc/html/rfc9106
-[RFC-8081]: https://datatracker.ietf.org/doc/html/rfc8081
+[RFC-8018]: https://datatracker.ietf.org/doc/html/rfc8018
 [RFC-7914]: https://datatracker.ietf.org/doc/html/rfc7914
 [RFC-2104]: https://datatracker.ietf.org/doc/html/rfc2104
 [RFC-8439]: https://datatracker.ietf.org/doc/html/rfc8439

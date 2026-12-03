@@ -33,16 +33,18 @@ abstract class KeyDerivatorBase {
 
   /// Verify if the [derivedKey] was derived from the original [password]
   /// using the current parameters.
+  ///
+  /// The keys are compared in constant time: the comparison does not stop at
+  /// the first mismatching byte.
   bool verify(List<int> derivedKey, List<int> password) {
     if (derivedKey.length != derivedKeyLength) {
       return false;
     }
+    int i, diff;
     var other = convert(password).bytes;
-    for (int i = 0; i < other.length; ++i) {
-      if (derivedKey[i] != other[i]) {
-        return false;
-      }
+    for (i = diff = 0; i < other.length; ++i) {
+      diff |= derivedKey[i] ^ other[i];
     }
-    return true;
+    return diff == 0;
   }
 }
