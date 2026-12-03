@@ -49,6 +49,27 @@ void main() {
       }
     });
 
+    test('streamed in unaligned chunks, Uint8List and List<int> mixed', () {
+      // Uint8List chunks are hashed in place; the block before the final one
+      // must leave its last bytes where the final stripe is read from.
+      for (final n in [1023, 1024, 1025, 1024 + 63, 2047, 2049, 3000, 5000]) {
+        final data = Uint8List.fromList(randomBytes(n));
+        for (final step in [1, 63, 100, 1024, 1025, 2000]) {
+          final sink = xxh3.createSink();
+          for (int i = 0, c = 0; i < n; i += step, c++) {
+            final j = i + step < n ? i + step : n;
+            if (c % 3 == 2) {
+              sink.add(data.sublist(i, j).toList());
+            } else {
+              sink.add(Uint8List.sublistView(data, i, j));
+            }
+          }
+          expect(sink.digest().number(), xxh3pkg.xxh3(data),
+              reason: 'Message length: $n, chunk size: $step');
+        }
+      }
+    });
+
     test('with a secret, up to 240 bytes', () {
       // Above 240 bytes, package:xxh3 ignores a custom secret unless a seed
       // is also given, so only the short and mid-size paths are compared.

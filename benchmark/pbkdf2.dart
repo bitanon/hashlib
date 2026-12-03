@@ -11,6 +11,10 @@ import 'package:pointycastle/pointycastle.dart' as pc;
 
 import '_base.dart';
 
+// every library gets the same Uint8List password and salt
+final _password = Uint8List.fromList('some password'.codeUnits);
+final _salt = Uint8List.fromList('some salt'.codeUnits);
+
 class HashlibBenchmark extends SyncBenchmark {
   final PBKDF2Security security;
 
@@ -18,11 +22,9 @@ class HashlibBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    final salt = Uint8List.fromList("some salt".codeUnits);
-    final pass = Uint8List.fromList("some password".codeUnits);
     return PBKDF2
-        .fromSecurity(security, salt: salt, keyLength: 64)
-        .convert(pass);
+        .fromSecurity(security, salt: _salt, keyLength: 64)
+        .convert(_password);
   }
 }
 
@@ -33,12 +35,10 @@ class PointyCastleBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    final salt = Uint8List.fromList("some salt".codeUnits);
-    final pass = Uint8List.fromList("some password".codeUnits);
     var pbkdf2 = pc.KeyDerivator('SHA-256/HMAC/PBKDF2');
-    pbkdf2.init(Pbkdf2Parameters(salt, security.c, 64));
+    pbkdf2.init(Pbkdf2Parameters(_salt, security.c, 64));
     var out = Uint8List(64);
-    pbkdf2.deriveKey(pass, 0, out, 0);
+    pbkdf2.deriveKey(_password, 0, out, 0);
     return out;
   }
 }
@@ -58,8 +58,8 @@ class CryptographyBenchmark extends AsyncBenchmark {
       pausePeriod: Duration.zero,
     );
     final key = await pbkdf2.deriveKey(
-      secretKey: cg.SecretKey('some password'.codeUnits),
-      nonce: 'some salt'.codeUnits,
+      secretKey: cg.SecretKey(_password),
+      nonce: _salt,
     );
     return key.extractBytes();
   }

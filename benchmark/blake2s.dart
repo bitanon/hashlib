@@ -1,15 +1,17 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:typed_data';
+
 import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart' as hashlib;
 
 import '_base.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   HashlibBenchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('hashlib', size);
 
   @override
@@ -19,9 +21,9 @@ class HashlibBenchmark extends SyncBenchmark {
 }
 
 class CryptographyBenchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   CryptographyBenchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('cryptography', size);
 
   @override

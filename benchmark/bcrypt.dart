@@ -1,6 +1,8 @@
 // Copyright (c) 2024, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:typed_data';
+
 import 'package:bcrypt/bcrypt.dart' as bc;
 import 'package:hashlib/hashlib.dart';
 import 'package:hashlib/random.dart';
@@ -10,7 +12,8 @@ import '_base.dart';
 class HashlibBenchmark extends SyncBenchmark {
   final salt = randomBytes(16);
   final BcryptSecurity security;
-  final password = 'long password'.codeUnits;
+  // package:bcrypt takes only a String password
+  final password = Uint8List.fromList('long password'.codeUnits);
 
   HashlibBenchmark(this.security) : super('hashlib', 0);
 

@@ -124,5 +124,24 @@ void main() {
     test("with input length = 2237 and a seed", () {
       expect(seedsum(cases.take(2237)), "3eef572c60cbcdc0f7a5385336bef410");
     });
+    test("with Uint8List input, whole and in unaligned chunks", () {
+      // a Uint8List is hashed in place, not copied into the buffer
+      final expected = {
+        2240: "ccb134fbfa7ce49d6e73a90539cf2948",
+        2237: "0cdabf3f3c98b371f403cea1763cd9cc",
+      };
+      expected.forEach((n, hex) {
+        final data = Uint8List.fromList(cases.take(n).toList());
+        expect(xxh128.convert(data).hex(), hex, reason: 'length $n');
+        for (final step in [1, 63, 100, 1025]) {
+          final sink = xxh128.createSink();
+          for (int i = 0; i < n; i += step) {
+            sink.add(
+                Uint8List.sublistView(data, i, i + step < n ? i + step : n));
+          }
+          expect(sink.digest().hex(), hex, reason: 'length $n, step $step');
+        }
+      });
+    });
   });
 }

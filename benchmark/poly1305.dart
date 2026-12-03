@@ -14,8 +14,9 @@ import '_base.dart';
 
 Random random = Random();
 
-final key = List.generate(16, (i) => random.nextInt(256));
-final secret = List.generate(16, (i) => random.nextInt(256));
+final key = Uint8List.fromList(List.generate(16, (i) => random.nextInt(256)));
+final secret =
+    Uint8List.fromList(List.generate(16, (i) => random.nextInt(256)));
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -48,11 +49,12 @@ class PointyCastleBenchmark extends SyncBenchmark {
 }
 
 class CryptographyBenchmark extends SyncBenchmark {
-  final List<int> input;
+  // the same input type as the other libraries get
+  final Uint8List input;
   final cg.SecretKeyData secretKey;
   CryptographyBenchmark(int size)
-      : input = List.filled(size, 0x3f),
-        secretKey = cg.SecretKeyData([...key, ...secret]),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
+        secretKey = cg.SecretKeyData(Uint8List.fromList([...key, ...secret])),
         super('cryptography', size);
 
   @override

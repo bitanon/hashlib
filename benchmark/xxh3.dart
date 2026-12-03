@@ -1,0 +1,45 @@
+// Copyright (c) 2026, Sudipto Chandra
+// All rights reserved. Check LICENSE file for details.
+
+import 'dart:typed_data';
+
+import 'package:hashlib/hashlib.dart' as hashlib;
+import 'package:xxh3/xxh3.dart' as xxh3pkg;
+
+import '_base.dart';
+
+class HashlibBenchmark extends SyncBenchmark {
+  // the same input type as the xxh3 package gets
+  final Uint8List input;
+  HashlibBenchmark(int size)
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
+        super('hashlib', size);
+
+  @override
+  dynamic run() {
+    return hashlib.xxh3.convert(input).bytes;
+  }
+}
+
+class Xxh3PackageBenchmark extends SyncBenchmark {
+  final Uint8List input;
+  Xxh3PackageBenchmark(int size)
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
+        super('xxh3', size);
+
+  @override
+  dynamic run() {
+    return xxh3pkg.xxh3(input);
+  }
+}
+
+void main() async {
+  print('--------- XXH3 ----------');
+  for (int size in [5 << 20, 1 << 10, 10]) {
+    print('---- message: ${formatSize(size)} ----');
+    await HashlibBenchmark(size).measureDiff([
+      Xxh3PackageBenchmark(size),
+    ]);
+    print('');
+  }
+}

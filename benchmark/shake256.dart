@@ -10,9 +10,9 @@ import 'package:sha3/sha3.dart' as sha3pkg;
 import '_base.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   HashlibBenchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('hashlib', size);
 
   @override
@@ -39,9 +39,9 @@ class PointyCastleBenchmark extends SyncBenchmark {
 }
 
 class Sha3Benchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   Sha3Benchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('sha3', size);
 
   @override

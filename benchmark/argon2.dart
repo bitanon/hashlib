@@ -10,6 +10,10 @@ import 'package:hashlib/hashlib.dart';
 
 import '_base.dart';
 
+// every library gets the same Uint8List password and salt
+final _password = Uint8List.fromList('password'.codeUnits);
+final _salt = Uint8List.fromList('some salt'.codeUnits);
+
 class HashlibArgon2iBenchmark extends SyncBenchmark {
   final Argon2Security security;
 
@@ -22,9 +26,9 @@ class HashlibArgon2iBenchmark extends SyncBenchmark {
       iterations: security.t,
       memorySizeKB: security.m,
       parallelism: security.p,
-      salt: 'some salt'.codeUnits,
+      salt: _salt,
       type: Argon2Type.argon2i,
-    ).convert('password'.codeUnits);
+    ).convert(_password);
   }
 }
 
@@ -40,9 +44,9 @@ class HashlibArgon2dBenchmark extends SyncBenchmark {
       iterations: security.t,
       memorySizeKB: security.m,
       parallelism: security.p,
-      salt: 'some salt'.codeUnits,
+      salt: _salt,
       type: Argon2Type.argon2d,
-    ).convert('password'.codeUnits);
+    ).convert(_password);
   }
 }
 
@@ -58,9 +62,9 @@ class HashlibArgon2idBenchmark extends SyncBenchmark {
       iterations: security.t,
       memorySizeKB: security.m,
       parallelism: security.p,
-      salt: 'some salt'.codeUnits,
+      salt: _salt,
       type: Argon2Type.argon2id,
-    ).convert('password'.codeUnits);
+    ).convert(_password);
   }
 }
 
@@ -71,11 +75,9 @@ class Argon2Argon2idBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    var password = 'password'.toBytesLatin1();
-    var salt = 'some salt'.toBytesLatin1();
     var parameters = argon2.Argon2Parameters(
       argon2.Argon2Parameters.ARGON2_id,
-      salt,
+      _salt,
       version: argon2.Argon2Parameters.ARGON2_VERSION_13,
       iterations: security.t,
       memory: security.m,
@@ -84,7 +86,7 @@ class Argon2Argon2idBenchmark extends SyncBenchmark {
     var instance = argon2.Argon2BytesGenerator();
     instance.init(parameters);
     var res = Uint8List(24);
-    instance.generateBytes(password, res, 0, res.length);
+    instance.generateBytes(_password, res, 0, res.length);
     return res;
   }
 }
@@ -104,8 +106,8 @@ class CryptographyArgon2idBenchmark extends AsyncBenchmark {
       maxIsolates: 0, // single-threaded, like the others
     );
     final key = await algo.deriveKey(
-      secretKey: cg.SecretKey('password'.codeUnits),
-      nonce: 'some salt'.codeUnits,
+      secretKey: cg.SecretKey(_password),
+      nonce: _salt,
     );
     return key.extractBytes();
   }

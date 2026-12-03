@@ -2,6 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart' as cg;
@@ -12,12 +13,12 @@ import '_base.dart';
 
 Random random = Random();
 
-final key = List.generate(128, (i) => random.nextInt(256));
+final key = Uint8List.fromList(List.generate(128, (i) => random.nextInt(256)));
 
 class HashlibBenchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   HashlibBenchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('hashlib', size);
 
   @override
@@ -27,9 +28,9 @@ class HashlibBenchmark extends SyncBenchmark {
 }
 
 class CryptoBenchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   CryptoBenchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('crypto', size);
 
   @override
@@ -39,10 +40,10 @@ class CryptoBenchmark extends SyncBenchmark {
 }
 
 class CryptographyBenchmark extends SyncBenchmark {
-  final List<int> input;
+  final Uint8List input;
   final secretKey = cg.SecretKeyData(key);
   CryptographyBenchmark(int size)
-      : input = List.filled(size, 0x3f),
+      : input = Uint8List.fromList(List.filled(size, 0x3f)),
         super('cryptography', size);
 
   @override

@@ -9,6 +9,10 @@ import 'package:pointycastle/export.dart' show ScryptParameters;
 
 import '_base.dart';
 
+// every library gets the same Uint8List password and salt
+final _password = Uint8List.fromList('long password'.codeUnits);
+final _salt = Uint8List.fromList('secret salt'.codeUnits);
+
 class HashlibBenchmark extends SyncBenchmark {
   final ScryptSecurity security;
 
@@ -16,13 +20,11 @@ class HashlibBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    final salt = Uint8List.fromList('secret salt'.codeUnits);
-    final pass = Uint8List.fromList('long password'.codeUnits);
     return Scrypt.fromSecurity(
       security,
-      salt: salt,
+      salt: _salt,
       derivedKeyLength: 64,
-    ).convert(pass);
+    ).convert(_password);
   }
 }
 
@@ -33,12 +35,11 @@ class PointyCastleBenchmark extends SyncBenchmark {
 
   @override
   dynamic run() {
-    final salt = Uint8List.fromList('secret salt'.codeUnits);
-    final pass = Uint8List.fromList('long password'.codeUnits);
     final scrypt = pc.Scrypt();
-    scrypt.init(ScryptParameters(security.N, security.r, security.p, 64, salt));
+    scrypt
+        .init(ScryptParameters(security.N, security.r, security.p, 64, _salt));
     final out = Uint8List(64);
-    scrypt.deriveKey(pass, 0, out, 0);
+    scrypt.deriveKey(_password, 0, out, 0);
     return out;
   }
 }

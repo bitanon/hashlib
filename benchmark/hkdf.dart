@@ -14,14 +14,12 @@ final _salt = Uint8List.fromList(List.generate(32, (i) => 255 - i));
 final _info = Uint8List.fromList("hashlib hkdf benchmark".codeUnits);
 
 class HashlibBenchmark extends SyncBenchmark {
-  final HKDF kdf;
+  HashlibBenchmark(int size) : super('hashlib', size);
 
-  HashlibBenchmark(int size)
-      : kdf = sha256.hkdf(salt: _salt, info: _info, keyLength: size),
-        super('hashlib', size);
-
+  // built in run(), like the PointyCastle derivator
   @override
-  dynamic run() => kdf.convert(_ikm);
+  dynamic run() =>
+      sha256.hkdf(salt: _salt, info: _info, keyLength: size).convert(_ikm);
 }
 
 class PointyCastleBenchmark extends SyncBenchmark {

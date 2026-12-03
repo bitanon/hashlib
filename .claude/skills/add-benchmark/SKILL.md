@@ -27,8 +27,14 @@ dependency needs the maintainer's approval first (AGENTS.md).
   imported with a prefix, so the names repeat across files). The name passed
   to `super` is the library as the table shows it: `'hashlib'`, `'crypto'`,
   `'hash'`, `'PointyCastle'`.
-- The input is built in the constructor: `List.filled(size, 0x3f)`, or
-  `Uint8List.fromList(...)` where the library wants one (PointyCastle). Keep
+- **Every library gets the same input type: a `Uint8List`**, built in the
+  constructor as `Uint8List.fromList(List.filled(size, 0x3f))`. Keys,
+  passwords and salts are `Uint8List` too, shared by all classes in the file.
+  PointyCastle and others accept nothing else, and a plain `List<int>` makes
+  every byte read an interface call, so mixing types skews a row. Only a
+  library whose API takes a `String` (package:bcrypt's password, package:otp's
+  base32 secret) gets one; then hashlib does the same conversion inside
+  `run()`. Keep
   everything out of `run()` except the work being measured, and return the
   result from `run()` so it is not optimized away. A one-shot
   `hashlib.<algo>.convert(input).bytes` is the call to measure; for
@@ -41,7 +47,9 @@ dependency needs the maintainer's approval first (AGENTS.md).
 
 **KDFs are not throughput benchmarks.** Argon2, scrypt, bcrypt and PBKDF2 take
 a `*Security` preset instead of a size, pass `0` as the size to `super`, and
-are reported as runtime per level, not speed.
+are reported as runtime per level (`metric: runtime`), not speed. Generators
+that make one value per run (HOTP, TOTP, UUID) also pass `0` and use
+`metric: perSecond`.
 
 ## 2. Register it in `benchmark/benchmark.dart`
 
@@ -50,8 +58,12 @@ are reported as runtime per level, not speed.
   `buildHashFunctions`, next to its family (MD, SHA-1, SHA-2, SHA-3, RIPEMD,
   BLAKE2, Poly1305, xxHash, SM3), using the README's algorithm name.
   **hashlib is listed first**: it is the baseline for every ratio.
-- **KDF:** add a levels map (`little`, `moderate`, `good`, `strong`) and an
-  entry in `algorithms` inside `measureKeyDerivation`.
+- **KDF:** add a group to the map inside `measureKeyDerivation`, one preset
+  per column (`little`, `moderate`, `good`, `strong`). Wrap competitors in
+  `peer(...)`, which puts a `NotMeasured` placeholder in the `strong` column
+  (one derivation there takes seconds and gigabytes).
+- **One value per run** (OTP, UUID, random): add a group to
+  `measureGenerators`.
 - A new package needs a `- **Name** : https://pub.dev/packages/...` line in
   `dumpHeaders()` and an entry under `dev_dependencies` only (never
   `dependencies`), with a version range like the others.
@@ -66,9 +78,9 @@ dart compile exe benchmark/<algo>.dart -o build/<algo> && ./build/<algo>
 
 Read the output: every library should produce a speed, and the ratios should
 be plausible against the neighbouring algorithms in BENCHMARK.md. A competitor
-ten times faster usually means it was handed a `Uint8List` while hashlib got
-a `List<int>`, or its setup ran outside `run()`; make the inputs and the work
-comparable.
+ten times faster usually means the inputs differ in type or content, or its
+setup ran outside `run()`; make the inputs and the work identical. Before
+measuring, check that every library's `run()` returns the same output.
 
 **Never commit a regenerated BENCHMARK.md** unless you are on one of the
 maintainer's reference machines (the ones `sh scripts/benchmark.sh` and
