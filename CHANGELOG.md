@@ -4,6 +4,11 @@
 - Fix `fileSync` to read from `start`, stop at `end`, and stop at the end of
   the file; it ignored `start`, read past `end`, and never returned when `end`
   was past the end of the file
+- Fix `HashlibRandom.nextBool` to return `true` half the time; it returned
+  `true` only about 1 time in 16
+- Fix `HashlibRandom.nextString` and `randomString` to pick every allowed
+  character with equal probability; mapping one byte per character made some
+  characters up to 25% more likely than others
 - [**Breaking Changes**] (from `convertlib` 3.7.0)
   - `HashDigest.bigInt()` now defaults to `Endian.big`, matching `number()`.
     Pass `endian: Endian.little` to get the old values.
@@ -15,6 +20,10 @@
     truncated 64-byte BLAKE2b. Tags over 64 bytes whose length is not a
     multiple of 32 change and now match other Argon2 implementations; tags of
     up to 64 bytes are unchanged.
+  - `HashlibRandom.nextBetween(low, high)` now includes `high`, as documented;
+    it used to exclude it, so `nextBetween(0, 1)` always returned 0. A range
+    spanning more than 2^32 values now throws an `ArgumentError` instead of
+    silently covering only its first 2^32 values.
 
 # 2.4.4
 

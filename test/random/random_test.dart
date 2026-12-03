@@ -171,6 +171,124 @@ void main() {
     }
   });
 
+  group('nextBetween range', () {
+    // A generator that returns the given 32-bit draws in order.
+    HashlibRandom seq(List<int> draws) {
+      var i = 0;
+      return HashlibRandom.custom(() => draws[i++]);
+    }
+
+    test('includes high: nextBetween(0, 1) and (0, 3) reach the top', () {
+      // Used to exclude high, so nextBetween(0, 1) was always 0.
+      final rand = HashlibRandom.secure();
+      final ones = <int>{}, threes = <int>{};
+      for (int i = 0; i < 400; ++i) {
+        ones.add(rand.nextBetween(0, 1));
+        threes.add(rand.nextBetween(3, 0));
+      }
+      expect(ones, {0, 1});
+      expect(threes, {0, 1, 2, 3});
+    });
+
+    test('stays within [low, high] for many ranges', () {
+      final rand = HashlibRandom.secure();
+      for (final r in [
+        [5, 10],
+        [-5, -2],
+        [-15, -5],
+        [0, 85701],
+        [1, _maxInt],
+        [-_maxInt ~/ 2, _maxInt ~/ 2],
+        [0x10000000000, 0x10000000000 + 1000],
+      ]) {
+        for (int i = 0; i < 200; ++i) {
+          final v = rand.nextBetween(r[0], r[1]);
+          expect(v, inInclusiveRange(r[0], r[1]), reason: '$r');
+        }
+      }
+    });
+
+    // Two draws [hi, lo] make r = (hi & 0x1FFFFF) * 2^32 + lo; the result is
+    // low + r % (high - low + 1). Expected values computed independently in
+    // Python with that formula.
+    test('two draws as a 53-bit value modulo the range size', () {
+      expect(seq([0, 0xFFFFFFFF]).nextBetween(0, 2), 0);
+      expect(seq([0, 0xFFFFFFFE]).nextBetween(10, 12), 12);
+      expect(seq([0, 5]).nextBetween(12, 10), 12);
+      expect(seq([0, 2]).nextBetween(-3, -1), -1);
+      expect(seq([1, 0]).nextBetween(0, 2), 1); // 2^32 % 3 = 1
+      expect(seq([0x12345, 0xABCDEF01]).nextBetween(1000, 1000999), 827241);
+    });
+
+    test('the high draw keeps only 21 bits', () {
+      // 0xFFFFFFFF is masked to 0x1FFFFF: r = 2^53 - 2^32, and r % 3 = 1.
+      expect(seq([0xFFFFFFFF, 0]).nextBetween(0, 2), 1);
+      expect(seq([0xFFFFFFFF, 0xFFFFFFFF]).nextBetween(0, 2), 1);
+    });
+
+    test('a range of exactly 2^32 values', () {
+      expect(seq([0xFFFFFFFF, 0xFFFFFFFF]).nextBetween(0, _maxInt), _maxInt);
+      expect(seq([0, 7]).nextBetween(-1, _maxInt - 1), 6);
+      expect(seq([5, 9]).nextBetween(0, _maxInt), 9);
+    });
+
+    test('a range of more than 2^32 values throws', () {
+      final rand = HashlibRandom.secure();
+      expect(() => rand.nextBetween(0, _maxInt + 1), throwsArgumentError);
+      expect(() => rand.nextBetween(_maxInt, -1), throwsArgumentError);
+    });
+  });
+
+  group('nextBool and nextString distribution', () {
+    // A generator that returns the given 32-bit draws in order.
+    HashlibRandom seq(List<int> draws) {
+      var i = 0;
+      return HashlibRandom.custom(() => draws[i++]);
+    }
+
+    test('nextBool is the lowest bit of a draw', () {
+      // Used to be `nextByte() & 0x55 == 0`: true for the draw 0.
+      final rand = seq([0, 1, 2, 3, 0xFFFFFFFF, 0x80000000]);
+      final bits = List.generate(6, (_) => rand.nextBool());
+      expect(bits, [false, true, false, true, true, false]);
+    });
+
+    test('nextBool is true about half the time', () {
+      // Used to be true about 1/16 of the time. With 100000 draws the ratio
+      // has a standard deviation of about 0.0016; 0.49..0.51 is 6 of them.
+      final rand = HashlibRandom(RNG.system, seed: 1);
+      int t = 0;
+      for (int i = 0; i < 100000; ++i) {
+        if (rand.nextBool()) t++;
+      }
+      expect(t / 100000, inInclusiveRange(0.49, 0.51));
+    });
+
+    test('nextString picks each character with nextBetween', () {
+      // Two draws per character: r % 3 gives indexes 0, 1, 2 -> 'ABC'.
+      final rand = seq([0, 0, 0, 1, 0, 5]);
+      expect(rand.nextString(3, whitelist: [65, 66, 67]), 'ABC');
+    });
+
+    test('nextString is uniform over a 62-character alphabet', () {
+      // Used to map one byte with `% 62`, making some characters 25% more
+      // likely (counts 9513..12288 here). Each count is binomial with mean
+      // 10000 and a standard deviation of about 99; 600 is 6 of them.
+      final rand = HashlibRandom(RNG.system, seed: 7);
+      final s =
+          rand.nextString(620000, lower: true, upper: true, numeric: true);
+      final counts = <int, int>{};
+      for (final c in s.codeUnits) {
+        counts[c] = (counts[c] ?? 0) + 1;
+      }
+      expect(counts.length, 62);
+      for (final e in counts.entries) {
+        expect(e.value, inInclusiveRange(9400, 10600),
+            reason: String.fromCharCode(e.key));
+      }
+    });
+  });
+
   test('random string throws StateError on empty whitelist', () {
     expect(
         () => randomString(

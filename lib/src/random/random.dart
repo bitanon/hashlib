@@ -49,25 +49,40 @@ class HashlibRandom {
   @pragma('vm:prefer-inline')
   int nextByte() => (nextInt() >>> 11) & 0xFF;
 
-  /// Generates a boolean value
+  /// Generates a boolean value: `true` or `false` with equal probability.
   @pragma('vm:prefer-inline')
-  bool nextBool() => nextByte() & 0x55 == 0;
+  bool nextBool() => (nextInt() & 1) == 1;
 
   /// Generates a double number
   @pragma('vm:prefer-inline')
   double nextDouble() => nextInt() / _mask32;
 
-  /// Generates a 32-bit bit random number between [low] and [high], inclusive.
+  /// Generates a random integer between [low] and [high], both inclusive.
+  /// The bounds may be given in either order.
+  ///
+  /// The range may span at most 2^32 values (`high - low <= 0xFFFFFFFF`).
+  /// It takes two 32-bit draws, combined into a 53-bit value (exact on every
+  /// platform), modulo the range size. The modulo bias is below
+  /// `size / 2^53`: under 1 in 2 million even for the widest range.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if the range spans more than 2^32 values.
   int nextBetween(int low, int high) {
     if (low == high) {
       return low;
     }
+    int t, range;
     if (low > high) {
-      int t = low;
+      t = low;
       low = high;
       high = t;
     }
-    return (nextInt() % (high - low)) + low;
+    range = high - low; // negative if it overflows
+    if (range < 0 || range > _mask32) {
+      throw ArgumentError('The range must span at most 2^32 values');
+    }
+    t = (nextInt() & 0x1FFFFF) * 0x100000000 + nextInt();
+    return low + t % (range + 1);
   }
 
   /// Fill the buffer with random values.
@@ -143,8 +158,9 @@ class HashlibRandom {
     List<int>? whitelist,
     List<int>? blacklist,
   }) {
-    Set<int> white = {};
-    Set<int> black = {};
+    final white = <int>{};
+    final black = <int>{};
+
     if (lower != null) {
       if (lower) {
         white.addAll(_alphaLower.codeUnits);
@@ -195,9 +211,12 @@ class HashlibRandom {
       throw StateError('Empty whitelist');
     }
 
-    var list = white.toList(growable: false);
-    Iterable<int> codes = nextBytes(length);
-    codes = codes.map((x) => list[x % list.length]);
+    final list = List<int>.of(white);
+    final codes = List<int>.filled(length, 0);
+    final int e = white.length - 1;
+    for (int i = 0; i < length; ++i) {
+      codes[i] = list[nextBetween(0, e)];
+    }
     return String.fromCharCodes(codes);
   }
 }
