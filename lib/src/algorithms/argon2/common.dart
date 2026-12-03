@@ -247,17 +247,21 @@ class Argon2Context {
   ///
   /// The encoded string may look like this:
   /// `$argon2i$v=19$m=16,t=2,p=1$c29tZSBzYWx0$u1eU6mZFG4/OOoTdAtM5SQ`
+  ///
+  /// If the string has no `$v=` part, the version is 1.0 (`0x10`), as in the
+  /// Argon2 reference implementation.
   factory Argon2Context.fromEncoded(
     CryptData data, {
     List<int>? key,
     List<int>? personalization,
   }) {
     var type = Argon2Type.fromName(data.id);
-    var version = Argon2Version.fromValue(
-      int.tryParse(data.version ?? '0') ?? 0,
-    );
+    // A string without `$v=` is version 1.0, as in the reference decoder.
+    var version = data.version == null
+        ? Argon2Version.v10
+        : Argon2Version.fromValue(int.tryParse(data.version!) ?? 0);
     if (data.params == null) {
-      throw ArgumentError('No paramters');
+      throw ArgumentError('No parameters');
     }
     var m = data.params!['m'];
     if (m == null) {

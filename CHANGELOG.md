@@ -11,6 +11,8 @@
   characters up to 25% more likely than others
 - Compare keys in constant time in `verify` of Argon2, bcrypt, scrypt and
   PBKDF2; it stopped at the first mismatching byte
+- Accept Argon2 encoded strings without `$v=` as version 1.0 (`0x10`), as the
+  reference implementation does; they threw `Unknown version`
 - [**Breaking Changes**] (from `convertlib` 3.7.0)
   - `HashDigest.bigInt()` now defaults to `Endian.big`, matching `number()`.
     Pass `endian: Endian.little` to get the old values.

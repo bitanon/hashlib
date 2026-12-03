@@ -25,18 +25,16 @@ you from committing misleading ones.
 
 ### 1. Baseline (pre-change)
 
-If the working tree already contains the optimization, get the baseline from
-git — default `HEAD`, or the ref given in the arguments:
+Build the baseline in a separate worktree — default `HEAD`, or the ref given
+in the arguments. Never `git stash`, `checkout` or `restore` the working tree
+for it: the owner edits and stages files while you work.
 
 ```sh
-git stash push -m bench-baseline        # only if working tree is dirty
-dart compile exe benchmark/<algo>.dart -o build/bench_before
-git stash pop                           # restore the change
+git worktree add ../hashlib-baseline HEAD
+(cd ../hashlib-baseline && dart pub get &&   dart compile exe benchmark/<algo>.dart -o build/bench_before)
+cp ../hashlib-baseline/build/bench_before build/
+git worktree remove --force ../hashlib-baseline
 ```
-
-(For comparing two committed refs use a worktree instead:
-`git worktree add ../hashlib-baseline <ref>` … `dart pub get` and compile
-there … then `git worktree remove ../hashlib-baseline`.)
 
 ### 2. Candidate (post-change)
 

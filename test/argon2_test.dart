@@ -609,13 +609,34 @@ void main() {
       );
     });
 
+    test('Encoded string without version is version 1.0', () {
+      var cryptData = fromCrypt(
+          r'$argon2id$m=8192,t=3,p=2$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
+      var context = Argon2Context.fromEncoded(cryptData);
+      expect(context.version, equals(Argon2Version.v10));
+    });
+
+    // Unversioned string and hex from phc-winner-argon2 src/test.c
+    // (Argon2i, ARGON2_VERSION_10, t=2, m=2^16, p=1, "password", "somesalt").
+    test('argon2Verify accepts an encoded string without version', () {
+      const encoded = r'$argon2i$m=65536,t=2,p=1$c29tZXNhbHQ'
+          r'$9sTbSlTio3Biev89thdrlKKiCaYsjjYVJxGAL3swxpQ';
+      expect(argon2Verify(encoded, 'password'.codeUnits), isTrue);
+      expect(
+        Argon2.fromEncoded(fromCrypt(encoded))
+            .convert('password'.codeUnits)
+            .hex(),
+        'f6c4db4a54e2a370627aff3db6176b94a2a209a62c8e36152711802f7b30c694',
+      );
+    });
+
     test('Throws if encoded string has no parameters', () {
       var cryptData =
           fromCrypt(r'$argon2i$v=19$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
         throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'No paramters')),
+            .having((e) => e.message, 'message', 'No parameters')),
       );
     });
 

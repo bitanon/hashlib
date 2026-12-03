@@ -160,7 +160,10 @@ If a task requires breaking one, the task is wrong: stop and say so.
   to `BENCHMARK.md`, `.github/workflows/` or the `pubspec.yaml` version.
 - **Bug fix:** a regression test that fails before the fix (say how you
   checked), a CHANGELOG entry if user-visible, and a cited vector if the hash
-  output was wrong.
+  output was wrong. Check "fails before" in a separate copy
+  (`git worktree add ../hashlib-baseline HEAD`, copy the new test in, run it,
+  `git worktree remove`), never by `git stash`, `checkout` or `restore` in
+  the working tree: the owner edits and stages files while you work.
 - **New algorithm:** every step of the `new-algorithm` skill.
 - **Performance:** before/after numbers from the same machine (`benchmark`
   skill), byte-identical output, BENCHMARK.md untouched; no measured gain →
