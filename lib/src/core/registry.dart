@@ -93,6 +93,7 @@ void _buildRegistry() {
     _norm(shake256_512.name): shake256_512,
     _norm('SHAKE-512'): shake256_512,
     _norm(sm3.name): sm3,
+    _norm(whirlpool.name): whirlpool,
     _norm(xxh3.name): xxh3,
     _norm('XXH3-64'): xxh3,
     _norm(xxh32.name): xxh32,

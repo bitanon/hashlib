@@ -44,6 +44,7 @@
   - Argon2 encoded strings without `$v=` are read as version 1.0 (`0x10`),
     as the reference does; they threw `Unknown version`.
 - [**New**]
+  - `whirlpool` (ISO/IEC 10118-3), with `whirlpoolsum` #15
   - `TOTP.verify(code, window: 1)` checks a code against the current period
     and its neighbors.
   - `HOTP.uri` and `TOTP.uri` give the `otpauth://` Key Uri Format string

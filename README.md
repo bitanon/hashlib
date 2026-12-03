@@ -131,6 +131,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | xxHash3-128 | `XXH128`, `xxh128`, `xxh128sum`                                    |       [Cyan4973]       |
 | RIPEMD      | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
 | SM3         | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
+| Whirlpool   | `whirlpool`, `whirlpoolsum`                                        | [ISO/IEC 10118-3:2018] |
 
 > **Note**: On the web, `XXHash64`, `XXH3`, and `XXH128` run on 32-bit
 > implementations with identical output. Seeds must fit in 53 bits there, and

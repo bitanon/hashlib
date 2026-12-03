@@ -40,6 +40,7 @@ import 'sha512_256.dart' as sha512_256;
 import 'shake128.dart' as shake128;
 import 'shake256.dart' as shake256;
 import 'sm3.dart' as sm3;
+import 'whirlpool.dart' as whirlpool;
 import 'xxhash.dart' as xxhash;
 
 IOSink sink = stdout;
@@ -209,6 +210,10 @@ Map<String, List<Benchmark>> buildHashFunctions(int size) {
     "SM3": [
       sm3.HashlibBenchmark(size),
       sm3.PointyCastleBenchmark(size),
+    ],
+    "Whirlpool": [
+      whirlpool.HashlibBenchmark(size),
+      whirlpool.PointyCastleBenchmark(size),
     ],
     "MD2": [
       md2.HashlibBenchmark(size),
