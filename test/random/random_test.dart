@@ -71,9 +71,12 @@ void main() {
       test("functions", () {
         runFunctionalText(HashlibRandom(RNG.md5));
       });
-      test('with seed', () {
+      test('with seed uses MD5', () {
         var rand = HashlibRandom(RNG.md5, seed: 100);
-        expect(rand.nextInt(), 368434865);
+        expect(List.generate(8, (_) => rand.nextInt()), [
+          3751378255, 705440650, 3375286317, 1275442305, //
+          1299496811, 2480242532, 3848473235, 2111441636,
+        ]);
       });
     });
     test("xxh64 random", () {

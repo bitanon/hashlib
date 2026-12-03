@@ -76,5 +76,23 @@ void main() {
       final result = await md4.bind(stream).first;
       expect(result.hex(), last.value, reason: "'${last.key}'");
     });
+
+    test('sink test', () {
+      final input = List.filled(511, "a".codeUnitAt(0));
+      final output = tests[List.filled(511, "a").join()]!;
+      final sink = md4.createSink();
+      expect(sink.closed, isFalse);
+      for (int i = 0; i < input.length; i += 48) {
+        sink.add(input.skip(i).take(48).toList());
+      }
+      expect(sink.digest().hex(), equals(output));
+      expect(sink.closed, isTrue);
+      expect(sink.digest().hex(), equals(output));
+      sink.reset();
+      sink.add(input);
+      sink.close();
+      expect(sink.closed, isTrue);
+      expect(sink.digest().hex(), equals(output));
+    });
   });
 }

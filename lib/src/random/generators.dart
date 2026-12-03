@@ -5,7 +5,7 @@ import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:hashlib/src/algorithms/keccak/keccak.dart';
-import 'package:hashlib/src/algorithms/md4.dart';
+import 'package:hashlib/src/algorithms/md5.dart';
 import 'package:hashlib/src/algorithms/sha2/sha2.dart';
 import 'package:hashlib/src/algorithms/sm3.dart';
 import 'package:hashlib/src/algorithms/xxh64/xxh64.dart';
@@ -44,7 +44,7 @@ enum RNG {
       case RNG.sha256:
         return _hashGenerator(SHA256Hash(), seed);
       case RNG.md5:
-        return _hashGenerator(MD4Hash(), seed);
+        return _hashGenerator(MD5Hash(), seed);
       case RNG.xxh64:
         return _hashGenerator(XXHash64Sink(111), seed);
       case RNG.sm3:

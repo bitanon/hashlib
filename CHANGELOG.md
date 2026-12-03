@@ -24,6 +24,8 @@
     it used to exclude it, so `nextBetween(0, 1)` always returned 0. A range
     spanning more than 2^32 values now throws an `ArgumentError` instead of
     silently covering only its first 2^32 values.
+  - `RNG.md5` now generates from MD5; it used MD4. Seeded `RNG.md5`
+    sequences change.
 
 # 2.4.4
 
