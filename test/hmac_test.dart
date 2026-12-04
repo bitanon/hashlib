@@ -134,6 +134,30 @@ void main() {
       expect(sink.digest().hex(), equals(output));
     });
 
+    // RFC 4231 test cases 2 and 6 (HMAC-SHA-256), with every key value moved
+    // out of 0..255 by +-0x100: `by` copies a List<int> key into bytes once.
+    test('a List<int> key reads the low 8 bits of each value', () {
+      List<int> widen(List<int> key) => [
+            for (int i = 0; i < key.length; i++)
+              key[i] + (i.isEven ? 0x100 : -0x100),
+          ];
+      expect(
+        sha256.hmac
+            .by(widen(utf8.encode('Jefe')))
+            .convert(utf8.encode('what do ya want for nothing?'))
+            .hex(),
+        '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843',
+      );
+      expect(
+        sha256.hmac
+            .by(widen(List<int>.filled(131, 0xAA)))
+            .convert(utf8.encode(
+                'Test Using Larger Than Block-Size Key - Hash Key First'))
+            .hex(),
+        '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54',
+      );
+    });
+
     // Expected values from Python `hmac.new(key, msg, name).hexdigest()`;
     // the inputs are test cases 2 and 6 of RFC 2202 and RFC 4231.
     group('a sink keeps its key across resets', () {
@@ -204,7 +228,7 @@ void main() {
         test(algo.name, () {
           for (int k = 0; k < 2; ++k) {
             final msg = messages[k];
-            final sink = HMACSink(algo, keys[k]);
+            final sink = HMACSink(algo, Uint8List.fromList(keys[k]));
             for (int round = 0; round < 3; ++round) {
               if (round > 0) sink.reset();
               // Uneven pieces, so a later round does not just repeat the first.

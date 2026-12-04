@@ -6,6 +6,7 @@
 
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:hashlib/src/algorithms/xxh3/xxh3_128_32bit.dart' as w128;
 import 'package:hashlib/src/algorithms/xxh3/xxh3_128_64bit.dart' as n128;
@@ -118,6 +119,31 @@ void main() {
             _hex(n128.XXH3Sink128bit.withSecret(secret), data),
             reason: 'xxh128 secret: $size, length: $n',
           );
+        }
+      }
+    });
+
+    test('xxh3 and xxh128 hash a Uint8List at every byte offset', () {
+      // The 64-bit sinks read 8-byte-aligned Uint8List input in place
+      // through a Uint64List view and copy unaligned input into the buffer.
+      for (final size in [147, 192]) {
+        final secret = bytes(size);
+        for (final n in [1025, 2049, 5000]) {
+          final backing = Uint8List.fromList(bytes(n + 8));
+          for (int offset = 0; offset < 8; offset++) {
+            final data = Uint8List.sublistView(backing, offset, offset + n);
+            final plain = data.toList();
+            expect(
+              _hex(n3.XXH3Sink64bit.withSecret(secret), data),
+              _hex(w3.XXH3Sink64bit.withSecret(secret), plain),
+              reason: 'xxh3 secret: $size, length: $n, offset: $offset',
+            );
+            expect(
+              _hex(n128.XXH3Sink128bit.withSecret(secret), data),
+              _hex(w128.XXH3Sink128bit.withSecret(secret), plain),
+              reason: 'xxh128 secret: $size, length: $n, offset: $offset',
+            );
+          }
         }
       }
     });

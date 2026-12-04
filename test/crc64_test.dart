@@ -2,6 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
@@ -120,5 +121,20 @@ void main() {
         expect(crc64sum("123456789", params: e.key), e.value);
       });
     }
+
+    // Long inputs of both list types must give the same CRC: the built-in
+    // tables run slicing-by-4, the others one byte at a time.
+    test('Uint8List and List<int> input agree for every preset', () {
+      for (var params in known.keys) {
+        for (var n in [31, 32, 33, 40, 1000, 4099]) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          expect(
+            CRC64(params).convert(Uint8List.fromList(data)).hex(),
+            CRC64(params).convert(data).hex(),
+            reason: '${params.name}, length: $n',
+          );
+        }
+      }
+    });
   });
 }

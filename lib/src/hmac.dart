@@ -1,6 +1,8 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:typed_data';
+
 import 'package:hashlib/src/algorithms/hmac.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -17,7 +19,7 @@ class _HMAC<T extends BlockHashBase> extends HashBase<HMACSink<T>>
     with MACHashBase<HMACSink<T>> {
   /// The algorithm for the MAC generation
   final T algo;
-  final List<int> key;
+  final Uint8List key;
 
   const _HMAC(this.algo, this.key);
 
@@ -42,8 +44,11 @@ class HMAC<T extends BlockHashBase> extends MACHash<HMACSink<T>> {
   @override
   String get name => '${algo.name}/HMAC';
 
+  /// A [key] that is not a [Uint8List] is copied into one here, once, so
+  /// that each sink reads bytes; values outside 0..255 keep their low 8 bits.
   @override
-  MACHashBase<HMACSink<T>> by(List<int> key) => _HMAC(algo, key);
+  MACHashBase<HMACSink<T>> by(List<int> key) =>
+      _HMAC(algo, key is Uint8List ? key : Uint8List.fromList(key));
 }
 
 /// Extension on [BlockHashBase] to get an [HMAC] instance

@@ -52,28 +52,31 @@ abstract class BlockHashSink extends HashDigestSink {
 
   @override
   void $process(List<int> chunk, int start, int end) {
-    int t = start;
-    if (pos > 0) {
-      for (; t < end && pos < blockLength; pos++, t++) {
-        buffer[pos] = chunk[t];
+    final buffer = this.buffer;
+    final n = blockLength;
+    int t = start, p = pos;
+    messageLength += end - start;
+
+    if (p > 0) {
+      for (; t < end && p < n; p++, t++) {
+        buffer[p] = chunk[t];
       }
-      messageLength += t - start;
-      if (pos < blockLength) return;
-
+      if (p < n) {
+        pos = p;
+        return;
+      }
       $update(buffer);
-      pos = 0;
+      p = 0;
     }
 
-    while ((end - t) >= blockLength) {
-      messageLength += blockLength;
+    for (; end - t >= n; t += n) {
       $update(chunk, t);
-      t += blockLength;
     }
 
-    messageLength += end - t;
-    for (; t < end; pos++, t++) {
-      buffer[pos] = chunk[t];
+    for (; t < end; p++, t++) {
+      buffer[p] = chunk[t];
     }
+    pos = p;
   }
 
   /// Internal method to update the message-digest with a single [block].

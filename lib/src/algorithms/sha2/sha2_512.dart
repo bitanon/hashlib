@@ -55,44 +55,49 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     super.reset();
   }
 
-  /// Rotates x right by n bits.
-  @pragma('vm:prefer-inline')
-  static int _bsig0(int x) =>
-      (((x & _mask32) >>> 2) | ((x << 30) & _mask32)) ^
-      (((x & _mask32) >>> 13) | ((x << 19) & _mask32)) ^
-      (((x & _mask32) >>> 22) | ((x << 10) & _mask32));
-
-  @pragma('vm:prefer-inline')
-  static int _bsig1(int x) =>
-      (((x & _mask32) >>> 6) | ((x << 26) & _mask32)) ^
-      (((x & _mask32) >>> 11) | ((x << 21) & _mask32)) ^
-      (((x & _mask32) >>> 25) | ((x << 7) & _mask32));
-
-  @pragma('vm:prefer-inline')
-  static int _ssig0(int x) =>
-      (((x & _mask32) >>> 7) | ((x << 25) & _mask32)) ^
-      (((x & _mask32) >>> 18) | ((x << 14) & _mask32)) ^
-      (x >>> 3);
-
-  @pragma('vm:prefer-inline')
-  static int _ssig1(int x) =>
-      (((x & _mask32) >>> 17) | ((x << 15) & _mask32)) ^
-      (((x & _mask32) >>> 19) | ((x << 13) & _mask32)) ^
-      (x >>> 10);
-
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
-    // Convert the block to chunk
-    for (int i = 0, j = offset; i < 16; i++, j += 4) {
-      chunk[i] = ((block[j] & 0xFF) << 24) |
-          ((block[j + 1] & 0xFF) << 16) |
-          ((block[j + 2] & 0xFF) << 8) |
-          (block[j + 3] & 0xFF);
+    final w = chunk;
+    final state = this.state;
+    int a, b, c, d, e, f, g, h, t, x, y;
+
+    // Touching the last index lets the VM drop the bounds checks below
+    // ignore: unnecessary_statements
+    w[63];
+    // ignore: unnecessary_statements
+    state[7];
+
+    // Convert the block to big-endian words. A [Uint8List] (the buffer, and
+    // most input) is read through its own type: through [List] every read
+    // is an interface call once a program passes more than one list type.
+    if (block is Uint8List) {
+      for (int i = 0, j = offset; i < 16; i++, j += 4) {
+        w[i] = (block[j] << 24) |
+            (block[j + 1] << 16) |
+            (block[j + 2] << 8) |
+            block[j + 3];
+      }
+    } else {
+      for (int i = 0, j = offset; i < 16; i++, j += 4) {
+        w[i] = ((block[j] & 0xFF) << 24) |
+            ((block[j + 1] & 0xFF) << 16) |
+            ((block[j + 2] & 0xFF) << 8) |
+            (block[j + 3] & 0xFF);
+      }
     }
 
-    var w = chunk;
-    int t1, t2, ch, maj;
-    int a, b, c, d, e, f, g, h;
+    // Extend the first 16 words into the 64 words. Every word is below 2^32,
+    // so a rotation needs no mask on its input. Nor does the sum: the bits
+    // the left shifts push past bit 31 cannot reach the low 32 bits, and the
+    // store into the Uint32List (not a view, so on dart2wasm too) cuts them.
+    for (int i = 16; i < 64; i++) {
+      x = w[i - 2];
+      y = w[i - 15];
+      w[i] = ((x >>> 17) ^ (x << 15) ^ (x >>> 19) ^ (x << 13) ^ (x >>> 10)) +
+          ((y >>> 7) ^ (y << 25) ^ (y >>> 18) ^ (y << 14) ^ (y >>> 3)) +
+          w[i - 7] +
+          w[i - 16];
+    }
 
     a = state[0];
     b = state[1];
@@ -103,25 +108,199 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     g = state[6];
     h = state[7];
 
-    // Extend the first 16 words into the 64 words
-    for (int i = 16; i < 64; i++) {
-      w[i] = _ssig1(w[i - 2]) + w[i - 7] + _ssig0(w[i - 15]) + w[i - 16];
-    }
-
-    for (int i = 0; i < 64; ++i) {
-      ch = (e & f) ^ ((~e) & g);
-      maj = (a & b) ^ (a & c) ^ (b & c);
-      t1 = h + _bsig1(e) + ch + _k[i] + w[i];
-      t2 = _bsig0(a) + maj;
-
-      h = g;
-      g = f;
-      f = e;
-      e = (d + t1) & _mask32;
-      d = c;
-      c = b;
-      b = a;
-      a = (t1 + t2) & _mask32;
+    // Eight rounds per pass. Instead of shifting the working variables after
+    // every round (h = g, g = f, ..., a = t1 + t2), each round adds t1 to the
+    // variable that holds d and writes t1 + t2 into the one that holds h, so
+    // the roles rotate by one per round and are back in place after eight.
+    // Ch(e, f, g) = g ^ (e & (f ^ g)); Maj(a, b, c) = (a & b) | (c & (a | b)).
+    // Σ0 and Σ1 keep their masks although the sums are masked anyway:
+    // without them SHA-256 measured ~2% slower on the VM (AOT, x64).
+    // `i < 57` (not 64) tells the VM that `i + 7` is in range.
+    for (int i = 0; i < 57; i += 8) {
+      // round i: (a b c d e f g h)
+      t = h +
+          (((e >>> 6) ^
+                  (e << 26) ^
+                  (e >>> 11) ^
+                  (e << 21) ^
+                  (e >>> 25) ^
+                  (e << 7)) &
+              _mask32) +
+          (g ^ (e & (f ^ g))) +
+          _k[i] +
+          w[i];
+      d = (d + t) & _mask32;
+      h = (t +
+              (((a >>> 2) ^
+                      (a << 30) ^
+                      (a >>> 13) ^
+                      (a << 19) ^
+                      (a >>> 22) ^
+                      (a << 10)) &
+                  _mask32) +
+              ((a & b) | (c & (a | b)))) &
+          _mask32;
+      // round i + 1: (h a b c d e f g)
+      t = g +
+          (((d >>> 6) ^
+                  (d << 26) ^
+                  (d >>> 11) ^
+                  (d << 21) ^
+                  (d >>> 25) ^
+                  (d << 7)) &
+              _mask32) +
+          (f ^ (d & (e ^ f))) +
+          _k[i + 1] +
+          w[i + 1];
+      c = (c + t) & _mask32;
+      g = (t +
+              (((h >>> 2) ^
+                      (h << 30) ^
+                      (h >>> 13) ^
+                      (h << 19) ^
+                      (h >>> 22) ^
+                      (h << 10)) &
+                  _mask32) +
+              ((h & a) | (b & (h | a)))) &
+          _mask32;
+      // round i + 2: (g h a b c d e f)
+      t = f +
+          (((c >>> 6) ^
+                  (c << 26) ^
+                  (c >>> 11) ^
+                  (c << 21) ^
+                  (c >>> 25) ^
+                  (c << 7)) &
+              _mask32) +
+          (e ^ (c & (d ^ e))) +
+          _k[i + 2] +
+          w[i + 2];
+      b = (b + t) & _mask32;
+      f = (t +
+              (((g >>> 2) ^
+                      (g << 30) ^
+                      (g >>> 13) ^
+                      (g << 19) ^
+                      (g >>> 22) ^
+                      (g << 10)) &
+                  _mask32) +
+              ((g & h) | (a & (g | h)))) &
+          _mask32;
+      // round i + 3: (f g h a b c d e)
+      t = e +
+          (((b >>> 6) ^
+                  (b << 26) ^
+                  (b >>> 11) ^
+                  (b << 21) ^
+                  (b >>> 25) ^
+                  (b << 7)) &
+              _mask32) +
+          (d ^ (b & (c ^ d))) +
+          _k[i + 3] +
+          w[i + 3];
+      a = (a + t) & _mask32;
+      e = (t +
+              (((f >>> 2) ^
+                      (f << 30) ^
+                      (f >>> 13) ^
+                      (f << 19) ^
+                      (f >>> 22) ^
+                      (f << 10)) &
+                  _mask32) +
+              ((f & g) | (h & (f | g)))) &
+          _mask32;
+      // round i + 4: (e f g h a b c d)
+      t = d +
+          (((a >>> 6) ^
+                  (a << 26) ^
+                  (a >>> 11) ^
+                  (a << 21) ^
+                  (a >>> 25) ^
+                  (a << 7)) &
+              _mask32) +
+          (c ^ (a & (b ^ c))) +
+          _k[i + 4] +
+          w[i + 4];
+      h = (h + t) & _mask32;
+      d = (t +
+              (((e >>> 2) ^
+                      (e << 30) ^
+                      (e >>> 13) ^
+                      (e << 19) ^
+                      (e >>> 22) ^
+                      (e << 10)) &
+                  _mask32) +
+              ((e & f) | (g & (e | f)))) &
+          _mask32;
+      // round i + 5: (d e f g h a b c)
+      t = c +
+          (((h >>> 6) ^
+                  (h << 26) ^
+                  (h >>> 11) ^
+                  (h << 21) ^
+                  (h >>> 25) ^
+                  (h << 7)) &
+              _mask32) +
+          (b ^ (h & (a ^ b))) +
+          _k[i + 5] +
+          w[i + 5];
+      g = (g + t) & _mask32;
+      c = (t +
+              (((d >>> 2) ^
+                      (d << 30) ^
+                      (d >>> 13) ^
+                      (d << 19) ^
+                      (d >>> 22) ^
+                      (d << 10)) &
+                  _mask32) +
+              ((d & e) | (f & (d | e)))) &
+          _mask32;
+      // round i + 6: (c d e f g h a b)
+      t = b +
+          (((g >>> 6) ^
+                  (g << 26) ^
+                  (g >>> 11) ^
+                  (g << 21) ^
+                  (g >>> 25) ^
+                  (g << 7)) &
+              _mask32) +
+          (a ^ (g & (h ^ a))) +
+          _k[i + 6] +
+          w[i + 6];
+      f = (f + t) & _mask32;
+      b = (t +
+              (((c >>> 2) ^
+                      (c << 30) ^
+                      (c >>> 13) ^
+                      (c << 19) ^
+                      (c >>> 22) ^
+                      (c << 10)) &
+                  _mask32) +
+              ((c & d) | (e & (c | d)))) &
+          _mask32;
+      // round i + 7: (b c d e f g h a)
+      t = a +
+          (((f >>> 6) ^
+                  (f << 26) ^
+                  (f >>> 11) ^
+                  (f << 21) ^
+                  (f >>> 25) ^
+                  (f << 7)) &
+              _mask32) +
+          (h ^ (f & (g ^ h))) +
+          _k[i + 7] +
+          w[i + 7];
+      e = (e + t) & _mask32;
+      a = (t +
+              (((b >>> 2) ^
+                      (b << 30) ^
+                      (b >>> 13) ^
+                      (b << 19) ^
+                      (b >>> 22) ^
+                      (b << 10)) &
+                  _mask32) +
+              ((b & c) | (d & (b | c)))) &
+          _mask32;
     }
 
     state[0] += a;
@@ -136,25 +315,25 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
 
   @override
   Uint8List $finalize() {
+    final buffer = this.buffer;
+    int n = messageLengthInBits;
+    int p = pos;
+
     // Adding the signature byte
-    buffer[pos++] = 0x80;
+    buffer[p++] = 0x80;
 
     // If no more space left in buffer for the message length
-    if (pos > 56) {
-      for (; pos < 64; pos++) {
-        buffer[pos] = 0;
-      }
+    if (p > 56) {
+      buffer.fillRange(p, 64, 0);
       $update(buffer);
-      pos = 0;
+      p = 0;
     }
 
     // Fill remaining buffer to put the message length at the end
-    for (; pos < 56; pos++) {
-      buffer[pos] = 0;
-    }
+    buffer.fillRange(p, 56, 0);
+    pos = 56;
 
     // Append original message length in bits to message
-    int n = messageLengthInBits;
     buffer[56] = n >>> 56;
     buffer[57] = n >>> 48;
     buffer[58] = n >>> 40;
@@ -168,12 +347,13 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     $update(buffer);
 
     // Convert the state to 8-bit byte array
-    var bytes = Uint8List(hashLength);
-    for (int j = 0, i = 0; j < hashLength; i++, j += 4) {
-      bytes[j] = state[i] >>> 24;
-      bytes[j + 1] = state[i] >>> 16;
-      bytes[j + 2] = state[i] >>> 8;
-      bytes[j + 3] = state[i];
+    final bytes = Uint8List(hashLength);
+    for (int j = 0, i = 0; j < bytes.length; i++, j += 4) {
+      n = state[i];
+      bytes[j] = n >>> 24;
+      bytes[j + 1] = n >>> 16;
+      bytes[j + 2] = n >>> 8;
+      bytes[j + 3] = n;
     }
     return bytes;
   }

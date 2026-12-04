@@ -27,30 +27,33 @@ class HMACSink<T extends BlockHashBase> extends MACSinkBase {
 
   HMACSink(
     T algo,
-    List<int> keyBytes,
+    Uint8List key,
   ) : _sink = algo.createSink() {
-    var key = keyBytes is Uint8List ? keyBytes : Uint8List.fromList(keyBytes);
+    final sink = _sink;
+    final n = sink.blockLength;
 
     // Keys longer than blockLength are shortened by hashing them
-    if (key.length > _sink.blockLength) {
-      _sink.reset();
-      _sink.add(key);
-      key = _sink.$finalize();
+    if (key.length > n) {
+      sink.add(key);
+      key = sink.$finalize();
+      sink.reset();
     }
 
     // Calculated padded keys for inner and outer sinks
-    int i = 0;
+    final inner = innerKey;
+    final outer = outerKey;
+    int i = 0, k;
     for (; i < key.length; i++) {
-      innerKey[i] = key[i] ^ 0x36;
-      outerKey[i] = key[i] ^ 0x5c;
+      k = key[i];
+      inner[i] = k ^ 0x36;
+      outer[i] = k ^ 0x5c;
     }
-    for (; i < _sink.blockLength; i++) {
-      innerKey[i] = 0x36;
-      outerKey[i] = 0x5c;
+    for (; i < n; i++) {
+      inner[i] = 0x36;
+      outer[i] = 0x5c;
     }
 
-    _sink.reset();
-    _sink.add(innerKey);
+    sink.add(inner);
   }
 
   /// Saves the states after each padded key, if the sink is a

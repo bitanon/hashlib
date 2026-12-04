@@ -2,6 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
@@ -75,5 +76,28 @@ void main() {
         expect(crc32code("123456789", params: e.key), e.value);
       });
     }
+
+    // A long Uint8List takes a faster path than a List<int> (Chorba for the
+    // reflected 0x04C11DB7 presets on the VM); both must give the same CRC.
+    test('Uint8List and List<int> input agree for every preset', () {
+      // A long Uint8List is read as aligned words after up to 7 bytes, so
+      // every byte offset is tried.
+      for (var params in known.keys) {
+        for (var n in [73, 74, 80, 104, 105, 1000, 4099]) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          final expected = CRC32(params).convert(data).number();
+          for (var offset = 0; offset < 8; offset++) {
+            final backing = Uint8List(n + 8)..setAll(offset, data);
+            expect(
+              CRC32(params)
+                  .convert(Uint8List.sublistView(backing, offset, offset + n))
+                  .number(),
+              expected,
+              reason: '${params.name}, length: $n, offset: $offset',
+            );
+          }
+        }
+      }
+    });
   });
 }

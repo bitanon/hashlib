@@ -98,17 +98,38 @@ class KeccakHash extends BlockHashSink {
 
   @override
   void $process(List<int> chunk, int start, int end) {
-    for (; start < end; start++, pos++) {
-      if (pos == blockLength) {
-        $update();
-        pos = 0;
+    final buffer = this.buffer;
+    final n = blockLength; // a multiple of 8 for every Keccak variant
+    int p = pos, k;
+    // whole 64-bit lanes straight from a Uint8List (little-endian, like the
+    // state)
+    if (chunk is Uint8List && end - start >= 8) {
+      final q = qstate;
+      final data = ByteData.sublistView(chunk);
+      while (end - start >= 8) {
+        if (p & 7 != 0) {
+          buffer[p++] ^= chunk[start++];
+        } else {
+          k = p + ((end - start) & ~7);
+          if (k > n) k = n;
+          for (; p < k; p += 8, start += 8) {
+            q[p >>> 3] ^= data.getUint64(start, Endian.little);
+          }
+        }
+        if (p == n) {
+          $update();
+          p = 0;
+        }
       }
-      buffer[pos] ^= chunk[start];
     }
-    if (pos == blockLength) {
-      $update();
-      pos = 0;
+    for (; start < end; start++) {
+      buffer[p++] ^= chunk[start];
+      if (p == n) {
+        $update();
+        p = 0;
+      }
     }
+    pos = p;
   }
 
   @override

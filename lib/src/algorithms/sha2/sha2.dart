@@ -11,7 +11,7 @@ class SHA224Hash extends SHA2of512 {
   SHA224Hash()
       : super(
           hashLength: 224 >>> 3,
-          seed: [
+          seed: const [
             0xC1059ED8, // a
             0x367CD507, // b
             0x3070DD17, // c
@@ -29,7 +29,7 @@ class SHA256Hash extends SHA2of512 {
   SHA256Hash()
       : super(
           hashLength: 256 >>> 3,
-          seed: [
+          seed: const [
             0x6A09E667, // a
             0xBB67AE85, // b
             0x3C6EF372, // c
@@ -47,7 +47,7 @@ class SHA384Hash extends SHA2of1024 {
   SHA384Hash()
       : super(
           hashLength: 384 >>> 3,
-          seed: [
+          seed: const [
             0xCBBB9D5D, 0xC1059ED8, // a
             0x629A292A, 0x367CD507, // b
             0x9159015A, 0x3070DD17, // c
@@ -65,7 +65,7 @@ class SHA512Hash extends SHA2of1024 {
   SHA512Hash()
       : super(
           hashLength: 512 >>> 3,
-          seed: [
+          seed: const [
             0x6A09E667, 0xF3BCC908, // a
             0xBB67AE85, 0x84CAA73B, // b
             0x3C6EF372, 0xFE94F82B, // c
@@ -83,7 +83,7 @@ class SHA512t224Hash extends SHA2of1024 {
   SHA512t224Hash()
       : super(
           hashLength: 224 >>> 3,
-          seed: [
+          seed: const [
             0x8C3D37C8, 0x19544DA2, // a
             0x73E19966, 0x89DCD4D6, // b
             0x1DFAB7AE, 0x32FF9C82, // c
@@ -101,7 +101,7 @@ class SHA512t256Hash extends SHA2of1024 {
   SHA512t256Hash()
       : super(
           hashLength: 256 >>> 3,
-          seed: [
+          seed: const [
             0x22312194, 0xFC2BF72C, // a
             0x9F555FA3, 0xC84C64C2, // b
             0x2393B86B, 0x6F53B151, // c

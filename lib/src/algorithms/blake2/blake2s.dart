@@ -6,6 +6,9 @@ import 'dart:typed_data';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
+// true only on dart2js, where a byte loop copies faster than setRange
+const bool _isJS = identical(1, 1.0);
+
 /*
               | BLAKE2s          |
 --------------+------------------+
@@ -160,13 +163,32 @@ class Blake2sHash extends BlockHashSink implements MACSinkBase {
 
   @override
   void $process(List<int> chunk, int start, int end) {
-    for (; start < end; start++, pos++, messageLength++) {
-      if (pos == blockLength) {
+    final buffer = this.buffer;
+    int p = pos, n = messageLength, k;
+    while (start < end) {
+      // A full block is compressed only once more input follows it: the last
+      // block must be compressed by [$finalize] with the final-block flag.
+      if (p == 64) {
+        messageLength = n; // [$update] reads the length up to this block
         $update();
-        pos = 0;
+        p = 0;
       }
-      buffer[pos] = chunk[start];
+      k = p + end - start;
+      if (k > 64) k = 64;
+      n += k - p;
+      if (!_isJS && chunk is Uint8List) {
+        // a memmove between typed lists (on dart2js the loop is faster)
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
+      }
     }
+    pos = p;
+    messageLength = n;
   }
 
   /// Rotates x right by n bits.

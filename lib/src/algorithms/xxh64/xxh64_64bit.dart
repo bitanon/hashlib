@@ -41,18 +41,29 @@ class XXHash64Sink extends BlockHashSink {
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    final n = blockLength;
+    int p = pos, k;
     messageLength += end - start;
-    for (; start < end; start++, pos++) {
-      if (pos == blockLength) {
-        $update();
-        pos = 0;
+    while (start < end) {
+      k = p + end - start;
+      if (k > n) k = n;
+      if (chunk is Uint8List) {
+        // a memmove between typed lists
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
       }
-      buffer[pos] = chunk[start];
+      if (p == n) {
+        $update();
+        p = 0;
+      }
     }
-    if (pos == blockLength) {
-      $update();
-      pos = 0;
-    }
+    pos = p;
   }
 
   @pragma('vm:prefer-inline')
@@ -123,15 +134,15 @@ class XXHash64Sink extends BlockHashSink {
     hash *= prime64_3;
     hash ^= hash >>> 32;
 
-    return Uint8List.fromList([
-      hash >>> 56,
-      hash >>> 48,
-      hash >>> 40,
-      hash >>> 32,
-      hash >>> 24,
-      hash >>> 16,
-      hash >>> 8,
-      hash,
-    ]);
+    final out = Uint8List(8);
+    out[0] = hash >>> 56;
+    out[1] = hash >>> 48;
+    out[2] = hash >>> 40;
+    out[3] = hash >>> 32;
+    out[4] = hash >>> 24;
+    out[5] = hash >>> 16;
+    out[6] = hash >>> 8;
+    out[7] = hash;
+    return out;
   }
 }

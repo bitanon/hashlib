@@ -225,13 +225,25 @@ class Blake2bHash extends BlockHashSink implements MACSinkBase {
 
   @override
   void $process(List<int> chunk, int start, int end) {
-    for (; start < end; start++, pos++, messageLength++) {
-      if (pos == blockLength) {
+    final buffer = this.buffer;
+    int p = pos, n = messageLength, k;
+    while (start < end) {
+      // A full block is compressed only once more input follows it: the last
+      // block must be compressed by [$finalize] with the final-block flag.
+      if (p == 128) {
+        messageLength = n; // [$update] reads the length up to this block
         $update();
-        pos = 0;
+        p = 0;
       }
-      buffer[pos] = chunk[start];
+      k = p + end - start;
+      if (k > 128) k = 128;
+      n += k - p;
+      for (; p < k; p++, start++) {
+        buffer[p] = chunk[start];
+      }
     }
+    pos = p;
+    messageLength = n;
   }
 
   /// `v[k] = (v[i] << (64 - n)) | (v[i] >>> n)`

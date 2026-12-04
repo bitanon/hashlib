@@ -41,6 +41,9 @@ class Poly1305Sink extends BlockHashSink implements MACSinkBase {
   int _g3 = 0;
   int _g4 = 0;
 
+  /// The 16 message bytes of the buffer as two little-endian words.
+  late final Uint64List _words = Uint64List.view(buffer.buffer, 0, 2);
+
   @override
   final int hashLength = 16;
 
@@ -96,45 +99,42 @@ class Poly1305Sink extends BlockHashSink implements MACSinkBase {
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    final n = blockLength;
+    int p = pos, k;
     buffer[16] = 1;
-    for (; start < end; start++, pos++) {
-      if (pos == blockLength) {
-        $update();
-        pos = 0;
+    while (start < end) {
+      k = p + end - start;
+      if (k > n) k = n;
+      if (chunk is Uint8List) {
+        // a memmove between typed lists
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
       }
-      buffer[pos] = chunk[start];
+      if (p == n) {
+        $update();
+        p = 0;
+      }
     }
-    if (pos == blockLength) {
-      $update();
-      pos = 0;
-    }
+    pos = p;
   }
 
   @override
   void $update([List<int>? block, int offset = 0, bool last = false]) {
     int d0, d1, d2, d3, d4;
+    final lo = _words[0], hi = _words[1];
 
-    // a += n
-    _h0 += buffer[0] |
-        (buffer[1] << 8) |
-        (buffer[2] << 16) |
-        ((buffer[3] & 0x03) << 24);
-    _h1 += (buffer[3] >>> 2) |
-        (buffer[4] << 6) |
-        (buffer[5] << 14) |
-        ((buffer[6] & 0xF) << 22);
-    _h2 += (buffer[6] >>> 4) |
-        (buffer[7] << 4) |
-        (buffer[8] << 12) |
-        ((buffer[9] & 0x3F) << 20);
-    _h3 += (buffer[9] >>> 6) |
-        (buffer[10] << 2) |
-        (buffer[11] << 10) |
-        (buffer[12] << 18);
-    _h4 += buffer[13] |
-        (buffer[14] << 8) |
-        (buffer[15] << 16) |
-        ((buffer[16] & 0x03) << 24);
+    // a += n, in 26-bit limbs; buffer[16] is the bit above the 16 bytes
+    _h0 += lo & 0x3FFFFFF;
+    _h1 += (lo >>> 26) & 0x3FFFFFF;
+    _h2 += ((lo >>> 52) | (hi << 12)) & 0x3FFFFFF;
+    _h3 += (hi >>> 14) & 0x3FFFFFF;
+    _h4 += (hi >>> 40) | ((buffer[16] & 0x03) << 24);
 
     // a *= r
     d0 = _h0 * _r0 + _h1 * _g4 + _h2 * _g3 + _h3 * _g2 + _h4 * _g1;

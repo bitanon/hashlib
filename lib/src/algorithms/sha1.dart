@@ -52,13 +52,23 @@ class SHA1Hash extends BlockHashSink implements ChainingStateSink {
     e = state[4];
 
     // Convert the block to chunk
-    i = 0;
-    j = offset;
-    for (; i < 16; i++, j += 4) {
-      w[i] = ((block[j] & 0xFF) << 24) |
-          ((block[j + 1] & 0xFF) << 16) |
-          ((block[j + 2] & 0xFF) << 8) |
-          (block[j + 3] & 0xFF);
+    if (block is Uint8List) {
+      // bytes need no mask, and the reads are not interface calls
+      j = offset;
+      for (i = 0; i < 16; i++, j += 4) {
+        w[i] = (block[j] << 24) |
+            (block[j + 1] << 16) |
+            (block[j + 2] << 8) |
+            block[j + 3];
+      }
+    } else {
+      j = offset;
+      for (i = 0; i < 16; i++, j += 4) {
+        w[i] = ((block[j] & 0xFF) << 24) |
+            ((block[j + 1] & 0xFF) << 16) |
+            ((block[j + 2] & 0xFF) << 8) |
+            (block[j + 3] & 0xFF);
+      }
     }
 
     // Extend the first 16 words into the remaining 64 words

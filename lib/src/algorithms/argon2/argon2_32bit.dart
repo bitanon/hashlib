@@ -208,12 +208,15 @@ class Argon2Internal {
       _temp[_input + 12] = 0;
       _temp[_input + 13] = 0;
     }
+    // The address counter at _input + 12 restarts for every segment and grows
+    // by one per 128 blocks, so it stays below 2^23 and never carries into
+    // the high word at _input + 13.
 
     startIndex = 0;
     if (pass == 0 && slice == 0) {
       startIndex = 2;
       if (dataIndependentAddressing) {
-        _increment(_temp, _input + 12);
+        _temp[_input + 12]++;
         _fillBlock(_temp, prev: _zero, ref: _input, next: _address);
         _fillBlock(_temp, prev: _zero, ref: _address, next: _address);
       }
@@ -241,7 +244,7 @@ class Argon2Internal {
       if (dataIndependentAddressing) {
         j = i & 0x7F;
         if (j == 0) {
-          _increment(_temp, _input + 12);
+          _temp[_input + 12]++;
           _fillBlock(_temp, prev: _zero, ref: _input, next: _address);
           _fillBlock(_temp, prev: _zero, ref: _address, next: _address);
         }
@@ -402,16 +405,6 @@ class Argon2Internal {
 
     /* 1.2.6. Computing absolute position */
     return (start + pos) % ctx.columns;
-  }
-
-  /// `v[i]++`
-  static void _increment(Uint32List v, int i) {
-    if (v[i] == _mask32) {
-      v[i] = 0;
-      v[i + 1] = (v[i + 1] + 1) & _mask32;
-    } else {
-      v[i] = (v[i] + 1) & _mask32;
-    }
   }
 
   /// `((x * y) mod 2^64) >> 32`

@@ -11,25 +11,49 @@ const int _stripeLen = 64;
 const int _midsizeMax = 240;
 const int _minSecretSize = 136;
 
-// Pseudorandom secret taken directly from FARSH (little-endian)
-const List<int> _kSecret = <int>[
-  0xb8, 0xfe, 0x6c, 0x39, 0x23, 0xa4, 0x4b, 0xbe, 0x7c, 0x01, 0x81, 0x2c, //
-  0xf7, 0x21, 0xad, 0x1c, 0xde, 0xd4, 0x6d, 0xe9, 0x83, 0x90, 0x97, 0xdb,
-  0x72, 0x40, 0xa4, 0xa4, 0xb7, 0xb3, 0x67, 0x1f, 0xcb, 0x79, 0xe6, 0x4e,
-  0xcc, 0xc0, 0xe5, 0x78, 0x82, 0x5a, 0xd0, 0x7d, 0xcc, 0xff, 0x72, 0x21,
-  0xb8, 0x08, 0x46, 0x74, 0xf7, 0x43, 0x24, 0x8e, 0xe0, 0x35, 0x90, 0xe6,
-  0x81, 0x3a, 0x26, 0x4c, 0x3c, 0x28, 0x52, 0xbb, 0x91, 0xc3, 0x00, 0xcb,
-  0x88, 0xd0, 0x65, 0x8b, 0x1b, 0x53, 0x2e, 0xa3, 0x71, 0x64, 0x48, 0x97,
-  0xa2, 0x0d, 0xf9, 0x4e, 0x38, 0x19, 0xef, 0x46, 0xa9, 0xde, 0xac, 0xd8,
-  0xa8, 0xfa, 0x76, 0x3f, 0xe3, 0x9c, 0x34, 0x3f, 0xf9, 0xdc, 0xbb, 0xc7,
-  0xc7, 0x0b, 0x4f, 0x1d, 0x8a, 0x51, 0xe0, 0x4b, 0xcd, 0xb4, 0x59, 0x31,
-  0xc8, 0x9f, 0x7e, 0xc9, 0xd9, 0x78, 0x73, 0x64, 0xea, 0xc5, 0xac, 0x83,
-  0x34, 0xd3, 0xeb, 0xc3, 0xc5, 0x81, 0xa0, 0xff, 0xfa, 0x13, 0x63, 0xeb,
-  0x17, 0x0d, 0xdd, 0x51, 0xb7, 0xf0, 0xda, 0x49, 0xd3, 0x16, 0x55, 0x26,
-  0x29, 0xd4, 0x68, 0x9e, 0x2b, 0x16, 0xbe, 0x58, 0x7d, 0x47, 0xa1, 0xfc,
-  0x8f, 0xf8, 0xb8, 0xd1, 0x7a, 0xd0, 0x31, 0xce, 0x45, 0xcb, 0x3a, 0x8f,
-  0x95, 0x16, 0x04, 0x28, 0xaf, 0xd7, 0xfb, 0xca, 0xbb, 0x4b, 0x40, 0x7e,
+// Pseudorandom secret taken directly from FARSH, as little-endian 64-bit words
+const List<int> _kSecret64 = <int>[
+  0xBE4BA423396CFEB8, 0x1CAD21F72C81017C, 0xDB979083E96DD4DE, //
+  0x1F67B3B7A4A44072, 0x78E5C0CC4EE679CB, 0x2172FFCC7DD05A82,
+  0x8E2443F7744608B8, 0x4C263A81E69035E0, 0xCB00C391BB52283C,
+  0xA32E531B8B65D088, 0x4EF90DA297486471, 0xD8ACDEA946EF1938,
+  0x3F349CE33F76FAA8, 0x1D4F0BC7C7BBDCF9, 0x3159B4CD4BE0518A,
+  0x647378D9C97E9FC8, 0xC3EBD33483ACC5EA, 0xEB6313FAFFA081C5,
+  0x49DAF0B751DD0D17, 0x9E68D429265516D3, 0xFCA1477D58BE162B,
+  0xCE31D07AD1B8F88F, 0x280416958F3ACB45, 0x7E404BBBCAFBD7AF,
 ];
+
+/// A fresh copy of the default secret, built from [_kSecret64]: filling 24
+/// words is much faster than copying 192 bytes from a constant list.
+Uint8List _defaultSecret() {
+  final words = Uint64List(24);
+  for (int i = 0; i < 24; i++) {
+    words[i] = _kSecret64[i];
+  }
+  return words.buffer.asUint8List();
+}
+
+/// The last stripe of [secret] as words, which scramble the accumulators:
+/// the secret's length need not be a multiple of 8, so a view cannot reach it.
+@pragma('vm:prefer-inline')
+Uint64List _lastStripe(Uint8List secret) {
+  return Uint64List(_stripeLen >>> 3)
+    ..buffer.asUint8List().setRange(
+          0,
+          _stripeLen,
+          secret,
+          secret.lengthInBytes - _stripeLen,
+        );
+}
+
+/// A copy of [bytes]; a loop is faster than `Uint8List.fromList` here.
+Uint8List _copyBytes(List<int> bytes) {
+  final copy = Uint8List(bytes.length);
+  for (int i = 0; i < bytes.length; i++) {
+    copy[i] = bytes[i];
+  }
+  return copy;
+}
 
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
@@ -38,11 +62,12 @@ class XXH3Sink128bit extends BlockHashSink {
   final int rounds;
   final Uint8List secret;
   final Uint64List state = Uint64List(8);
-  final Uint64List _stripe = Uint64List(_stripeLen >>> 3);
+  late final Uint64List _stripe = Uint64List(_stripeLen >>> 3);
   late final Uint8List _stripe8 = Uint8List.view(_stripe.buffer);
   late final Uint64List qbuffer = Uint64List.view(buffer.buffer);
   late final Uint64List secret64 = Uint64List.view(secret.buffer);
   late final ByteData secretBD = secret.buffer.asByteData();
+  late final Uint64List _scrambleKey = _lastStripe(secret);
 
   @override
   final int hashLength = 16;
@@ -60,7 +85,7 @@ class XXH3Sink128bit extends BlockHashSink {
     if (seed == 0) {
       return XXH3Sink128bit.withSecret();
     }
-    var secret = Uint8List.fromList(_kSecret);
+    var secret = _defaultSecret();
     var secret64 = Uint64List.view(secret.buffer);
     for (int i = 0; i < secret64.length; i += 2) {
       secret64[i] += seed;
@@ -76,7 +101,7 @@ class XXH3Sink128bit extends BlockHashSink {
   }
 
   factory XXH3Sink128bit.withSecret([List<int>? secret]) {
-    var key = Uint8List.fromList(secret ?? _kSecret);
+    var key = secret == null ? _defaultSecret() : _copyBytes(secret);
     if (key.lengthInBytes < _minSecretSize) {
       throw ArgumentError('The secret length must be at least $_minSecretSize');
     }
@@ -110,39 +135,159 @@ class XXH3Sink128bit extends BlockHashSink {
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    final n = blockLength;
+    int p = pos, k, l;
     messageLength += end - start;
-    for (; start < end; start++, pos++) {
-      if (pos == blockLength) {
+
+    // A [Uint8List] is hashed in place, block by block, without copying it
+    // into the buffer. A block is hashed only once more input follows it.
+    if (chunk is Uint8List && p + end - start > n) {
+      if (p > 0) {
+        buffer.setRange(p, n, chunk, start);
+        start += n - p;
         $update();
-        pos = 0;
+        p = 0;
       }
-      buffer[pos] = chunk[start];
+      // In place only when the input is 8-byte aligned, as a Uint64List
+      // view requires; otherwise the loop below copies it into the buffer.
+      if (end - start > n && ((chunk.offsetInBytes + start) & 7) == 0) {
+        final data = Uint64List.view(
+          chunk.buffer,
+          chunk.offsetInBytes + start,
+          (end - start) >>> 3,
+        );
+        l = n >>> 3;
+        for (k = 0; end - start > n; start += n, k += l) {
+          _accumulate(data, k, rounds, true);
+        }
+        // [$finalize] reads the last stripe of the message: the bytes that
+        // the buffer will not hold go to its end, as if copied there.
+        k = _stripeLen - (end - start);
+        if (k > 0) {
+          buffer.setRange(n - k, n, chunk, start - k);
+        }
+      }
     }
+
+    while (start < end) {
+      // A full block is processed only once more input follows it: the
+      // final stripes are hashed by [$finalize].
+      if (p == n) {
+        $update();
+        p = 0;
+      }
+      k = p + end - start;
+      if (k > n) k = n;
+      if (chunk is Uint8List) {
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
+      }
+    }
+    pos = p;
   }
 
   @pragma('vm:prefer-inline')
   static int _crossSwap(int x) => (x & _mask32) * (x >>> 32);
 
   @override
-  void $update([List<int>? block, int offset = 0, bool last = false]) {
-    int n, i, v, l, k;
-    // accumulate
-    for (n = 0; n < rounds; n++) {
-      l = n << 3;
-      for (i = 0; i < state.length; i++) {
-        v = qbuffer[l + i];
-        state[i ^ 1] += v;
-        v ^= secret64[n + i];
-        state[i] += _crossSwap(v);
-      }
+  @pragma('vm:prefer-inline')
+  void $update([List<int>? block, int offset = 0, bool last = false]) =>
+      _accumulate(qbuffer, 0, rounds, true);
+
+  /// Accumulates [stripes] stripes of [data] from word [offset], then
+  /// scrambles the accumulators if [scramble] is set (after a full block).
+  void _accumulate(Uint64List data, int offset, int stripes, bool scramble) {
+    final s = secret64;
+    final state = this.state;
+    int a0, a1, a2, a3, a4, a5, a6, a7, n, l, v;
+
+    a0 = state[0];
+    a1 = state[1];
+    a2 = state[2];
+    a3 = state[3];
+    a4 = state[4];
+    a5 = state[5];
+    a6 = state[6];
+    a7 = state[7];
+
+    // accumulate: one stripe of 8 lanes per round
+    l = offset;
+    for (n = 0; n < stripes; n++, l += 8) {
+      v = data[l];
+      a1 += v;
+      v ^= s[n];
+      a0 += (v & _mask32) * (v >>> 32);
+      v = data[l + 1];
+      a0 += v;
+      v ^= s[n + 1];
+      a1 += (v & _mask32) * (v >>> 32);
+      v = data[l + 2];
+      a3 += v;
+      v ^= s[n + 2];
+      a2 += (v & _mask32) * (v >>> 32);
+      v = data[l + 3];
+      a2 += v;
+      v ^= s[n + 3];
+      a3 += (v & _mask32) * (v >>> 32);
+      v = data[l + 4];
+      a5 += v;
+      v ^= s[n + 4];
+      a4 += (v & _mask32) * (v >>> 32);
+      v = data[l + 5];
+      a4 += v;
+      v ^= s[n + 5];
+      a5 += (v & _mask32) * (v >>> 32);
+      v = data[l + 6];
+      a7 += v;
+      v ^= s[n + 6];
+      a6 += (v & _mask32) * (v >>> 32);
+      v = data[l + 7];
+      a6 += v;
+      v ^= s[n + 7];
+      a7 += (v & _mask32) * (v >>> 32);
     }
-    // scramble
-    k = secret.lengthInBytes - _stripeLen;
-    for (i = 0; i < 8; ++i) {
-      state[i] ^= state[i] >>> 47;
-      state[i] ^= secretBD.getUint64(k + (i << 3), Endian.little);
-      state[i] *= prime32_1;
+
+    if (scramble) {
+      final key = _scrambleKey;
+      a0 ^= a0 >>> 47;
+      a0 ^= key[0];
+      a0 *= prime32_1;
+      a1 ^= a1 >>> 47;
+      a1 ^= key[1];
+      a1 *= prime32_1;
+      a2 ^= a2 >>> 47;
+      a2 ^= key[2];
+      a2 *= prime32_1;
+      a3 ^= a3 >>> 47;
+      a3 ^= key[3];
+      a3 *= prime32_1;
+      a4 ^= a4 >>> 47;
+      a4 ^= key[4];
+      a4 *= prime32_1;
+      a5 ^= a5 >>> 47;
+      a5 ^= key[5];
+      a5 *= prime32_1;
+      a6 ^= a6 >>> 47;
+      a6 ^= key[6];
+      a6 *= prime32_1;
+      a7 ^= a7 >>> 47;
+      a7 ^= key[7];
+      a7 *= prime32_1;
     }
+    state[0] = a0;
+    state[1] = a1;
+    state[2] = a2;
+    state[3] = a3;
+    state[4] = a4;
+    state[5] = a5;
+    state[6] = a6;
+    state[7] = a7;
   }
 
   @pragma('vm:prefer-inline')
@@ -165,48 +310,42 @@ class XXH3Sink128bit extends BlockHashSink {
 
   @pragma('vm:prefer-inline')
   static Uint8List _combine(int a, int b) {
-    return Uint8List.fromList([
-      b >>> 56,
-      b >>> 48,
-      b >>> 40,
-      b >>> 32,
-      b >>> 24,
-      b >>> 16,
-      b >>> 8,
-      b,
-      a >>> 56,
-      a >>> 48,
-      a >>> 40,
-      a >>> 32,
-      a >>> 24,
-      a >>> 16,
-      a >>> 8,
-      a,
-    ]);
+    final out = Uint8List(16);
+    out[0] = b >>> 56;
+    out[1] = b >>> 48;
+    out[2] = b >>> 40;
+    out[3] = b >>> 32;
+    out[4] = b >>> 24;
+    out[5] = b >>> 16;
+    out[6] = b >>> 8;
+    out[7] = b;
+    out[8] = a >>> 56;
+    out[9] = a >>> 48;
+    out[10] = a >>> 40;
+    out[11] = a >>> 32;
+    out[12] = a >>> 24;
+    out[13] = a >>> 16;
+    out[14] = a >>> 8;
+    out[15] = a;
+    return out;
   }
 
-  Uint8List _finalizeLong(Uint64List stripe) {
+  Uint8List _finalizeLong(ByteData stripe, int at) {
     // XXH3_hashLong_128b
     int low, high;
-    int t, n, i, v, l, a, b;
+    int t, i, v, a, b;
     const int lastAccStart = 7;
     const int mergeAccStart = 11;
 
-    // accumulate last partial block
-    for (t = n = 0; t + _stripeLen < pos; n++, t += _stripeLen) {
-      l = n << 3;
-      for (i = 0; i < state.length; i++) {
-        v = qbuffer[l + i];
-        state[i ^ 1] += v;
-        v ^= secret64[n + i];
-        state[i] += _crossSwap(v);
-      }
+    // accumulate last partial block: the stripes before the last stripe
+    if (pos > _stripeLen) {
+      _accumulate(qbuffer, 0, (pos - 1) >>> 6, false);
     }
 
     // last stripe
     t = secret.lengthInBytes - _stripeLen - lastAccStart;
     for (i = 0; i < state.length; i++, t += 8) {
-      v = stripe[i];
+      v = stripe.getUint64(at + (i << 3), Endian.little);
       state[i ^ 1] += v;
       v ^= secretBD.getUint64(t, Endian.little);
       state[i] += _crossSwap(v);
@@ -275,6 +414,7 @@ class XXH3Sink128bit extends BlockHashSink {
 
   // Multiply two 64-bit numbers to get 128-bit number and
   // xor the low bits of the product with the high bits
+  @pragma('vm:prefer-inline')
   static int _mul128fold64(int a, int b) {
     int al, ah, bl, bh, ll, hl, lh, hh, cross, upper, lower;
 
@@ -488,19 +628,23 @@ class XXH3Sink128bit extends BlockHashSink {
       if (seed == 0) {
         key = secretBD;
       } else {
-        key = Uint8List.fromList(_kSecret).buffer.asByteData();
+        key = _defaultSecret().buffer.asByteData();
       }
       return _finalizeShort(bdata, messageLength, key);
     } else {
-      // The last 64 bytes of the message. When the buffer holds fewer, the
-      // rest are the tail of the previous block, still in place after them.
-      j = pos - _stripeLen;
-      if (j < 0) j += blockLength;
-      for (i = 0; i < _stripeLen; ++i) {
-        if (j == blockLength) j = 0;
-        _stripe8[i] = buffer[j++];
+      // The last 64 bytes of the message, read in place when the buffer
+      // holds them. When it holds fewer, the rest are the tail of the
+      // previous block, still in place after them.
+      if (pos >= _stripeLen) {
+        return _finalizeLong(bdata, pos - _stripeLen);
+      } else {
+        j = pos - _stripeLen + blockLength;
+        for (i = 0; i < _stripeLen; ++i) {
+          if (j == blockLength) j = 0;
+          _stripe8[i] = buffer[j++];
+        }
+        return _finalizeLong(_stripe.buffer.asByteData(), 0);
       }
-      return _finalizeLong(_stripe);
     }
   }
 }

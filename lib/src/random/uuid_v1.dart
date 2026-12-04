@@ -35,10 +35,8 @@ class UUIDv1 {
     int? clockSeq,
     int? node,
   }) {
-    final rng = secureRandom();
-
-    now ??= DateTime.now().toUtc();
-    clockSeq ??= rng.nextInt(_pow16);
+    // the epoch times below do not depend on the time zone
+    now ??= DateTime.now();
 
     int tl, th, t0, t1, t2;
     t0 = now.millisecondsSinceEpoch & _mask32;
@@ -51,13 +49,19 @@ class UUIDv1 {
     tl &= _mask32;
 
     int nl, nh;
+    final rng = secureRandom();
     if (node != null) {
       nl = node & _mask32;
       nh = node ~/ _pow32;
+      clockSeq ??= rng.nextInt(_pow16);
     } else {
+      // one draw gives the clock sequence (low 16 bits; 14 are used) and the
+      // node's high 16 bits
+      final r = rng.nextInt(_pow32);
+      clockSeq ??= r & 0xFFFF;
       nl = rng.nextInt(_pow32);
       // Random node: set the multicast bit (RFC 9562, section 6.10).
-      nh = rng.nextInt(_pow16) | 0x0100;
+      nh = (r >>> 16) | 0x0100;
     }
 
     return $formatUuid([

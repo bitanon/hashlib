@@ -67,123 +67,232 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
     super.reset();
   }
 
-  /// Rotates 64-bit number x by n bits
-  @pragma('vm:prefer-inline')
-  static int _bsig0(int x) =>
-      ((x >>> 28) | (x << 36)) ^
-      ((x >>> 34) | (x << 30)) ^
-      ((x >>> 39) | (x << 25));
-
-  @pragma('vm:prefer-inline')
-  static int _bsig1(int x) =>
-      ((x >>> 14) | (x << 50)) ^
-      ((x >>> 18) | (x << 46)) ^
-      ((x >>> 41) | (x << 23));
-
-  @pragma('vm:prefer-inline')
-  static int _ssig0(int x) =>
-      ((x >>> 1) | (x << 63)) ^ ((x >>> 8) | (x << 56)) ^ (x >>> 7);
-
-  @pragma('vm:prefer-inline')
-  static int _ssig1(int x) =>
-      ((x >>> 19) | (x << 45)) ^ ((x >>> 61) | (x << 3)) ^ (x >>> 6);
-
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
-    // Convert the block to chunk
-    for (int i = 0, j = offset; i < 16; i++, j += 8) {
-      chunk[i] = ((block[j] & 0xFF) << 56) |
-          ((block[j + 1] & 0xFF) << 48) |
-          ((block[j + 2] & 0xFF) << 40) |
-          ((block[j + 3] & 0xFF) << 32) |
-          ((block[j + 4] & 0xFF) << 24) |
-          ((block[j + 5] & 0xFF) << 16) |
-          ((block[j + 6] & 0xFF) << 8) |
-          (block[j + 7] & 0xFF);
+    final w = chunk;
+    final state = this.state;
+    int a, b, c, d, e, f, g, h, t, x, y;
+
+    // Touching the last index lets the VM drop the bounds checks below
+    // ignore: unnecessary_statements
+    w[79];
+    // ignore: unnecessary_statements
+    state[15];
+
+    // Convert the block to big-endian words. A [Uint8List] (the buffer, and
+    // most input) is read through its own type: through [List] every read
+    // is an interface call once a program passes more than one list type.
+    if (block is Uint8List) {
+      for (int i = 0, j = offset; i < 16; i++, j += 8) {
+        w[i] = (block[j] << 56) |
+            (block[j + 1] << 48) |
+            (block[j + 2] << 40) |
+            (block[j + 3] << 32) |
+            (block[j + 4] << 24) |
+            (block[j + 5] << 16) |
+            (block[j + 6] << 8) |
+            block[j + 7];
+      }
+    } else {
+      for (int i = 0, j = offset; i < 16; i++, j += 8) {
+        w[i] = ((block[j] & 0xFF) << 56) |
+            ((block[j + 1] & 0xFF) << 48) |
+            ((block[j + 2] & 0xFF) << 40) |
+            ((block[j + 3] & 0xFF) << 32) |
+            ((block[j + 4] & 0xFF) << 24) |
+            ((block[j + 5] & 0xFF) << 16) |
+            ((block[j + 6] & 0xFF) << 8) |
+            (block[j + 7] & 0xFF);
+      }
     }
-
-    var w = chunk;
-    int t1, t2, ch, maj;
-    int a, b, c, d, e, f, g, h;
-    int ta, tb, tc, td, te, tf, tg, th;
-
-    ta = a = (state[0] << 32) | (state[1]);
-    tb = b = (state[2] << 32) | (state[3]);
-    tc = c = (state[4] << 32) | (state[5]);
-    td = d = (state[6] << 32) | (state[7]);
-    te = e = (state[8] << 32) | (state[9]);
-    tf = f = (state[10] << 32) | (state[11]);
-    tg = g = (state[12] << 32) | (state[13]);
-    th = h = (state[14] << 32) | (state[15]);
 
     // Extend the first 16 words into the 80 words (64-bit)
     for (int i = 16; i < 80; i++) {
-      w[i] = _ssig1(w[i - 2]) + w[i - 7] + _ssig0(w[i - 15]) + w[i - 16];
+      x = w[i - 2];
+      y = w[i - 15];
+      w[i] = (((x >>> 19) | (x << 45)) ^ ((x >>> 61) | (x << 3)) ^ (x >>> 6)) +
+          (((y >>> 1) | (y << 63)) ^ ((y >>> 8) | (y << 56)) ^ (y >>> 7)) +
+          w[i - 7] +
+          w[i - 16];
     }
 
-    for (int i = 0; i < 80; ++i) {
-      ch = (e & f) ^ ((~e) & g);
-      maj = (a & b) ^ (a & c) ^ (b & c);
-      t1 = h + _bsig1(e) + ch + _k[i] + w[i];
-      t2 = _bsig0(a) + maj;
+    a = (state[0] << 32) | state[1];
+    b = (state[2] << 32) | state[3];
+    c = (state[4] << 32) | state[5];
+    d = (state[6] << 32) | state[7];
+    e = (state[8] << 32) | state[9];
+    f = (state[10] << 32) | state[11];
+    g = (state[12] << 32) | state[13];
+    h = (state[14] << 32) | state[15];
 
-      h = g;
-      g = f;
-      f = e;
-      e = d + t1;
-      d = c;
-      c = b;
-      b = a;
-      a = t1 + t2;
+    // Eight rounds per pass. Instead of shifting the working variables after
+    // every round (h = g, g = f, ..., a = t1 + t2), each round adds t1 to the
+    // variable that holds d and writes t1 + t2 into the one that holds h, so
+    // the roles rotate by one per round and are back in place after eight.
+    // Ch(e, f, g) = g ^ (e & (f ^ g)); Maj(a, b, c) = (a & b) | (c & (a | b)).
+    // `i < 73` (not 80) tells the VM that `i + 7` is in range.
+    for (int i = 0; i < 73; i += 8) {
+      // round i: (a b c d e f g h)
+      t = h +
+          (((e >>> 14) | (e << 50)) ^
+              ((e >>> 18) | (e << 46)) ^
+              ((e >>> 41) | (e << 23))) +
+          (g ^ (e & (f ^ g))) +
+          _k[i] +
+          w[i];
+      d += t;
+      h = t +
+          (((a >>> 28) | (a << 36)) ^
+              ((a >>> 34) | (a << 30)) ^
+              ((a >>> 39) | (a << 25))) +
+          ((a & b) | (c & (a | b)));
+      // round i + 1: (h a b c d e f g)
+      t = g +
+          (((d >>> 14) | (d << 50)) ^
+              ((d >>> 18) | (d << 46)) ^
+              ((d >>> 41) | (d << 23))) +
+          (f ^ (d & (e ^ f))) +
+          _k[i + 1] +
+          w[i + 1];
+      c += t;
+      g = t +
+          (((h >>> 28) | (h << 36)) ^
+              ((h >>> 34) | (h << 30)) ^
+              ((h >>> 39) | (h << 25))) +
+          ((h & a) | (b & (h | a)));
+      // round i + 2: (g h a b c d e f)
+      t = f +
+          (((c >>> 14) | (c << 50)) ^
+              ((c >>> 18) | (c << 46)) ^
+              ((c >>> 41) | (c << 23))) +
+          (e ^ (c & (d ^ e))) +
+          _k[i + 2] +
+          w[i + 2];
+      b += t;
+      f = t +
+          (((g >>> 28) | (g << 36)) ^
+              ((g >>> 34) | (g << 30)) ^
+              ((g >>> 39) | (g << 25))) +
+          ((g & h) | (a & (g | h)));
+      // round i + 3: (f g h a b c d e)
+      t = e +
+          (((b >>> 14) | (b << 50)) ^
+              ((b >>> 18) | (b << 46)) ^
+              ((b >>> 41) | (b << 23))) +
+          (d ^ (b & (c ^ d))) +
+          _k[i + 3] +
+          w[i + 3];
+      a += t;
+      e = t +
+          (((f >>> 28) | (f << 36)) ^
+              ((f >>> 34) | (f << 30)) ^
+              ((f >>> 39) | (f << 25))) +
+          ((f & g) | (h & (f | g)));
+      // round i + 4: (e f g h a b c d)
+      t = d +
+          (((a >>> 14) | (a << 50)) ^
+              ((a >>> 18) | (a << 46)) ^
+              ((a >>> 41) | (a << 23))) +
+          (c ^ (a & (b ^ c))) +
+          _k[i + 4] +
+          w[i + 4];
+      h += t;
+      d = t +
+          (((e >>> 28) | (e << 36)) ^
+              ((e >>> 34) | (e << 30)) ^
+              ((e >>> 39) | (e << 25))) +
+          ((e & f) | (g & (e | f)));
+      // round i + 5: (d e f g h a b c)
+      t = c +
+          (((h >>> 14) | (h << 50)) ^
+              ((h >>> 18) | (h << 46)) ^
+              ((h >>> 41) | (h << 23))) +
+          (b ^ (h & (a ^ b))) +
+          _k[i + 5] +
+          w[i + 5];
+      g += t;
+      c = t +
+          (((d >>> 28) | (d << 36)) ^
+              ((d >>> 34) | (d << 30)) ^
+              ((d >>> 39) | (d << 25))) +
+          ((d & e) | (f & (d | e)));
+      // round i + 6: (c d e f g h a b)
+      t = b +
+          (((g >>> 14) | (g << 50)) ^
+              ((g >>> 18) | (g << 46)) ^
+              ((g >>> 41) | (g << 23))) +
+          (a ^ (g & (h ^ a))) +
+          _k[i + 6] +
+          w[i + 6];
+      f += t;
+      b = t +
+          (((c >>> 28) | (c << 36)) ^
+              ((c >>> 34) | (c << 30)) ^
+              ((c >>> 39) | (c << 25))) +
+          ((c & d) | (e & (c | d)));
+      // round i + 7: (b c d e f g h a)
+      t = a +
+          (((f >>> 14) | (f << 50)) ^
+              ((f >>> 18) | (f << 46)) ^
+              ((f >>> 41) | (f << 23))) +
+          (h ^ (f & (g ^ h))) +
+          _k[i + 7] +
+          w[i + 7];
+      e += t;
+      a = t +
+          (((b >>> 28) | (b << 36)) ^
+              ((b >>> 34) | (b << 30)) ^
+              ((b >>> 39) | (b << 25))) +
+          ((b & c) | (d & (b | c)));
     }
 
-    ta += a;
-    tb += b;
-    tc += c;
-    td += d;
-    te += e;
-    tf += f;
-    tg += g;
-    th += h;
-    state[0] = ta >>> 32;
-    state[1] = ta;
-    state[2] = tb >>> 32;
-    state[3] = tb;
-    state[4] = tc >>> 32;
-    state[5] = tc;
-    state[6] = td >>> 32;
-    state[7] = td;
-    state[8] = te >>> 32;
-    state[9] = te;
-    state[10] = tf >>> 32;
-    state[11] = tf;
-    state[12] = tg >>> 32;
-    state[13] = tg;
-    state[14] = th >>> 32;
-    state[15] = th;
+    a += (state[0] << 32) | state[1];
+    b += (state[2] << 32) | state[3];
+    c += (state[4] << 32) | state[5];
+    d += (state[6] << 32) | state[7];
+    e += (state[8] << 32) | state[9];
+    f += (state[10] << 32) | state[11];
+    g += (state[12] << 32) | state[13];
+    h += (state[14] << 32) | state[15];
+    state[0] = a >>> 32;
+    state[1] = a;
+    state[2] = b >>> 32;
+    state[3] = b;
+    state[4] = c >>> 32;
+    state[5] = c;
+    state[6] = d >>> 32;
+    state[7] = d;
+    state[8] = e >>> 32;
+    state[9] = e;
+    state[10] = f >>> 32;
+    state[11] = f;
+    state[12] = g >>> 32;
+    state[13] = g;
+    state[14] = h >>> 32;
+    state[15] = h;
   }
 
   @override
   Uint8List $finalize() {
+    final buffer = this.buffer;
+    int n = messageLengthInBits;
+    int p = pos;
+
     // Adding the signature byte
-    buffer[pos++] = 0x80;
+    buffer[p++] = 0x80;
 
     // If no more space left in buffer for the message length
-    if (pos > 112) {
-      for (; pos < 128; pos++) {
-        buffer[pos] = 0;
-      }
+    if (p > 112) {
+      buffer.fillRange(p, 128, 0);
       $update(buffer);
-      pos = 0;
+      p = 0;
     }
 
     // Fill remaining buffer to put the message length at the end
-    for (; pos < 120; pos++) {
-      buffer[pos] = 0;
-    }
+    buffer.fillRange(p, 120, 0);
+    pos = 120;
 
     // Append original message length in bits to message
-    int n = messageLengthInBits;
     buffer[120] = n >>> 56;
     buffer[121] = n >>> 48;
     buffer[122] = n >>> 40;
@@ -197,12 +306,13 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
     $update(buffer);
 
     // Convert the state to 8-bit byte array
-    var bytes = Uint8List(hashLength);
-    for (int j = 0, i = 0; j < hashLength; i++, j += 4) {
-      bytes[j] = state[i] >>> 24;
-      bytes[j + 1] = state[i] >>> 16;
-      bytes[j + 2] = state[i] >>> 8;
-      bytes[j + 3] = state[i];
+    final bytes = Uint8List(hashLength);
+    for (int j = 0, i = 0; j < bytes.length; i++, j += 4) {
+      n = state[i];
+      bytes[j] = n >>> 24;
+      bytes[j + 1] = n >>> 16;
+      bytes[j + 2] = n >>> 8;
+      bytes[j + 3] = n;
     }
     return bytes;
   }

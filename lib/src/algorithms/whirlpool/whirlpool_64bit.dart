@@ -51,14 +51,25 @@ class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
     int l0, l1, l2, l3, l4, l5, l6, l7;
     int x0, x1, x2, x3, x4, x5, x6, x7;
 
-    m0 = _word(block, offset);
-    m1 = _word(block, offset + 8);
-    m2 = _word(block, offset + 16);
-    m3 = _word(block, offset + 24);
-    m4 = _word(block, offset + 32);
-    m5 = _word(block, offset + 40);
-    m6 = _word(block, offset + 48);
-    m7 = _word(block, offset + 56);
+    if (block is Uint8List) {
+      m0 = _word8(block, offset);
+      m1 = _word8(block, offset + 8);
+      m2 = _word8(block, offset + 16);
+      m3 = _word8(block, offset + 24);
+      m4 = _word8(block, offset + 32);
+      m5 = _word8(block, offset + 40);
+      m6 = _word8(block, offset + 48);
+      m7 = _word8(block, offset + 56);
+    } else {
+      m0 = _word(block, offset);
+      m1 = _word(block, offset + 8);
+      m2 = _word(block, offset + 16);
+      m3 = _word(block, offset + 24);
+      m4 = _word(block, offset + 32);
+      m5 = _word(block, offset + 40);
+      m6 = _word(block, offset + 48);
+      m7 = _word(block, offset + 56);
+    }
 
     k0 = (state[0] << 32) | state[1];
     k1 = (state[2] << 32) | state[3];
@@ -532,6 +543,19 @@ class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       ((block[i + 5] & 0xFF) << 16) |
       ((block[i + 6] & 0xFF) << 8) |
       (block[i + 7] & 0xFF);
+
+  /// Reads the big-endian 64-bit word at [i] of [block], whose values are
+  /// bytes already.
+  @pragma('vm:prefer-inline')
+  static int _word8(Uint8List block, int i) =>
+      (block[i] << 56) |
+      (block[i + 1] << 48) |
+      (block[i + 2] << 40) |
+      (block[i + 3] << 32) |
+      (block[i + 4] << 24) |
+      (block[i + 5] << 16) |
+      (block[i + 6] << 8) |
+      block[i + 7];
 
   /// XORs the 64-bit [value] into the chaining word at [i] of [state].
   @pragma('vm:prefer-inline')

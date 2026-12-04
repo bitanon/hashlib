@@ -5,6 +5,9 @@ import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
 
+// true only on dart2js, where a byte loop copies faster than setRange
+const bool _isJS = identical(1, 1.0);
+
 const int _mask32 = 0xFFFFFFFF;
 
 const _iv = <int>[
@@ -45,18 +48,29 @@ class MD4Hash extends BlockHashSink implements ChainingStateSink {
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    final n = blockLength;
+    int p = pos, k;
     messageLength += end - start;
-    for (; start < end; start++, pos++) {
-      if (pos == blockLength) {
-        $update();
-        pos = 0;
+    while (start < end) {
+      k = p + end - start;
+      if (k > n) k = n;
+      if (!_isJS && chunk is Uint8List) {
+        // a memmove between typed lists (on dart2js the loop is faster)
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
       }
-      buffer[pos] = chunk[start];
+      if (p == n) {
+        $update();
+        p = 0;
+      }
     }
-    if (pos == blockLength) {
-      $update(buffer);
-      pos = 0;
-    }
+    pos = p;
   }
 
   @override

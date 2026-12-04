@@ -34,14 +34,6 @@ const _k = <int>[
   0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
 ];
 
-/// Shift constants
-const _rc = <int>[
-  07, 12, 17, 22, 07, 12, 17, 22, 07, 12, 17, 22, 07, 12, 17, 22, //
-  05, 09, 14, 20, 05, 09, 14, 20, 05, 09, 14, 20, 05, 09, 14, 20, //
-  04, 11, 16, 23, 04, 11, 16, 23, 04, 11, 16, 23, 04, 11, 16, 23, //
-  06, 10, 15, 21, 06, 10, 15, 21, 06, 10, 15, 21, 06, 10, 15, 21,
-];
-
 /// This implementation is derived from the RSA Data Security, Inc.
 /// [MD5 Message-Digest Algorithm][rfc1321].
 ///
@@ -54,89 +46,204 @@ class MD5Hash extends BlockHashSink implements ChainingStateSink {
   final int hashLength;
 
   MD5Hash()
-      : state = Uint32List.fromList(_iv),
+      : state = Uint32List(4),
         hashLength = 128 >>> 3,
-        super(512 >>> 3);
+        super(512 >>> 3) {
+    // faster than Uint32List.fromList on a const list
+    state[0] = _iv[0];
+    state[1] = _iv[1];
+    state[2] = _iv[2];
+    state[3] = _iv[3];
+  }
 
   @override
   void reset() {
-    state.setAll(0, _iv);
+    // faster than setAll, which takes an Iterable
+    state[0] = _iv[0];
+    state[1] = _iv[1];
+    state[2] = _iv[2];
+    state[3] = _iv[3];
     super.reset();
   }
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    int p = pos, k;
     messageLength += end - start;
-    for (; start < end; start++, pos++) {
-      if (pos == blockLength) {
-        $update();
-        pos = 0;
+    while (start < end) {
+      k = p + end - start;
+      if (k > 64) k = 64;
+      if (k - p >= 16 && chunk is Uint8List) {
+        // a memmove between typed lists; a few bytes copy faster in the loop
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
       }
-      buffer[pos] = chunk[start];
+      if (p == 64) {
+        $update();
+        p = 0;
+      }
     }
-    if (pos == blockLength) {
-      $update(buffer);
-      pos = 0;
-    }
+    pos = p;
   }
 
   @override
   void $update([List<int>? block, int offset = 0, bool last = false]) {
-    int a, b, c, d, e, f, g, h, t;
-    var x = sbuffer;
+    final x = sbuffer;
+    final state = this.state;
+    int a, b, c, d, t;
 
     a = state[0];
     b = state[1];
     c = state[2];
     d = state[3];
 
-    for (int i = 0; i < 16; i++) {
-      e = (b & c) | ((~b & _mask32) & d);
-      f = i;
-      t = d;
-      d = c;
-      c = b;
-      g = (a + e + _k[i] + x[f]) & _mask32;
-      h = _rc[i];
-      b += ((g << h) & _mask32) | (g >>> (32 - h));
-      a = t;
-    }
+    // The 64 steps written out: constant shifts and word indices, and the
+    // roles of a, b, c, d rotate instead of the values moving between them.
+    // Only t is masked, as the rotation shifts it right. Bits above 31 of a
+    // rotation or of ~x reach only bits above 31 of a, b, c, d: the bitwise
+    // functions keep them there, the next t drops them, and so does the
+    // store into the state (a Uint32List, not a view).
+    // Round 1: a = b + ((a + F(b, c, d) + K[i] + X[k]) <<< s)
+    t = (a + (d ^ (b & (c ^ d))) + _k[0] + x[0]) & _mask32;
+    a = b + ((t << 7) | (t >>> 25));
+    t = (d + (c ^ (a & (b ^ c))) + _k[1] + x[1]) & _mask32;
+    d = a + ((t << 12) | (t >>> 20));
+    t = (c + (b ^ (d & (a ^ b))) + _k[2] + x[2]) & _mask32;
+    c = d + ((t << 17) | (t >>> 15));
+    t = (b + (a ^ (c & (d ^ a))) + _k[3] + x[3]) & _mask32;
+    b = c + ((t << 22) | (t >>> 10));
+    t = (a + (d ^ (b & (c ^ d))) + _k[4] + x[4]) & _mask32;
+    a = b + ((t << 7) | (t >>> 25));
+    t = (d + (c ^ (a & (b ^ c))) + _k[5] + x[5]) & _mask32;
+    d = a + ((t << 12) | (t >>> 20));
+    t = (c + (b ^ (d & (a ^ b))) + _k[6] + x[6]) & _mask32;
+    c = d + ((t << 17) | (t >>> 15));
+    t = (b + (a ^ (c & (d ^ a))) + _k[7] + x[7]) & _mask32;
+    b = c + ((t << 22) | (t >>> 10));
+    t = (a + (d ^ (b & (c ^ d))) + _k[8] + x[8]) & _mask32;
+    a = b + ((t << 7) | (t >>> 25));
+    t = (d + (c ^ (a & (b ^ c))) + _k[9] + x[9]) & _mask32;
+    d = a + ((t << 12) | (t >>> 20));
+    t = (c + (b ^ (d & (a ^ b))) + _k[10] + x[10]) & _mask32;
+    c = d + ((t << 17) | (t >>> 15));
+    t = (b + (a ^ (c & (d ^ a))) + _k[11] + x[11]) & _mask32;
+    b = c + ((t << 22) | (t >>> 10));
+    t = (a + (d ^ (b & (c ^ d))) + _k[12] + x[12]) & _mask32;
+    a = b + ((t << 7) | (t >>> 25));
+    t = (d + (c ^ (a & (b ^ c))) + _k[13] + x[13]) & _mask32;
+    d = a + ((t << 12) | (t >>> 20));
+    t = (c + (b ^ (d & (a ^ b))) + _k[14] + x[14]) & _mask32;
+    c = d + ((t << 17) | (t >>> 15));
+    t = (b + (a ^ (c & (d ^ a))) + _k[15] + x[15]) & _mask32;
+    b = c + ((t << 22) | (t >>> 10));
 
-    for (int i = 16; i < 32; i++) {
-      e = (d & b) | ((~d & _mask32) & c);
-      f = ((i << 2) + i + 1) & 15;
-      t = d;
-      d = c;
-      c = b;
-      g = (a + e + _k[i] + x[f]) & _mask32;
-      h = _rc[i];
-      b += ((g << h) & _mask32) | (g >>> (32 - h));
-      a = t;
-    }
+    // Round 2: a = b + ((a + G(b, c, d) + K[i] + X[k]) <<< s)
+    t = (a + (c ^ (d & (b ^ c))) + _k[16] + x[1]) & _mask32;
+    a = b + ((t << 5) | (t >>> 27));
+    t = (d + (b ^ (c & (a ^ b))) + _k[17] + x[6]) & _mask32;
+    d = a + ((t << 9) | (t >>> 23));
+    t = (c + (a ^ (b & (d ^ a))) + _k[18] + x[11]) & _mask32;
+    c = d + ((t << 14) | (t >>> 18));
+    t = (b + (d ^ (a & (c ^ d))) + _k[19] + x[0]) & _mask32;
+    b = c + ((t << 20) | (t >>> 12));
+    t = (a + (c ^ (d & (b ^ c))) + _k[20] + x[5]) & _mask32;
+    a = b + ((t << 5) | (t >>> 27));
+    t = (d + (b ^ (c & (a ^ b))) + _k[21] + x[10]) & _mask32;
+    d = a + ((t << 9) | (t >>> 23));
+    t = (c + (a ^ (b & (d ^ a))) + _k[22] + x[15]) & _mask32;
+    c = d + ((t << 14) | (t >>> 18));
+    t = (b + (d ^ (a & (c ^ d))) + _k[23] + x[4]) & _mask32;
+    b = c + ((t << 20) | (t >>> 12));
+    t = (a + (c ^ (d & (b ^ c))) + _k[24] + x[9]) & _mask32;
+    a = b + ((t << 5) | (t >>> 27));
+    t = (d + (b ^ (c & (a ^ b))) + _k[25] + x[14]) & _mask32;
+    d = a + ((t << 9) | (t >>> 23));
+    t = (c + (a ^ (b & (d ^ a))) + _k[26] + x[3]) & _mask32;
+    c = d + ((t << 14) | (t >>> 18));
+    t = (b + (d ^ (a & (c ^ d))) + _k[27] + x[8]) & _mask32;
+    b = c + ((t << 20) | (t >>> 12));
+    t = (a + (c ^ (d & (b ^ c))) + _k[28] + x[13]) & _mask32;
+    a = b + ((t << 5) | (t >>> 27));
+    t = (d + (b ^ (c & (a ^ b))) + _k[29] + x[2]) & _mask32;
+    d = a + ((t << 9) | (t >>> 23));
+    t = (c + (a ^ (b & (d ^ a))) + _k[30] + x[7]) & _mask32;
+    c = d + ((t << 14) | (t >>> 18));
+    t = (b + (d ^ (a & (c ^ d))) + _k[31] + x[12]) & _mask32;
+    b = c + ((t << 20) | (t >>> 12));
 
-    for (int i = 32; i < 48; i++) {
-      e = b ^ c ^ d;
-      f = ((i << 1) + i + 5) & 15;
-      t = d;
-      d = c;
-      c = b;
-      g = (a + e + _k[i] + x[f]) & _mask32;
-      h = _rc[i];
-      b += ((g << h) & _mask32) | (g >>> (32 - h));
-      a = t;
-    }
+    // Round 3: a = b + ((a + H(b, c, d) + K[i] + X[k]) <<< s)
+    t = (a + (b ^ c ^ d) + _k[32] + x[5]) & _mask32;
+    a = b + ((t << 4) | (t >>> 28));
+    t = (d + (a ^ b ^ c) + _k[33] + x[8]) & _mask32;
+    d = a + ((t << 11) | (t >>> 21));
+    t = (c + (d ^ a ^ b) + _k[34] + x[11]) & _mask32;
+    c = d + ((t << 16) | (t >>> 16));
+    t = (b + (c ^ d ^ a) + _k[35] + x[14]) & _mask32;
+    b = c + ((t << 23) | (t >>> 9));
+    t = (a + (b ^ c ^ d) + _k[36] + x[1]) & _mask32;
+    a = b + ((t << 4) | (t >>> 28));
+    t = (d + (a ^ b ^ c) + _k[37] + x[4]) & _mask32;
+    d = a + ((t << 11) | (t >>> 21));
+    t = (c + (d ^ a ^ b) + _k[38] + x[7]) & _mask32;
+    c = d + ((t << 16) | (t >>> 16));
+    t = (b + (c ^ d ^ a) + _k[39] + x[10]) & _mask32;
+    b = c + ((t << 23) | (t >>> 9));
+    t = (a + (b ^ c ^ d) + _k[40] + x[13]) & _mask32;
+    a = b + ((t << 4) | (t >>> 28));
+    t = (d + (a ^ b ^ c) + _k[41] + x[0]) & _mask32;
+    d = a + ((t << 11) | (t >>> 21));
+    t = (c + (d ^ a ^ b) + _k[42] + x[3]) & _mask32;
+    c = d + ((t << 16) | (t >>> 16));
+    t = (b + (c ^ d ^ a) + _k[43] + x[6]) & _mask32;
+    b = c + ((t << 23) | (t >>> 9));
+    t = (a + (b ^ c ^ d) + _k[44] + x[9]) & _mask32;
+    a = b + ((t << 4) | (t >>> 28));
+    t = (d + (a ^ b ^ c) + _k[45] + x[12]) & _mask32;
+    d = a + ((t << 11) | (t >>> 21));
+    t = (c + (d ^ a ^ b) + _k[46] + x[15]) & _mask32;
+    c = d + ((t << 16) | (t >>> 16));
+    t = (b + (c ^ d ^ a) + _k[47] + x[2]) & _mask32;
+    b = c + ((t << 23) | (t >>> 9));
 
-    for (int i = 48; i < 64; i++) {
-      e = c ^ (b | (~d & _mask32));
-      f = ((i << 3) - i) & 15;
-      t = d;
-      d = c;
-      c = b;
-      g = (a + e + _k[i] + x[f]) & _mask32;
-      h = _rc[i];
-      b += ((g << h) & _mask32) | (g >>> (32 - h));
-      a = t;
-    }
+    // Round 4: a = b + ((a + I(b, c, d) + K[i] + X[k]) <<< s)
+    t = (a + (c ^ (b | ~d)) + _k[48] + x[0]) & _mask32;
+    a = b + ((t << 6) | (t >>> 26));
+    t = (d + (b ^ (a | ~c)) + _k[49] + x[7]) & _mask32;
+    d = a + ((t << 10) | (t >>> 22));
+    t = (c + (a ^ (d | ~b)) + _k[50] + x[14]) & _mask32;
+    c = d + ((t << 15) | (t >>> 17));
+    t = (b + (d ^ (c | ~a)) + _k[51] + x[5]) & _mask32;
+    b = c + ((t << 21) | (t >>> 11));
+    t = (a + (c ^ (b | ~d)) + _k[52] + x[12]) & _mask32;
+    a = b + ((t << 6) | (t >>> 26));
+    t = (d + (b ^ (a | ~c)) + _k[53] + x[3]) & _mask32;
+    d = a + ((t << 10) | (t >>> 22));
+    t = (c + (a ^ (d | ~b)) + _k[54] + x[10]) & _mask32;
+    c = d + ((t << 15) | (t >>> 17));
+    t = (b + (d ^ (c | ~a)) + _k[55] + x[1]) & _mask32;
+    b = c + ((t << 21) | (t >>> 11));
+    t = (a + (c ^ (b | ~d)) + _k[56] + x[8]) & _mask32;
+    a = b + ((t << 6) | (t >>> 26));
+    t = (d + (b ^ (a | ~c)) + _k[57] + x[15]) & _mask32;
+    d = a + ((t << 10) | (t >>> 22));
+    t = (c + (a ^ (d | ~b)) + _k[58] + x[6]) & _mask32;
+    c = d + ((t << 15) | (t >>> 17));
+    t = (b + (d ^ (c | ~a)) + _k[59] + x[13]) & _mask32;
+    b = c + ((t << 21) | (t >>> 11));
+    t = (a + (c ^ (b | ~d)) + _k[60] + x[4]) & _mask32;
+    a = b + ((t << 6) | (t >>> 26));
+    t = (d + (b ^ (a | ~c)) + _k[61] + x[11]) & _mask32;
+    d = a + ((t << 10) | (t >>> 22));
+    t = (c + (a ^ (d | ~b)) + _k[62] + x[2]) & _mask32;
+    c = d + ((t << 15) | (t >>> 17));
+    t = (b + (d ^ (c | ~a)) + _k[63] + x[9]) & _mask32;
+    b = c + ((t << 21) | (t >>> 11));
 
     state[0] += a;
     state[1] += b;
@@ -146,31 +253,46 @@ class MD5Hash extends BlockHashSink implements ChainingStateSink {
 
   @override
   Uint8List $finalize() {
+    final buffer = this.buffer;
+    int n = messageLengthInBits;
+    int p = pos;
+
     // Adding the signature byte
-    buffer[pos++] = 0x80;
+    buffer[p++] = 0x80;
 
     // If no more space left in buffer for the message length
-    if (pos > 56) {
-      for (; pos < 64; pos++) {
-        buffer[pos] = 0;
-      }
+    if (p > 56) {
+      buffer.fillRange(p, 64, 0);
       $update();
-      pos = 0;
+      p = 0;
     }
 
     // Fill remaining buffer to put the message length at the end
-    for (; pos < 56; pos++) {
-      buffer[pos] = 0;
-    }
+    buffer.fillRange(p, 56, 0);
+    pos = 56;
 
-    // Append original message length in bits to message
-    bdata.setUint32(56, messageLengthInBits, Endian.little);
-    bdata.setUint32(60, messageLengthInBits >>> 32, Endian.little);
+    // Append original message length in bits to message (little-endian)
+    buffer[56] = n;
+    buffer[57] = n >>> 8;
+    buffer[58] = n >>> 16;
+    buffer[59] = n >>> 24;
+    buffer[60] = n >>> 32;
+    buffer[61] = n >>> 40;
+    buffer[62] = n >>> 48;
+    buffer[63] = n >>> 56;
 
     // Update with the final block
     $update();
 
-    // Convert the state to 8-bit byte array
-    return Uint8List.view(state.buffer).sublist(0, hashLength);
+    // Convert the state to 8-bit byte array (little-endian)
+    final bytes = Uint8List(16);
+    for (int j = 0, i = 0; j < 16; i++, j += 4) {
+      n = state[i];
+      bytes[j] = n;
+      bytes[j + 1] = n >>> 8;
+      bytes[j + 2] = n >>> 16;
+      bytes[j + 3] = n >>> 24;
+    }
+    return bytes;
   }
 }

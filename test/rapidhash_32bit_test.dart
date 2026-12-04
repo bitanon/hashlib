@@ -63,6 +63,20 @@ void main() {
     }
   });
 
+  test('a Uint8List at every byte offset matches the 32-bit sink', () {
+    // The 64-bit sink reads 8-byte-aligned Uint8List input in place through
+    // a Uint64List view and copies unaligned input into the buffer.
+    for (final length in [113, 225, 337, 1000, 5000]) {
+      final backing = _data(length + 8);
+      for (int offset = 0; offset < 8; offset++) {
+        final data = Uint8List.sublistView(backing, offset, offset + length);
+        expect(_hex(n.RapidhashSink(7), data),
+            _hex(w.RapidhashSink(7), data.toList()),
+            reason: 'length: $length, offset: $offset');
+      }
+    }
+  });
+
   test('twins agree on random input split into random chunks', () {
     final rng = Random(42);
     for (int round = 0; round < 300; round++) {

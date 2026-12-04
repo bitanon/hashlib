@@ -53,6 +53,9 @@ class RapidhashSink extends BlockHashSink {
   @override
   final int hashLength = 8;
 
+  /// The buffer as words: [_tail] and [_block] are multiples of 8.
+  late final Uint64List _words = Uint64List.view(buffer.buffer);
+
   int _h0 = 0, _h1 = 0, _h2 = 0, _h3 = 0, _h4 = 0, _h5 = 0, _h6 = 0;
 
   /// Creates a sink with the 64-bit [seed].
@@ -79,11 +82,22 @@ class RapidhashSink extends BlockHashSink {
         pos = 0;
       }
       if (chunk is Uint8List) {
-        if (pos == 0 && end - start > _block) {
-          // hash whole blocks straight from the input, keeping the last one
+        // Hash whole blocks straight from the input, keeping the last one,
+        // when it is 8-byte aligned, as a Uint64List view requires;
+        // otherwise each block is copied into the buffer.
+        if (pos == 0 &&
+            end - start > _block &&
+            ((chunk.offsetInBytes + start) & 7) == 0) {
           n = (end - start - 1) ~/ _block;
-          _rounds(chunk.buffer.asByteData(chunk.offsetInBytes, chunk.length),
-              start, n);
+          _rounds(
+            Uint64List.view(
+              chunk.buffer,
+              chunk.offsetInBytes + start,
+              (end - start) >>> 3,
+            ),
+            0,
+            n,
+          );
           start += n * _block;
           buffer.setRange(0, _tail, chunk, start - _tail);
         }
@@ -103,13 +117,12 @@ class RapidhashSink extends BlockHashSink {
 
   @override
   @pragma('vm:prefer-inline')
-  void $update([List<int>? block, int offset = 0, bool last = false]) {
-    _rounds(bdata, _tail, 1);
-  }
+  void $update([List<int>? block, int offset = 0, bool last = false]) =>
+      _rounds(_words, _tail >>> 3, 1);
 
-  /// Runs [count] blocks of the bulk loop from [data] at [offset].
-  void _rounds(ByteData data, int offset, int count) {
-    int h0, h1, h2, h3, h4, h5, h6;
+  /// Runs [count] blocks of the bulk loop from [data] at word [offset].
+  void _rounds(Uint64List data, int offset, int count) {
+    int h0, h1, h2, h3, h4, h5, h6, l;
     h0 = _h0;
     h1 = _h1;
     h2 = _h2;
@@ -117,21 +130,15 @@ class RapidhashSink extends BlockHashSink {
     h4 = _h4;
     h5 = _h5;
     h6 = _h6;
-    for (; count > 0; --count, offset += _block) {
-      h0 = _mix(data.getUint64(offset, Endian.little) ^ _s0,
-          data.getUint64(offset + 8, Endian.little) ^ h0);
-      h1 = _mix(data.getUint64(offset + 16, Endian.little) ^ _s1,
-          data.getUint64(offset + 24, Endian.little) ^ h1);
-      h2 = _mix(data.getUint64(offset + 32, Endian.little) ^ _s2,
-          data.getUint64(offset + 40, Endian.little) ^ h2);
-      h3 = _mix(data.getUint64(offset + 48, Endian.little) ^ _s3,
-          data.getUint64(offset + 56, Endian.little) ^ h3);
-      h4 = _mix(data.getUint64(offset + 64, Endian.little) ^ _s4,
-          data.getUint64(offset + 72, Endian.little) ^ h4);
-      h5 = _mix(data.getUint64(offset + 80, Endian.little) ^ _s5,
-          data.getUint64(offset + 88, Endian.little) ^ h5);
-      h6 = _mix(data.getUint64(offset + 96, Endian.little) ^ _s6,
-          data.getUint64(offset + 104, Endian.little) ^ h6);
+    l = _block >>> 3;
+    for (; count > 0; --count, offset += l) {
+      h0 = _mix(data[offset] ^ _s0, data[offset + 1] ^ h0);
+      h1 = _mix(data[offset + 2] ^ _s1, data[offset + 3] ^ h1);
+      h2 = _mix(data[offset + 4] ^ _s2, data[offset + 5] ^ h2);
+      h3 = _mix(data[offset + 6] ^ _s3, data[offset + 7] ^ h3);
+      h4 = _mix(data[offset + 8] ^ _s4, data[offset + 9] ^ h4);
+      h5 = _mix(data[offset + 10] ^ _s5, data[offset + 11] ^ h5);
+      h6 = _mix(data[offset + 12] ^ _s6, data[offset + 13] ^ h6);
     }
     _h0 = h0;
     _h1 = h1;

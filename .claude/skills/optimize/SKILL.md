@@ -72,6 +72,17 @@ knowledge is lost. Put the numbers in the commit message too.
   any `.buffer.asXxxList()`), and run `dart test -P wasm`. Rotations always
   need the mask on the intermediate value:
   `((x << n) & _mask32) | (x >>> (32 - n))`.
+- **A redundant mask can still pay.** In SHA-256 (`sha2_512.dart`) the
+  message schedule's sum needs no mask (the `Uint32List` store cuts it;
+  removing it was neutral), and Σ0/Σ1 need none either, since their high
+  bits only reach the high bits of sums that are masked. But dropping the
+  16 Σ masks cost ~2% at every size on the VM (2MB 1.43 -> 1.40 Gbps, 10B
+  166 -> 162 Mbps, AOT x64, both run orders), so they stay. Measure each
+  removal; simpler code wins only when the timing is neutral [hashlib].
+  MD5 is the neutral case: of its 144 masks only the 64 on `t` (which the
+  rotation shifts right) are needed; dropping the 64 on `t << s` and the
+  16 on `~x` changed nothing on the VM (5MB 3.84 Gbps both) or node, so
+  they went [hashlib, Dec 2026].
 - **`@pragma('vm:prefer-inline')` is a hint.** It helped `dart run`
   [hashlib, bef5e57], but [convertlib] measured small helpers called from a
   large function that is itself inlined twice *not* being inlined in the full
@@ -113,10 +124,99 @@ knowledge is lost. Put the numbers in the commit message too.
   Assembling 64-bit words straight from a `List<int>` (no copy) gained 25%
   there but cost 12% on 1 KB `Uint8List` input; rejected [hashlib,
   rapidhash review; AOT and node on Windows x64, Dart 3.14].
+- **Unroll SHA-2 by 8 and rotate the roles.** Writing 8 rounds per pass,
+  each adding t1 to the variable that holds d and writing t1 + t2 into the
+  one that holds h (no `h = g; g = f; ...` shuffle), with `Ch = g ^ (e & (f ^
+  g))`, `Maj = (a & b) | (c & (a | b))` and no mask on rotation inputs that
+  are already 32-bit: SHA-256 783 -> 1030 Mbps at 5 MB, 98 -> 125 Mbps at
+  10 B (AOT, Ryzen 5800X, Dart 3.14). Touching `w[63]` up front and looping
+  `i < 57` (so `i + 7` is provably in range) gave another 4%. A doubled-word
+  rotate (`x | x << 32`, three shifts per sigma) gained only 2-3% more and
+  would need a `_32bit` twin: rejected [hashlib, x64 SHA-2 review].
+- **MD5 written out: constant shifts, indices and rotating roles.** 64
+  generated steps instead of four table-driven loops: 1.93 -> 2.18 Gbps,
+  241 -> 287 Mbps at 10 B (AOT).
+- **`Uint8List.fromList(constList)` is slow for long lists.** 192 elements
+  from a `const` list took ~790 ns (`setRange`/`setAll` the same); a plain
+  loop 107 ns, and filling 24 64-bit words from a const word list less. It
+  was half of XXH3's per-call cost. Small lists (8) are fine (9 ns).
+- **A per-sink table build is a per-call cost.** CRC sinks generated their
+  256-entry table in the constructor (~1.9 us), so CRC-32 of 10 B ran at
+  42 Mbps. Built-in `const` tables for the default polynomials took it to
+  ~2.5 Gbps; slicing-by-4 over them took 1 KB from 2.1 to 7 Gbps. Index a
+  `const` table and a generated `Uint32List` in separate loops: one loop over
+  a `List<int>` field holding either ran 2.83 Gbps, split loops 3.77.
+- **Field writes per input byte are expensive.** BLAKE2b's `$process`
+  updated `pos`, `messageLength` and `start` fields for every byte: moving
+  them to locals with an inner copy loop took 2 -> 2.64 Gbps. The same
+  pattern sat in MD5, the CRCs and XXH3.
+- **Read `block` through `Uint8List` when it is one.** In a program that
+  passes several list types to `$update`, every `block[j]` is an interface
+  call: a `block is Uint8List` branch (the buffer always is) took SHA-512 at
+  10 B from 67 to 91 Mbps and SHA-256 from 106 to 131 Mbps in the combined
+  benchmark; a single-algorithm exe showed no difference.
+- **Hash a `Uint8List` in place.** XXH3 read stripes with
+  `ByteData.getUint64` straight from a `Uint8List` input instead of copying
+  each 1 KB block into the buffer: 7.1 -> 41 Gbps at 2 MB. `$finalize` reads
+  the last 64 bytes from the buffer, so when the tail is shorter, copy the
+  previous block's end there.
+- **HMAC setup on locals.** The constructor's padding loops read two `late
+  final` fields and `blockLength` per byte: on locals, HMAC-MD5 with a
+  128-byte key went from 2851 to 1883 ns per call.
+- **The input copy can be the bottleneck.** Sinks that copied each byte
+  into the block buffer with a field `pos++` per byte spent more time copying
+  than compressing. Rewritten as locals, a chunked copy (`setRange` when
+  `chunk is Uint8List`, a byte loop otherwise) and a compress when the block
+  fills: BLAKE2b 1.64 -> 4.67 Gbps at 2 MB, XXH64 2.27 -> 16.3, XXH32
+  2.24 -> 8.07, MD4 1.49 -> 3.66, BLAKE3 1.06 -> 1.80, Poly1305 3.5 -> 5.55,
+  RIPEMD-128/256 ~2.1x, BLAKE2s 1.15 -> 1.86, with gains at 1 KB and 10 B too.
+  Shared (web) files guard it with `!_isJS &&` (`identical(1, 1.0)`), which
+  folds away on the VM; node stayed the same or improved (MD4 +10%, BLAKE3
+  +15%) [hashlib, Dec 2026, Ryzen 7 5800X].
+- **Write BLAKE2b's 12 rounds out.** The loop over `_sigma[i]` read each
+  message word through two lists and called a `prefer-inline` rotation that
+  whole-program AOT sometimes did not inline: 1.63 Gbps in a small exe, 2.64
+  in a large one. With the 16 words in locals, sigma substituted and the
+  rotations written as shifts it ran 1.88 in the small exe, steadily
+  [hashlib, Dec 2026].
 - **Per-instance state beats per-call setup.** HMAC creates a fresh
   `HMACSink` per `createSink()` instead of resetting a shared one, which
   also let `HMAC` become `const` [hashlib, ad16bb7]. Check where the setup
   cost sits before optimizing the loop.
+- **Index a typed view, not `ByteData.getUintNN`.** XXH3 and XXH128 read
+  each stripe with `data.getUint64(l, Endian.little)`. A `Uint64List`
+  index (`data[l + i]`) took the full benchmark build from 41.7 to 48.3
+  (XXH3) and 49.4 (XXH128) Gbps at 5MB, +4-5% at 1KB [hashlib, Dec 2026].
+  A view needs its byte offset to be a multiple of the word size: the block
+  buffer always is (use `sbuffer`/`qbuffer`, never `bdata`, in `$update`),
+  and input hashed in place is checked once per `$process`
+  (`((chunk.offsetInBytes + start) & 7) == 0`). Unaligned input falls back
+  to copying each block into the buffer: `setRange` + the aligned path
+  measured the same as `getUint64` in place, so no third path is needed.
+  Typed views use the host byte order, which is little-endian on every VM
+  target; the `_32bit` twin keeps its byte assembly. Applied the same way:
+  rapidhash's block loop 47.8 -> 56.4 Gbps at 5MB, 33.0 -> 35.9 at 1KB.
+  Where bytes can be consumed one at a time (a CRC), run them through the
+  table until `(offsetInBytes + i) & 7 == 0`, then take
+  `Uint64List.view(chunk.buffer, 0, (offsetInBytes + end) >>> 3)` (offset
+  0 is always aligned) and index `(offsetInBytes + i) >>> 3`: CRC-32
+  Chorba 34.0 -> 37.5 Gbps at 5MB, 26.6 -> 29.2 at 1KB, passing archive.
+  Poly1305's 17 byte reads per block as two `Uint64List` words: +12% at
+  5MB, but -4% at 10B (the lazy view is one more allocation per sink).
+  No gain where the compression dominates: Keccak's in-place lane XOR via
+  a view left SHA3-256 flat (2.07 Gbps) and was reverted. A `Uint8List`
+  branch without `& 0xFF` gave Whirlpool +3%.
+- **Read constants at an unaligned offset once per sink.** XXH3's scramble
+  read the secret's last 64 bytes with `getUint64` once per block; a custom
+  secret's length need not be a multiple of 8, so no view reaches them. A
+  `late final Uint64List` field filled by one `setRange` on first use gave
+  +2-3% at 5MB and costs nothing for messages that never scramble.
+- **A small exe can invert a 10B result.** That XXH3 change showed 10B 6%
+  *slower* in a one-algorithm exe and 5% *faster* in the full benchmark
+  program, with `vm:never-inline` changing nothing. Decide short-input
+  results from a runner that imports `benchmark.dart` and calls
+  `buildHashFunctions` (it compiles the whole program), never from the
+  small exe alone.
 
 ## 3. Patterns for the web (`_32bit` twins)
 
@@ -177,6 +277,13 @@ knowledge is lost. Put the numbers in the commit message too.
 - **KDF cost is set by parameters.** Benchmark Argon2, scrypt, bcrypt and
   PBKDF2 at the `security` presets users actually pick, not toy costs whose
   setup dominates.
+- **Build benchmark inputs lazily.** `benchmark.dart` once built every
+  group at every size before measuring: ~2.7 GB of 2 MB `List<int>` inputs
+  stayed live, and GC on that heap was charged to libraries that allocate
+  per call (XXH3 1 KB read 8.9 Gbps; 19.7 once groups were built lazily,
+  while the zero-allocation `xxh3` package did not move).
+- **Compare the same input type.** A peer handed a `Uint8List` while
+  hashlib gets a `List<int>` measures the list type, not the algorithm.
 
 ## 5. The web is two other machines
 
