@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:convertlib/convertlib.dart';
-import 'package:hashlib/src/algorithms/md5.dart';
+import 'package:hashlib/src/algorithms/md5/md5.dart';
 import 'package:hashlib/src/random.dart';
 
 import 'uuid_format.dart';

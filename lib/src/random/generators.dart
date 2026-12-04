@@ -5,7 +5,7 @@ import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:hashlib/src/algorithms/keccak/keccak.dart';
-import 'package:hashlib/src/algorithms/md5.dart';
+import 'package:hashlib/src/algorithms/md5/md5.dart';
 import 'package:hashlib/src/algorithms/sha2/sha2.dart';
 import 'package:hashlib/src/algorithms/sm3.dart';
 import 'package:hashlib/src/algorithms/xxh64/xxh64.dart';

@@ -3,7 +3,7 @@
 
 import 'dart:convert';
 
-import 'package:hashlib/src/algorithms/md5.dart';
+import 'package:hashlib/src/algorithms/md5/md5.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 
 /// MD5 can be used as a checksum to verify data integrity against unintentional
