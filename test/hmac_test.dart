@@ -247,7 +247,7 @@ void main() {
       // the plain hash as RFC 2104 defines HMAC: H(K^opad || H(K^ipad || m)).
       for (final algo in [ripemd128, ripemd256, ripemd320]) {
         test('${algo.name} against RFC 2104', () {
-          final key = utf8.encode('Jefe');
+          final key = Uint8List.fromList(utf8.encode('Jefe'));
           final msg = messages[0];
           final block = algo.createSink().blockLength;
           final ipad = List<int>.filled(block, 0x36);
