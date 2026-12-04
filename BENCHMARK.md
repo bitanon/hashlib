@@ -683,6 +683,20 @@
     <td><code>████░░░░░░░░░░░░</code> <br> <small>26.62 Mbps &#128315;4.44x</small></td>
   </tr>
   <tr>
+    <td>Streebog-256</td>
+    <td>hashlib</td>
+    <td><code>████████████████</code> <br> <small><b>246 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>207 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>12.62 Mbps</b> &#127775;</small></td>
+  </tr>
+  <tr>
+    <td>Streebog-512</td>
+    <td>hashlib</td>
+    <td><code>████████████████</code> <br> <small><b>247 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>207 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>12.59 Mbps</b> &#127775;</small></td>
+  </tr>
+  <tr>
     <td rowspan="2">Whirlpool</td>
     <td>hashlib</td>
     <td><code>████████████████</code> <br> <small><b>436 Mbps</b> &#127775;</small></td>

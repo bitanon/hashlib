@@ -50,6 +50,8 @@ import 'sha512_256.dart' as sha512_256;
 import 'shake128.dart' as shake128;
 import 'shake256.dart' as shake256;
 import 'sm3.dart' as sm3;
+import 'streebog256.dart' as streebog256;
+import 'streebog512.dart' as streebog512;
 import 'totp.dart' as totp;
 import 'uuid.dart' as uuid;
 import 'whirlpool.dart' as whirlpool;
@@ -251,6 +253,12 @@ Map<String, List<Benchmark> Function()> buildHashFunctions(int size) {
     "SM3": () => [
           sm3.HashlibBenchmark(size),
           sm3.PointyCastleBenchmark(size),
+        ],
+    "Streebog-256": () => [
+          streebog256.HashlibBenchmark(size),
+        ],
+    "Streebog-512": () => [
+          streebog512.HashlibBenchmark(size),
         ],
     "Whirlpool": () => [
           whirlpool.HashlibBenchmark(size),

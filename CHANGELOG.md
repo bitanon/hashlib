@@ -50,6 +50,8 @@
   - HKDF ([RFC 5869](https://datatracker.ietf.org/doc/html/rfc5869)): `HKDF`,
     `hkdf`, and `#.hkdf` on block hashes and MACs
   - Whirlpool (ISO/IEC 10118-3): `whirlpool` and `whirlpoolsum` (#15)
+  - Streebog (GOST R 34.11-2012, RFC 6986): `streebog256`,
+    `streebog512`, `streebog256sum` and `streebog512sum` (#14)
   - Rapidhash v3, a fast 64-bit non-cryptographic hash: `Rapidhash`,
     `rapidhash`, `rapidhashCode` and `rapidhashSum`, with seeds (#34)
   - `TOTP.verify(code, window: 1)` checks a code against the current period

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  MD2/4/5 &middot; SHA-1 &middot; SHA-2 &middot; SHA-3 &middot; SHAKE &middot; Keccak &middot; BLAKE2 &middot; BLAKE3 &middot; xxHash &middot; Rapidhash &middot; Whirlpool &middot; RIPEMD &middot; SM3 &middot; HMAC &middot; Poly1305 &middot; Argon2 &middot; scrypt &middot; bcrypt &middot; PBKDF2 &middot; HKDF &middot; HOTP / TOTP &middot; CRC &middot; Adler-32 &middot; Secure random &middot; UUID
+  MD2/4/5 &middot; SHA-1 &middot; SHA-2 &middot; SHA-3 &middot; SHAKE &middot; Keccak &middot; BLAKE2 &middot; BLAKE3 &middot; xxHash &middot; Rapidhash &middot; Whirlpool &middot; RIPEMD &middot; SM3 &middot; Streebog &middot; HMAC &middot; Poly1305 &middot; Argon2 &middot; scrypt &middot; bcrypt &middot; PBKDF2 &middot; HKDF &middot; HOTP / TOTP &middot; CRC &middot; Adler-32 &middot; Secure random &middot; UUID
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ toolbox that runs everywhere Dart does.
 |     | Feature                               | What you get                                                                                                                                                                                                                                                            |
 | :-: | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                                                                      |
-| 🔋  | **Batteries included**                | Thirteen hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, Whirlpool, xxHash, Rapidhash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
+| 🔋  | **Batteries included**                | Fourteen hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, Streebog, Whirlpool, xxHash, Rapidhash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
 | 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                                                         |
 | 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                                                                       |
 | ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                                                                       |
@@ -132,6 +132,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | Rapidhash   | `Rapidhash`, `rapidhash`, `rapidhashCode`, `rapidhashSum`          |       [Nicoshev]       |
 | RIPEMD      | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
 | SM3         | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
+| Streebog    | `streebog256`, `streebog512`, `streebog256sum`, `streebog512sum`   |       [RFC-6986]       |
 | Whirlpool   | `whirlpool`, `whirlpoolsum`                                        | [ISO/IEC 10118-3:2018] |
 
 > **Note**: On the web, `XXHash64`, `XXH3`, and `XXH128` run on 32-bit
@@ -185,6 +186,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 [RFC-1321]: https://datatracker.ietf.org/doc/html/rfc1321
 [RFC-3174]: https://datatracker.ietf.org/doc/html/rfc3174
 [RFC-6234]: https://datatracker.ietf.org/doc/html/rfc6234
+[RFC-6986]: https://datatracker.ietf.org/doc/html/rfc6986
 [FIPS-202]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
 [Team Keccak]: https://keccak.team/
 [RFC-7693]: https://datatracker.ietf.org/doc/html/rfc7693
@@ -1073,6 +1075,20 @@ uuid.v4();                // a random UUID (v1/v3/v5/v6/v7/v8 also available)
     <td><code>███░░░░░░░░░░░░░</code> <br> <small>179 Mbps &#128315;5.21x</small></td>
     <td><code>███░░░░░░░░░░░░░</code> <br> <small>167 Mbps &#128315;5.16x</small></td>
     <td><code>████░░░░░░░░░░░░</code> <br> <small>26.62 Mbps &#128315;4.44x</small></td>
+  </tr>
+  <tr>
+    <td>Streebog-256</td>
+    <td>hashlib</td>
+    <td><code>████████████████</code> <br> <small><b>246 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>207 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>12.62 Mbps</b> &#127775;</small></td>
+  </tr>
+  <tr>
+    <td>Streebog-512</td>
+    <td>hashlib</td>
+    <td><code>████████████████</code> <br> <small><b>247 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>207 Mbps</b> &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>12.59 Mbps</b> &#127775;</small></td>
   </tr>
   <tr>
     <td rowspan="2">Whirlpool</td>

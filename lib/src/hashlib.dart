@@ -48,6 +48,7 @@ export 'sha512t.dart';
 export 'shake128.dart';
 export 'shake256.dart';
 export 'sm3.dart';
+export 'streebog.dart';
 export 'totp.dart';
 export 'whirlpool.dart';
 export 'xxh128.dart';
