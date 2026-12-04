@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  MD2/4/5 &middot; SHA-1 &middot; SHA-2 &middot; SHA-3 &middot; SHAKE &middot; Keccak &middot; BLAKE2 &middot; xxHash &middot; RIPEMD &middot; SM3 &middot; HMAC &middot; Poly1305 &middot; Argon2 &middot; scrypt &middot; bcrypt &middot; PBKDF2 &middot; HOTP / TOTP &middot; CRC &middot; Adler-32 &middot; Secure random &middot; UUID
+  MD2/4/5 &middot; SHA-1 &middot; SHA-2 &middot; SHA-3 &middot; SHAKE &middot; Keccak &middot; BLAKE2 &middot; BLAKE3 &middot; xxHash &middot; Rapidhash &middot; Whirlpool &middot; RIPEMD &middot; SM3 &middot; HMAC &middot; Poly1305 &middot; Argon2 &middot; scrypt &middot; bcrypt &middot; PBKDF2 &middot; HKDF &middot; HOTP / TOTP &middot; CRC &middot; Adler-32 &middot; Secure random &middot; UUID
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ toolbox that runs everywhere Dart does.
 |     | Feature                               | What you get                                                                                                                                                                                                                                    |
 | :-: | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                                              |
-| 🔋  | **Batteries included**                | Eleven hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, xxHash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
+| 🔋  | **Batteries included**                | Thirteen hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, Whirlpool, xxHash, Rapidhash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
 | 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                                 |
 | 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                                               |
 | ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                                               |
@@ -47,7 +47,7 @@ toolbox that runs everywhere Dart does.
 
 ```yaml
 dependencies:
-  hashlib: ^2.4.4
+  hashlib: ^3.0.0
 ```
 
 or run `dart pub add hashlib`. A single import exposes every algorithm:
@@ -130,6 +130,7 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | xxHash-64   | `XXHash64`, `xxh64`, `xxh64code`                                   |       [Cyan4973]       |
 | xxHash3-64  | `XXH3`, `xxh3`, `xxh3code`                                         |       [Cyan4973]       |
 | xxHash3-128 | `XXH128`, `xxh128`, `xxh128sum`                                    |       [Cyan4973]       |
+| Rapidhash   | `Rapidhash`, `rapidhash`, `rapidhashCode`, `rapidhashSum`          |       [Nicoshev]       |
 | RIPEMD      | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
 | SM3         | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
 | Whirlpool   | `whirlpool`, `whirlpoolsum`                                        | [ISO/IEC 10118-3:2018] |
@@ -189,6 +190,7 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 [Team Keccak]: https://keccak.team/
 [RFC-7693]: https://datatracker.ietf.org/doc/html/rfc7693
 [Cyan4973]: https://github.com/Cyan4973/xxHash
+[Nicoshev]: https://github.com/Nicoshev/rapidhash
 [BLAKE3]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
 [ISO/IEC 10118-3:2018]: https://www.iso.org/standard/67116.html
 [GB/T 32905-2016]: https://www.codeofchina.com/standard/GBT32905-2016.html

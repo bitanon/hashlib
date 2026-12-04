@@ -1,4 +1,4 @@
-# _next_
+# 3.0.0
 
 - Bump `convertlib` to `^3.8.0`
 - [**Breaking Changes**]:
@@ -50,6 +50,8 @@
   - HKDF ([RFC 5869](https://datatracker.ietf.org/doc/html/rfc5869)): `HKDF`,
     `hkdf`, and `#.hkdf` on block hashes and MACs
   - Whirlpool (ISO/IEC 10118-3): `whirlpool` and `whirlpoolsum` (#15)
+  - Rapidhash v3, a fast 64-bit non-cryptographic hash: `Rapidhash`,
+    `rapidhash`, `rapidhashCode` and `rapidhashSum`, with seeds (#34)
   - `TOTP.verify(code, window: 1)` checks a code against the current period
     and its neighbors.
   - `HOTP.uri` and `TOTP.uri` give the `otpauth://` Key Uri Format string
