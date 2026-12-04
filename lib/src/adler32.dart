@@ -37,5 +37,6 @@ class _Adler32 extends HashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is `input.codeUnits`
 int adler32code(String input, [Encoding? encoding]) {
-  return adler32.string(input, encoding).number();
+  return adler32Code(
+      encoding == null ? input.codeUnits : encoding.encode(input));
 }

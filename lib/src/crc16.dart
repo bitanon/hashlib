@@ -35,8 +35,9 @@ class CRC16 extends HashBase {
   /// Parameters:
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is `input.codeUnits`
-  int code(String input, [Encoding? encoding]) =>
-      string(input, encoding).number();
+  @pragma('vm:prefer-inline')
+  int code(String input, [Encoding? encoding]) => crc16Code(
+      params, encoding == null ? input.codeUnits : encoding.encode(input));
 }
 
 /// Gets the CRC-16 value.

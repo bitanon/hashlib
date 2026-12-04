@@ -38,8 +38,8 @@ class CRC32 extends HashBase {
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is `input.codeUnits`
   @pragma('vm:prefer-inline')
-  int code(String input, [Encoding? encoding]) =>
-      string(input, encoding).number();
+  int code(String input, [Encoding? encoding]) => crc32Code(
+      params, encoding == null ? input.codeUnits : encoding.encode(input));
 }
 
 /// Gets the CRC-32 value.

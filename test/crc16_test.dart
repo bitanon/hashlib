@@ -2,8 +2,10 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
+import 'package:hashlib/src/algorithms/crc/crc16.dart' show crc16Code;
 import 'package:test/test.dart';
 
 /// CRC-16 code for "123456789"
@@ -99,5 +101,50 @@ void main() {
         expect(crc16code("123456789", params: e.key), e.value);
       });
     }
+  });
+
+  group('crc16Code', () {
+    // the lengths cross the slicing-by-4 and Chorba thresholds
+    final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
+    final presets = [
+      ...known.keys,
+      CRC16Params(0x1021, seed: 0x1D0F, xorOut: 0xFFFF),
+      CRC16Params(0x3D65, seed: 0x1234, reversed: true)
+    ];
+
+    test('matches number() of the digest for every preset', () {
+      for (final params in presets) {
+        for (final n in lengths) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          final expected = CRC16(params).convert(data).number();
+          final reason = '${params.name}, length: $n';
+          expect(crc16Code(params, data), expected, reason: reason);
+          expect(crc16Code(params, Uint8List.fromList(data)), expected,
+              reason: reason);
+        }
+      }
+    });
+
+    test('reads values above 255 by their low byte, like the digest', () {
+      final data = [0x100, 0x1FF, 0xABCD, 65, 0x3F3F, 0xFFFF];
+      for (final params in presets) {
+        expect(crc16Code(params, data), CRC16(params).convert(data).number(),
+            reason: params.name);
+      }
+    });
+
+    test('code and crc16code match string().number()', () {
+      const text = 'héllo \u{1F600} wörld';
+      for (final params in presets) {
+        final algo = CRC16(params);
+        expect(algo.code(text), algo.string(text).number(),
+            reason: params.name);
+        expect(algo.code(text, utf8), algo.string(text, utf8).number(),
+            reason: params.name);
+        expect(crc16code(text, encoding: utf8, params: params),
+            algo.string(text, utf8).number(),
+            reason: params.name);
+      }
+    });
   });
 }

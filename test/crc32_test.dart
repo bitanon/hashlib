@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
+import 'package:hashlib/src/algorithms/crc/crc32.dart' show crc32Code;
 import 'package:test/test.dart';
 
 /// CRC-32 code for "123456789"
@@ -97,6 +98,52 @@ void main() {
             );
           }
         }
+      }
+    });
+  });
+
+  group('crc32Code', () {
+    // the lengths cross the slicing-by-4 and Chorba thresholds
+    final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
+    final presets = [
+      ...known.keys,
+      CRC32Params(0x814141AB, seed: 0x12345678),
+      CRC32Params(0x1EDC6F41,
+          seed: 0x9ABCDEF0, xorOut: 0xFFFFFFFF, reversed: true)
+    ];
+
+    test('matches number() of the digest for every preset', () {
+      for (final params in presets) {
+        for (final n in lengths) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          final expected = CRC32(params).convert(data).number();
+          final reason = '${params.name}, length: $n';
+          expect(crc32Code(params, data), expected, reason: reason);
+          expect(crc32Code(params, Uint8List.fromList(data)), expected,
+              reason: reason);
+        }
+      }
+    });
+
+    test('reads values above 255 by their low byte, like the digest', () {
+      final data = [0x100, 0x1FF, 0xABCD, 65, 0x3F3F, 0xFFFF];
+      for (final params in presets) {
+        expect(crc32Code(params, data), CRC32(params).convert(data).number(),
+            reason: params.name);
+      }
+    });
+
+    test('code and crc32code match string().number()', () {
+      const text = 'héllo \u{1F600} wörld';
+      for (final params in presets) {
+        final algo = CRC32(params);
+        expect(algo.code(text), algo.string(text).number(),
+            reason: params.name);
+        expect(algo.code(text, utf8), algo.string(text, utf8).number(),
+            reason: params.name);
+        expect(crc32code(text, encoding: utf8, params: params),
+            algo.string(text, utf8).number(),
+            reason: params.name);
       }
     });
   });

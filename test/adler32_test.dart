@@ -1,6 +1,9 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:hashlib/src/algorithms/adler32.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
@@ -69,6 +72,37 @@ void main() {
       sink.add([10, 20]);
       expect(sink.digest().number(), (sink.b << 16) | sink.a);
       expect(sink.closed, isTrue);
+    });
+  });
+
+  group('adler32Code', () {
+    test('matches number() of the digest', () {
+      // the sums are reduced every 5552 bytes
+      for (final n in [0, 1, 7, 8, 9, 100, 5551, 5552, 5553, 20000]) {
+        final data = List<int>.generate(n, (i) => 0xFF - ((i * 7) & 0x0F));
+        final expected = adler32.convert(data).number();
+        expect(adler32Code(data), expected, reason: 'length: $n');
+        expect(adler32Code(Uint8List.fromList(data)), expected,
+            reason: 'length: $n');
+      }
+    });
+
+    test('reads values above 255 by their low byte, like the digest', () {
+      final data = [0x100, 0x1FF, 0xABCD, 65, 0x3F3F, 0xFFFF];
+      expect(adler32Code(data), adler32.convert(data).number());
+    });
+
+    test('the sink still streams across calls', () {
+      final sink = Adler32Hash();
+      sink.add('Wiki'.codeUnits);
+      sink.add(Uint8List.fromList('pedia'.codeUnits));
+      expect(sink.digest().number(), 0x11E60398);
+    });
+
+    test('adler32code matches string().number()', () {
+      const text = 'héllo \u{1F600} wörld';
+      expect(adler32code(text), adler32.string(text).number());
+      expect(adler32code(text, utf8), adler32.string(text, utf8).number());
     });
   });
 }

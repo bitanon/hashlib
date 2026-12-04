@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
+import 'package:hashlib/src/algorithms/crc/crc64.dart' show crc64Code;
 import 'package:test/test.dart';
 
 /// CRC-64 code for "123456789"
@@ -134,6 +135,51 @@ void main() {
             reason: '${params.name}, length: $n',
           );
         }
+      }
+    });
+  });
+
+  group('crc64Code', () {
+    // the lengths cross the slicing-by-4 and Chorba thresholds
+    final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
+    final presets = [
+      ...known.keys,
+      CRC64Params(0x1B, seed: 5, xorOut: 7),
+      CRC64Params(0x1B, seed: 9, reversed: true)
+    ];
+
+    test('matches number() of the digest for every preset', () {
+      for (final params in presets) {
+        for (final n in lengths) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          final expected = CRC64(params).convert(data).number();
+          final reason = '${params.name}, length: $n';
+          expect(crc64Code(params, data), expected, reason: reason);
+          expect(crc64Code(params, Uint8List.fromList(data)), expected,
+              reason: reason);
+        }
+      }
+    });
+
+    test('reads values above 255 by their low byte, like the digest', () {
+      final data = [0x100, 0x1FF, 0xABCD, 65, 0x3F3F, 0xFFFF];
+      for (final params in presets) {
+        expect(crc64Code(params, data), CRC64(params).convert(data).number(),
+            reason: params.name);
+      }
+    });
+
+    test('code and crc64code match string().number()', () {
+      const text = 'héllo \u{1F600} wörld';
+      for (final params in presets) {
+        final algo = CRC64(params);
+        expect(algo.code(text), algo.string(text).number(),
+            reason: params.name);
+        expect(algo.code(text, utf8), algo.string(text, utf8).number(),
+            reason: params.name);
+        expect(crc64code(text, encoding: utf8, params: params),
+            algo.string(text, utf8).number(),
+            reason: params.name);
       }
     });
   });

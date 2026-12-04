@@ -110,6 +110,11 @@
   - `HashlibRandom.secure` and `RNG.secure` ignore a seed.
   - The bcrypt cost range is 0 to 31, and `$2x` is hashed like the other
     versions, without PHP's sign-extension bug.
+  - `crc16code`, `crc32code`, `crc64code`, `adler32code` and `CRC*.code`
+    compute an `int` directly, with no sink, digest or byte array.
+  - CRC-16 and CRC-32 slice by 8 bytes over the built-in tables, Adler-32
+    unrolls `List<int>` input, and CRC-64 keeps one 64-bit register on the
+    VM, reading `Uint8List` input by words past 4 KiB.
 
 # 2.4.4
 
