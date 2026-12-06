@@ -3,7 +3,9 @@
 
 import 'package:hashlib/hashlib.dart' as hashlib;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final String input;
@@ -12,16 +14,15 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.crc16code(input);
   }
 }
 
-void main() async {
-  print('--------- CRC16 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff();
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('CRC16', {
+        'CRC16': (size) => [
+              HashlibBenchmark(size),
+            ],
+      });
+    });

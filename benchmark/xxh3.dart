@@ -6,7 +6,9 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:xxh3/xxh3.dart' as xxh3pkg;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   // the same input type as the xxh3 package gets
@@ -16,7 +18,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.xxh3.convert(input).bytes;
   }
 }
@@ -28,18 +30,16 @@ class Xxh3PackageBenchmark extends SyncBenchmark {
         super('xxh3', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return xxh3pkg.xxh3(input);
   }
 }
 
-void main() async {
-  print('--------- XXH3 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      Xxh3PackageBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('XXH3', {
+        'XXH3': (size) => [
+              HashlibBenchmark(size),
+              Xxh3PackageBenchmark(size),
+            ],
+      });
+    });

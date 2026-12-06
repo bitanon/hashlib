@@ -16,7 +16,7 @@ platforms:
   windows:
 
 dependencies:
-  convertlib: ^3.8.0
+  convertlib: ^4.0.0
 
 # Ranges span the newest release usable on the 3.0 SDK floor up to the
 # current major, so CI on 3.0 still resolves and a new major can't land
@@ -30,6 +30,7 @@ dev_dependencies:
   argon2: ^1.0.1
   archive: '>=3.4.10 <5.0.0'
   bcrypt: '>=1.1.3 <2.0.0'
+  microbench: ^0.7.0
   cryptography: '>=2.5.0 <3.0.0'
   otp: '>=3.1.4 <4.0.0'
   sha3: '>=0.2.1 <0.3.0'

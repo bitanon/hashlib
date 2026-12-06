@@ -8,7 +8,9 @@ import 'package:cryptography/cryptography.dart' as cg;
 import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart';
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 // every library gets the same Uint8List password and salt
 final _password = Uint8List.fromList('password'.codeUnits);
@@ -20,7 +22,7 @@ class HashlibArgon2iBenchmark extends SyncBenchmark {
   HashlibArgon2iBenchmark(this.security) : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return Argon2(
       hashLength: 24,
       iterations: security.t,
@@ -38,7 +40,7 @@ class HashlibArgon2dBenchmark extends SyncBenchmark {
   HashlibArgon2dBenchmark(this.security) : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return Argon2(
       hashLength: 24,
       iterations: security.t,
@@ -56,7 +58,7 @@ class HashlibArgon2idBenchmark extends SyncBenchmark {
   HashlibArgon2idBenchmark(this.security) : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return Argon2(
       hashLength: 24,
       iterations: security.t,
@@ -74,7 +76,7 @@ class Argon2Argon2idBenchmark extends SyncBenchmark {
   Argon2Argon2idBenchmark(this.security) : super('argon2', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     var parameters = argon2.Argon2Parameters(
       argon2.Argon2Parameters.ARGON2_id,
       _salt,
@@ -97,7 +99,7 @@ class CryptographyArgon2idBenchmark extends AsyncBenchmark {
   CryptographyArgon2idBenchmark(this.security) : super('cryptography', 0);
 
   @override
-  Future<dynamic> run() async {
+  Future<Object?> run() async {
     final algo = cg.DartArgon2id(
       parallelism: security.p,
       memory: security.m,
@@ -113,79 +115,31 @@ class CryptographyArgon2idBenchmark extends AsyncBenchmark {
   }
 }
 
-void main() async {
-  Measurement m;
-  print('--------- Argon2id ----------');
-  m = HashlibArgon2idBenchmark(Argon2Security.test).measure();
-  print('hashlib/argon2id[test]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.little).measure();
-  print('hashlib/argon2id[little]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.moderate).measure();
-  print('hashlib/argon2id[moderate]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.good).measure();
-  print('hashlib/argon2id[good]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.strong).measure();
-  print('hashlib/argon2id[strong]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.owasp).measure();
-  print('hashlib/argon2id[owasp1]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.owasp2).measure();
-  print('hashlib/argon2id[owasp2]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.owasp3).measure();
-  print('hashlib/argon2id[owasp3]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.owasp4).measure();
-  print('hashlib/argon2id[owasp4]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2idBenchmark(Argon2Security.owasp5).measure();
-  print('hashlib/argon2id[owasp5]: ${m.runtimeMillis} ms');
-  print('');
+const levels = [
+  Argon2Security.test,
+  Argon2Security.little,
+  Argon2Security.moderate,
+  Argon2Security.good,
+  Argon2Security.strong,
+  Argon2Security.owasp,
+];
 
-  print('--------- Argon2i ----------');
-  m = HashlibArgon2iBenchmark(Argon2Security.test).measure();
-  print('hashlib/argon2i[test]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2iBenchmark(Argon2Security.little).measure();
-  print('hashlib/argon2i[little]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2iBenchmark(Argon2Security.moderate).measure();
-  print('hashlib/argon2i[moderate]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2iBenchmark(Argon2Security.good).measure();
-  print('hashlib/argon2i[good]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2iBenchmark(Argon2Security.strong).measure();
-  print('hashlib/argon2i[strong]: ${m.runtimeMillis} ms');
-  print('');
-
-  print('--------- Argon2d ----------');
-  m = HashlibArgon2dBenchmark(Argon2Security.test).measure();
-  print('hashlib/argon2d[test]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2dBenchmark(Argon2Security.little).measure();
-  print('hashlib/argon2d[little]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2dBenchmark(Argon2Security.moderate).measure();
-  print('hashlib/argon2d[moderate]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2dBenchmark(Argon2Security.good).measure();
-  print('hashlib/argon2d[good]: ${m.runtimeMillis} ms');
-  m = HashlibArgon2dBenchmark(Argon2Security.strong).measure();
-  print('hashlib/argon2d[strong]: ${m.runtimeMillis} ms');
-  print('');
-
-  print('--------- Other argon2 argon2id ----------');
-  m = Argon2Argon2idBenchmark(Argon2Security.test).measure();
-  print('argon2/argon2id[test]: ${m.runtimeMillis} ms');
-  m = Argon2Argon2idBenchmark(Argon2Security.little).measure();
-  print('argon2/argon2id[little]: ${m.runtimeMillis} ms');
-  m = Argon2Argon2idBenchmark(Argon2Security.moderate).measure();
-  print('argon2/argon2id[moderate]: ${m.runtimeMillis} ms');
-  m = Argon2Argon2idBenchmark(Argon2Security.good).measure();
-  print('argon2/argon2id[good]: ${m.runtimeMillis} ms');
-  m = Argon2Argon2idBenchmark(Argon2Security.strong).measure();
-  print('argon2/argon2id[strong]: ${m.runtimeMillis} ms');
-  print('');
-
-  print('--------- cryptography argon2id ----------');
-  for (final s in [
-    Argon2Security.little,
-    Argon2Security.moderate,
-    Argon2Security.good,
-    Argon2Security.owasp,
-  ]) {
-    m = await CryptographyArgon2idBenchmark(s).measure();
-    print('cryptography/argon2id[${s.name}]: ${m.runtimeMillis} ms');
-  }
-  print('');
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureTable<Argon2Security>(
+        'Argon2',
+        levels,
+        (s) => s.name,
+        {
+          'Argon2id': (s) => [
+                HashlibArgon2idBenchmark(s),
+                unless(s == Argon2Security.strong, 'argon2',
+                    () => Argon2Argon2idBenchmark(s)),
+                unless(s == Argon2Security.strong, 'cryptography',
+                    () => CryptographyArgon2idBenchmark(s)),
+              ],
+          'Argon2i': (s) => [HashlibArgon2iBenchmark(s)],
+          'Argon2d': (s) => [HashlibArgon2dBenchmark(s)],
+        },
+        metric: Metric.runtime,
+      );
+    });

@@ -7,7 +7,9 @@ import 'package:hashlib/hashlib.dart';
 import 'package:pointycastle/key_derivators/scrypt.dart' as pc;
 import 'package:pointycastle/export.dart' show ScryptParameters;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 // every library gets the same Uint8List password and salt
 final _password = Uint8List.fromList('long password'.codeUnits);
@@ -19,7 +21,7 @@ class HashlibBenchmark extends SyncBenchmark {
   HashlibBenchmark(this.security) : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return Scrypt.fromSecurity(
       security,
       salt: _salt,
@@ -34,7 +36,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
   PointyCastleBenchmark(this.security) : super('PointyCastle', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     final scrypt = pc.Scrypt();
     scrypt
         .init(ScryptParameters(security.N, security.r, security.p, 64, _salt));
@@ -44,40 +46,27 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
-void main() {
-  Measurement m;
-  print('--------- Hashlib/SCRYPT ----------');
-  m = HashlibBenchmark(ScryptSecurity.test).measure();
-  print('hashlib/scrypt[test]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.little).measure();
-  print('hashlib/scrypt[little]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.moderate).measure();
-  print('hashlib/scrypt[moderate]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.good).measure();
-  print('hashlib/scrypt[good]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.strong).measure();
-  print('hashlib/scrypt[strong]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.owasp).measure();
-  print('hashlib/scrypt[owasp1]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.owasp2).measure();
-  print('hashlib/scrypt[owasp2]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.owasp3).measure();
-  print('hashlib/scrypt[owasp3]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.owasp4).measure();
-  print('hashlib/scrypt[owasp4]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(ScryptSecurity.owasp5).measure();
-  print('hashlib/scrypt[owasp5]: ${m.runtimeMillis} ms');
-  print('');
-  print('--------- PointyCastle/SCRYPT ----------');
-  m = PointyCastleBenchmark(ScryptSecurity.test).measure();
-  print('pc/scrypt[test]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(ScryptSecurity.little).measure();
-  print('pc/scrypt[little]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(ScryptSecurity.moderate).measure();
-  print('pc/scrypt[moderate]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(ScryptSecurity.good).measure();
-  print('pc/scrypt[good]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(ScryptSecurity.strong).measure();
-  print('pc/scrypt[strong]: ${m.runtimeMillis} ms');
-  print('');
-}
+const levels = [
+  ScryptSecurity.test,
+  ScryptSecurity.little,
+  ScryptSecurity.moderate,
+  ScryptSecurity.good,
+  ScryptSecurity.strong,
+  ScryptSecurity.owasp,
+];
+
+void main(List<String> args) => runMain(args, () async {
+      await measureTable<ScryptSecurity>(
+        'scrypt',
+        levels,
+        (s) => s.name,
+        {
+          'scrypt': (s) => [
+                HashlibBenchmark(s),
+                unless(s == ScryptSecurity.strong, 'PointyCastle',
+                    () => PointyCastleBenchmark(s)),
+              ],
+        },
+        metric: Metric.runtime,
+      );
+    });

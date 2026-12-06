@@ -7,7 +7,9 @@ import 'package:bcrypt/bcrypt.dart' as bc;
 import 'package:hashlib/hashlib.dart';
 import 'package:hashlib/random.dart';
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final salt = randomBytes(16);
@@ -18,7 +20,7 @@ class HashlibBenchmark extends SyncBenchmark {
   HashlibBenchmark(this.security) : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return bcryptDigest(password, salt: salt, security: security);
   }
 }
@@ -32,37 +34,32 @@ class BcryptPackageBenchmark extends SyncBenchmark {
         super('bcrypt', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return bc.BCrypt.hashpw('long password', salt);
   }
 }
 
-void main() {
-  Measurement m;
-  print('--------- Hashlib/BCRYPT ----------');
-  m = HashlibBenchmark(BcryptSecurity.test).measure();
-  print('hashlib/bcrypt[test]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(BcryptSecurity.little).measure();
-  print('hashlib/bcrypt[little]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(BcryptSecurity.moderate).measure();
-  print('hashlib/bcrypt[moderate]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(BcryptSecurity.good).measure();
-  print('hashlib/bcrypt[good]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(BcryptSecurity.strong).measure();
-  print('hashlib/bcrypt[strong]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(BcryptSecurity.owasp).measure();
-  print('hashlib/bcrypt[owasp]: ${m.runtimeMillis} ms');
-  print('');
+const levels = [
+  BcryptSecurity.test,
+  BcryptSecurity.little,
+  BcryptSecurity.moderate,
+  BcryptSecurity.good,
+  BcryptSecurity.strong,
+  BcryptSecurity.owasp,
+];
 
-  print('--------- bcrypt (package:bcrypt) ----------');
-  for (final s in [
-    BcryptSecurity.little,
-    BcryptSecurity.moderate,
-    BcryptSecurity.good,
-    BcryptSecurity.owasp,
-  ]) {
-    m = BcryptPackageBenchmark(s).measure();
-    print('bcrypt/bcrypt[${s.name}]: ${m.runtimeMillis} ms');
-  }
-  print('');
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureTable<BcryptSecurity>(
+        'bcrypt',
+        levels,
+        (s) => s.name,
+        {
+          'bcrypt': (s) => [
+                HashlibBenchmark(s),
+                unless(s == BcryptSecurity.strong, 'bcrypt',
+                    () => BcryptPackageBenchmark(s)),
+              ],
+        },
+        metric: Metric.runtime,
+      );
+    });

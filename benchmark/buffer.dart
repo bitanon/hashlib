@@ -3,7 +3,9 @@
 
 import 'dart:typed_data';
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class ListBenchmark extends SyncBenchmark {
   List<int> list = [];
@@ -16,7 +18,7 @@ class ListBenchmark extends SyncBenchmark {
   }
 
   @override
-  dynamic run() {
+  Object? run() {
     List<int> list = List.filled(size + 10, 0, growable: false);
     for (int i = 0; i < size; ++i) {
       list[i] = i & 0xFF;
@@ -45,7 +47,7 @@ class ListGrowingBenchmark extends SyncBenchmark {
   ListGrowingBenchmark(int size) : super('Growing List<int>', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     List<int> list = [];
     for (int i = 0; i < size + 10; ++i) {
       list.add(i & 0xFF);
@@ -81,7 +83,7 @@ class Uint8ListBenchmark extends SyncBenchmark {
   }
 
   @override
-  dynamic run() {
+  Object? run() {
     for (int i = 0; i < size; ++i) {
       uint8list[i] = i;
     }
@@ -116,7 +118,7 @@ class ByteDataBenchmark extends SyncBenchmark {
   }
 
   @override
-  dynamic run() {
+  Object? run() {
     for (int i = 0; i < size; ++i) {
       byteData.setUint8(i, i);
     }
@@ -143,7 +145,7 @@ class ByteDataViewBenchmark extends SyncBenchmark {
   }
 
   @override
-  dynamic run() {
+  Object? run() {
     for (int i = 0; i < size; ++i) {
       uint8list[i] = i & 0xFF;
     }
@@ -157,16 +159,19 @@ class ByteDataViewBenchmark extends SyncBenchmark {
   }
 }
 
-void main() async {
-  print('-------- BUFFER ---------');
-  for (int size in [1 << 7, 1 << 11, 1 << 18]) {
-    print('---- size: ${formatSize(size)} ----');
-    await ListBenchmark(size).measureDiff([
-      ListGrowingBenchmark(size),
-      ByteDataBenchmark(size),
-      ByteDataViewBenchmark(size),
-      Uint8ListBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes(
+        'Buffers',
+        {
+          'read/write': (size) => [
+                ListBenchmark(size),
+                ListGrowingBenchmark(size),
+                ByteDataBenchmark(size),
+                ByteDataViewBenchmark(size),
+                Uint8ListBenchmark(size),
+              ],
+        },
+        sizes: [1 << 18, 1 << 11, 1 << 7],
+        unit: 'bytes',
+      );
+    });

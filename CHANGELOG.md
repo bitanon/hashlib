@@ -13,6 +13,7 @@
     `MACSinkBase`, `KeyDerivatorBase`, `OTPAuth`, `HOTP`, `HashDigest`, ...)
     stay open.
 - `MACHashBase` is a `mixin class`, so it can still be mixed in.
+- Update `convertlib` dependency to 4.0.0
 
 # 3.0.0
 

@@ -7,7 +7,9 @@ import 'package:hashlib/hashlib.dart';
 import 'package:pointycastle/export.dart' show HkdfParameters;
 import 'package:pointycastle/pointycastle.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 final _ikm = Uint8List.fromList(List.generate(32, (i) => i));
 final _salt = Uint8List.fromList(List.generate(32, (i) => 255 - i));
@@ -18,7 +20,7 @@ class HashlibBenchmark extends SyncBenchmark {
 
   // built in run(), like the PointyCastle derivator
   @override
-  dynamic run() =>
+  Object? run() =>
       sha256.hkdf(salt: _salt, info: _info, keyLength: size).convert(_ikm);
 }
 
@@ -26,18 +28,27 @@ class PointyCastleBenchmark extends SyncBenchmark {
   PointyCastleBenchmark(int size) : super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final kdf = pc.KeyDerivator('SHA-256/HKDF');
     kdf.init(HkdfParameters(_ikm, size, _salt, _info));
     return kdf.process(Uint8List(0));
   }
 }
 
-void main() {
-  print('--------- HKDF-SHA256 ----------');
-  for (final size in [32, 256, 8160]) {
-    HashlibBenchmark(size).measureDiff([
-      PointyCastleBenchmark(size),
-    ]);
-  }
-}
+/// Derived key lengths: one hash output, a few blocks, and the most
+/// HKDF-SHA256 allows (255 x 32 bytes).
+const keySizes = [32, 256, 8160];
+
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes(
+        'HKDF',
+        {
+          'HKDF-SHA256': (size) => [
+                HashlibBenchmark(size),
+                PointyCastleBenchmark(size),
+              ],
+        },
+        sizes: keySizes,
+        unit: 'key',
+      );
+    });

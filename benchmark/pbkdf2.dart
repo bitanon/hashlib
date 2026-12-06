@@ -9,7 +9,9 @@ import 'package:hashlib/hashlib.dart';
 import 'package:pointycastle/export.dart' show Pbkdf2Parameters;
 import 'package:pointycastle/pointycastle.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 // every library gets the same Uint8List password and salt
 final _password = Uint8List.fromList('some password'.codeUnits);
@@ -21,7 +23,7 @@ class HashlibBenchmark extends SyncBenchmark {
   HashlibBenchmark(this.security) : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return PBKDF2
         .fromSecurity(security, salt: _salt, keyLength: 64)
         .convert(_password);
@@ -34,7 +36,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
   PointyCastleBenchmark(this.security) : super('PointyCastle', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     var pbkdf2 = pc.KeyDerivator('SHA-256/HMAC/PBKDF2');
     pbkdf2.init(Pbkdf2Parameters(_salt, security.c, 64));
     var out = Uint8List(64);
@@ -49,7 +51,7 @@ class CryptographyBenchmark extends AsyncBenchmark {
   CryptographyBenchmark(this.security) : super('cryptography', 0);
 
   @override
-  Future<dynamic> run() async {
+  Future<Object?> run() async {
     final pbkdf2 = cg.DartPbkdf2(
       macAlgorithm: const cg.DartHmac(cg.DartSha256()),
       iterations: security.c,
@@ -65,47 +67,29 @@ class CryptographyBenchmark extends AsyncBenchmark {
   }
 }
 
-void main() async {
-  Measurement m;
-  print('--------- Hashlib/PBKDF2 ----------');
-  m = HashlibBenchmark(PBKDF2Security.test).measure();
-  print('hashlib/pbkdf2[test]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.little).measure();
-  print('hashlib/pbkdf2[little]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.moderate).measure();
-  print('hashlib/pbkdf2[moderate]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.good).measure();
-  print('hashlib/pbkdf2[good]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.strong).measure();
-  print('hashlib/pbkdf2[strong]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.owasp).measure();
-  print('hashlib/pbkdf2[owasp1]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.owasp2).measure();
-  print('hashlib/pbkdf2[owasp2]: ${m.runtimeMillis} ms');
-  m = HashlibBenchmark(PBKDF2Security.owasp3).measure();
-  print('hashlib/pbkdf2[owasp3]: ${m.runtimeMillis} ms');
-  print('');
-  print('--------- PointyCastle/PBKDF2 ----------');
-  m = PointyCastleBenchmark(PBKDF2Security.test).measure();
-  print('pc/pbkdf2[test]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(PBKDF2Security.little).measure();
-  print('pc/pbkdf2[little]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(PBKDF2Security.moderate).measure();
-  print('pc/pbkdf2[moderate]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(PBKDF2Security.good).measure();
-  print('pc/pbkdf2[good]: ${m.runtimeMillis} ms');
-  m = PointyCastleBenchmark(PBKDF2Security.strong).measure();
-  print('pc/pbkdf2[strong]: ${m.runtimeMillis} ms');
-  print('');
-  print('--------- Cryptography/PBKDF2 ----------');
-  for (final s in [
-    PBKDF2Security.little,
-    PBKDF2Security.moderate,
-    PBKDF2Security.good,
-    PBKDF2Security.owasp,
-  ]) {
-    m = await CryptographyBenchmark(s).measure();
-    print('cryptography/pbkdf2[${s.name}]: ${m.runtimeMillis} ms');
-  }
-  print('');
-}
+const levels = [
+  PBKDF2Security.test,
+  PBKDF2Security.little,
+  PBKDF2Security.moderate,
+  PBKDF2Security.good,
+  PBKDF2Security.strong,
+  PBKDF2Security.owasp,
+];
+
+void main(List<String> args) => runMain(args, () async {
+      await measureTable<PBKDF2Security>(
+        'PBKDF2',
+        levels,
+        (s) => s.name,
+        {
+          'PBKDF2-HMAC-SHA256': (s) => [
+                HashlibBenchmark(s),
+                unless(s == PBKDF2Security.strong, 'PointyCastle',
+                    () => PointyCastleBenchmark(s)),
+                unless(s == PBKDF2Security.strong, 'cryptography',
+                    () => CryptographyBenchmark(s)),
+              ],
+        },
+        metric: Metric.runtime,
+      );
+    });

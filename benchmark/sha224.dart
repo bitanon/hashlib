@@ -9,7 +9,9 @@ import 'package:hash/hash.dart' as hash;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/sha224.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -18,7 +20,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.sha224.convert(input).bytes;
   }
 }
@@ -30,7 +32,7 @@ class CryptoBenchmark extends SyncBenchmark {
         super('crypto', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return crypto.sha224.convert(input).bytes;
   }
 }
@@ -42,7 +44,7 @@ class HashBenchmark extends SyncBenchmark {
         super('hash', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hash.SHA224().update(input).digest();
   }
 }
@@ -54,7 +56,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.SHA224Digest();
     return d.process(input);
   }
@@ -67,21 +69,19 @@ class CryptographyBenchmark extends SyncBenchmark {
         super('cryptography', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return cg.DartSha224().hashSync(input).bytes;
   }
 }
 
-void main() async {
-  print('--------- SHA-224 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptographyBenchmark(size),
-      CryptoBenchmark(size),
-      HashBenchmark(size),
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('SHA-224', {
+        'SHA-224': (size) => [
+              HashlibBenchmark(size),
+              CryptoBenchmark(size),
+              HashBenchmark(size),
+              PointyCastleBenchmark(size),
+              CryptographyBenchmark(size),
+            ],
+      });
+    });

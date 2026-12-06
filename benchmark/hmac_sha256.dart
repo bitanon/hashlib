@@ -9,7 +9,9 @@ import 'package:cryptography/cryptography.dart' as cg;
 import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart' as hashlib;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 Random random = Random();
 
@@ -22,7 +24,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.HMAC(hashlib.sha256).by(key).convert(input).bytes;
   }
 }
@@ -34,7 +36,7 @@ class CryptoBenchmark extends SyncBenchmark {
         super('crypto', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return crypto.Hmac(crypto.sha256, key).convert(input).bytes;
   }
 }
@@ -47,20 +49,18 @@ class CryptographyBenchmark extends SyncBenchmark {
         super('cryptography', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return const cg.DartHmac(cg.DartSha256()).calculateMacSync(input,
         secretKeyData: secretKey, nonce: const []).bytes;
   }
 }
 
-void main() async {
-  print('------- HMAC(SHA-256) --------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptographyBenchmark(size),
-      CryptoBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('HMAC(SHA-256)', {
+        'HMAC(SHA-256)': (size) => [
+              HashlibBenchmark(size),
+              CryptoBenchmark(size),
+              CryptographyBenchmark(size),
+            ],
+      });
+    });

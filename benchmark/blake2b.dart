@@ -7,7 +7,9 @@ import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/blake2b.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -16,7 +18,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.blake2b512.convert(input).bytes;
   }
 }
@@ -28,7 +30,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.Blake2bDigest();
     return d.process(input);
   }
@@ -41,19 +43,17 @@ class CryptographyBenchmark extends SyncBenchmark {
         super('cryptography', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return cg.DartBlake2b().hashSync(input).bytes;
   }
 }
 
-void main() async {
-  print('--------- BLAKE-2b ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptographyBenchmark(size),
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('BLAKE-2b', {
+        'BLAKE-2b': (size) => [
+              HashlibBenchmark(size),
+              PointyCastleBenchmark(size),
+              CryptographyBenchmark(size),
+            ],
+      });
+    });

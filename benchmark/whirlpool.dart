@@ -6,7 +6,9 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/whirlpool.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -15,7 +17,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.whirlpool.convert(input).bytes;
   }
 }
@@ -27,19 +29,17 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.WhirlpoolDigest();
     return d.process(input);
   }
 }
 
-void main() async {
-  print('--------- Whirlpool ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('Whirlpool', {
+        'Whirlpool': (size) => [
+              HashlibBenchmark(size),
+              PointyCastleBenchmark(size),
+            ],
+      });
+    });

@@ -7,7 +7,9 @@ import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/keccak.dart' as pc;
 import 'package:sha3/sha3.dart' as sha3pkg;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -16,7 +18,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.keccak224.convert(input).bytes;
   }
 }
@@ -28,7 +30,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.KeccakDigest(224);
     return d.process(input);
   }
@@ -41,7 +43,7 @@ class Sha3Benchmark extends SyncBenchmark {
         super('sha3', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return sha3pkg
         .SHA3(224, sha3pkg.KECCAK_PADDING, 224)
         .update(input)
@@ -49,14 +51,12 @@ class Sha3Benchmark extends SyncBenchmark {
   }
 }
 
-void main() async {
-  print('--------- Keccak-224 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      Sha3Benchmark(size),
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('Keccak-224', {
+        'Keccak-224': (size) => [
+              HashlibBenchmark(size),
+              PointyCastleBenchmark(size),
+              Sha3Benchmark(size),
+            ],
+      });
+    });

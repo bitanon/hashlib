@@ -5,7 +5,9 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:otp/otp.dart' as otp;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 // package:otp takes the secret as base32 text and decodes it on every call,
 // so hashlib decodes the same text on every call too.
@@ -18,7 +20,7 @@ class HashlibBenchmark extends SyncBenchmark {
   HashlibBenchmark() : super('hashlib', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     final c = ++counter;
     return HOTP(
       fromBase32(secret),
@@ -33,7 +35,7 @@ class OtpBenchmark extends SyncBenchmark {
   OtpBenchmark() : super('otp', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     return otp.OTP.generateHOTPCode(
       secret,
       ++counter,
@@ -43,10 +45,14 @@ class OtpBenchmark extends SyncBenchmark {
   }
 }
 
-void main() async {
-  print('--------- HOTP-SHA1 ----------');
-  for (final b in [HashlibBenchmark(), OtpBenchmark()]) {
-    final m = b.measure();
-    print('${b.name}: ${m.rate.round()} codes/s');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureTable<String>(
+        'HOTP',
+        ['Per second'],
+        (column) => column,
+        {
+          'HOTP-SHA1': (_) => [HashlibBenchmark(), OtpBenchmark()]
+        },
+        metric: Metric.rate,
+      );
+    });

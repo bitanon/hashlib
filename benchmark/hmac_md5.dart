@@ -8,7 +8,9 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:hash/hash.dart' as hash;
 import 'package:hashlib/hashlib.dart' as hashlib;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 Random random = Random();
 
@@ -21,7 +23,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.HMAC(hashlib.md5).by(key).convert(input).bytes;
   }
 }
@@ -33,7 +35,7 @@ class CryptoBenchmark extends SyncBenchmark {
         super('crypto', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return crypto.Hmac(crypto.md5, key).convert(input).bytes;
   }
 }
@@ -45,19 +47,17 @@ class HashBenchmark extends SyncBenchmark {
         super('hash', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hash.Hmac(hash.MD5(), key).update(input).digest();
   }
 }
 
-void main() async {
-  print('------- HMAC(MD5) --------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptoBenchmark(size),
-      HashBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('HMAC(MD5)', {
+        'HMAC(MD5)': (size) => [
+              HashlibBenchmark(size),
+              CryptoBenchmark(size),
+              HashBenchmark(size),
+            ],
+      });
+    });

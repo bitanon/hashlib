@@ -8,7 +8,9 @@ import 'package:hash/hash.dart' as hash;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/md5.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -17,7 +19,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.md5.convert(input).bytes;
   }
 }
@@ -29,7 +31,7 @@ class CryptoBenchmark extends SyncBenchmark {
         super('crypto', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return crypto.md5.convert(input).bytes;
   }
 }
@@ -41,7 +43,7 @@ class HashBenchmark extends SyncBenchmark {
         super('hash', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hash.MD5().update(input).digest();
   }
 }
@@ -53,21 +55,19 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.MD5Digest();
     return d.process(input);
   }
 }
 
-void main() async {
-  print('--------- MD5 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptoBenchmark(size),
-      HashBenchmark(size),
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('MD5', {
+        'MD5': (size) => [
+              HashlibBenchmark(size),
+              CryptoBenchmark(size),
+              HashBenchmark(size),
+              PointyCastleBenchmark(size),
+            ],
+      });
+    });

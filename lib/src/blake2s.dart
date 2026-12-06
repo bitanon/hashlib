@@ -35,7 +35,8 @@ const Blake2s blake2s256 = Blake2s._(256 >>> 3);
 /// This implementation is based on the [RFC-7693][rfc]
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
-final class Blake2s extends BlockHashBase<Blake2sHash> with MACHashBase<Blake2sHash> {
+final class Blake2s extends BlockHashBase<Blake2sHash>
+    with MACHashBase<Blake2sHash> {
   final List<int>? _key;
   final List<int>? _salt;
   final List<int>? _aad;

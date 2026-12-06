@@ -5,7 +5,9 @@ import 'package:hashlib/random.dart';
 import 'package:uuid/data.dart' as uuid_data;
 import 'package:uuid/uuid.dart' as uuid_pkg;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 const _dns = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
 const _name = 'www.example.com';
@@ -25,20 +27,13 @@ class HashlibBenchmark extends SyncBenchmark {
   HashlibBenchmark(this.version) : super('hashlib', 0);
 
   @override
-  dynamic run() {
-    switch (version) {
-      case 1:
-        return uuid.v1(utc: DateTime.now(), node: _node, clockSeq: _clockSeq);
-      case 4:
-        return uuid.v4();
-      case 5:
-        return uuid.v5(namespace: _dns, name: _name);
-      case 6:
-        return uuid.v6(utc: DateTime.now(), node: _node, clockSeq: _clockSeq);
-      default:
-        return uuid.v7();
-    }
-  }
+  Object? run() => switch (version) {
+        1 => uuid.v1(utc: DateTime.now(), node: _node, clockSeq: _clockSeq),
+        4 => uuid.v4(),
+        5 => uuid.v5(namespace: _dns, name: _name),
+        6 => uuid.v6(utc: DateTime.now(), node: _node, clockSeq: _clockSeq),
+        _ => uuid.v7(),
+      };
 }
 
 class UuidBenchmark extends SyncBenchmark {
@@ -48,7 +43,7 @@ class UuidBenchmark extends SyncBenchmark {
   UuidBenchmark(this.version) : super('uuid', 0);
 
   @override
-  dynamic run() {
+  Object? run() {
     switch (version) {
       case 1:
         final now = DateTime.now().microsecondsSinceEpoch;
@@ -70,12 +65,15 @@ class UuidBenchmark extends SyncBenchmark {
   }
 }
 
-void main() async {
-  for (final v in [1, 4, 5, 6, 7]) {
-    print('--------- UUID v$v ----------');
-    for (final b in [HashlibBenchmark(v), UuidBenchmark(v)]) {
-      final m = b.measure();
-      print('${b.name}: ${m.rate.round()} ids/s');
-    }
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureTable<String>(
+        'UUID',
+        ['Per second'],
+        (column) => column,
+        {
+          for (final v in [1, 4, 5, 6, 7])
+            'UUID v$v': (_) => [HashlibBenchmark(v), UuidBenchmark(v)],
+        },
+        metric: Metric.rate,
+      );
+    });

@@ -4,7 +4,9 @@
 import 'package:archive/archive.dart' as archive;
 import 'package:hashlib/hashlib.dart' as hashlib;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final String input;
@@ -13,7 +15,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.crc32code(input);
   }
 }
@@ -25,18 +27,16 @@ class ArchiveBenchmark extends SyncBenchmark {
         super('archive', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return archive.getCrc32(input.codeUnits);
   }
 }
 
-void main() async {
-  print('--------- CRC32 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      ArchiveBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('CRC32', {
+        'CRC32': (size) => [
+              HashlibBenchmark(size),
+              ArchiveBenchmark(size),
+            ],
+      });
+    });

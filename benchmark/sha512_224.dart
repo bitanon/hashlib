@@ -7,7 +7,9 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/digests/sha512t.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -16,7 +18,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.sha512t224.convert(input).bytes;
   }
 }
@@ -28,7 +30,7 @@ class CryptoBenchmark extends SyncBenchmark {
         super('crypto', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return crypto.sha512224.convert(input).bytes;
   }
 }
@@ -40,20 +42,18 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.SHA512tDigest(28);
     return d.process(input);
   }
 }
 
-void main() async {
-  print('--------- SHA-512/224 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptoBenchmark(size),
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('SHA-512/224', {
+        'SHA-512/224': (size) => [
+              HashlibBenchmark(size),
+              CryptoBenchmark(size),
+              PointyCastleBenchmark(size),
+            ],
+      });
+    });

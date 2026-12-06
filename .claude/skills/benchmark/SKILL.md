@@ -17,7 +17,11 @@ you from committing misleading ones.
   JIT numbers differ wildly. Never compare a JIT run against an exe run.
 - **Same machine, same session** for before vs after. Numbers from different
   machines (or laptop battery vs powered) are not comparable.
-- **Three runs, take the median** of the hashlib line. Single runs swing.
+- **Let microbench compare.** The harness is
+  [microbench](https://bitanon.dev/microbench/) (a dev dependency): it
+  alternates the rows of a table in rounds, reports the low end of the batch
+  times, and with `--baseline` tests every cell for a significant change.
+  Still run each side at least twice and check the runs agree.
 - **Correctness before speed**: `dart test -p vm test/<algo>_test.dart` must
   pass before any number counts. An optimization that changes output is a bug.
 
@@ -29,29 +33,36 @@ Build the baseline in a separate worktree — default `HEAD`, or the ref given
 in the arguments. Never `git stash`, `checkout` or `restore` the working tree
 for it: the owner edits and stages files while you work.
 
-```sh
-git worktree add ../hashlib-baseline HEAD
-(cd ../hashlib-baseline && dart pub get &&   dart compile exe benchmark/<algo>.dart -o build/bench_before)
-cp ../hashlib-baseline/build/bench_before build/
-git worktree remove --force ../hashlib-baseline
-```
-
-### 2. Candidate (post-change)
+`dart run microbench <file>` compiles the file to a native executable and
+runs it; `--save` keeps every result as JSON lines. Write them to `build/`
+(gitignored) or the session scratchpad.
 
 ```sh
 mkdir -p build
-dart compile exe benchmark/<algo>.dart -o build/bench_after
+git worktree add ../hashlib-baseline HEAD
+(cd ../hashlib-baseline && dart pub get && dart run microbench benchmark/<algo>.dart --save=../hashlib/build/before.jsonl)
+git worktree remove --force ../hashlib-baseline
 ```
 
-### 3. Run both, interleaved, 3× each
+### 2. Candidate (post-change), compared against the baseline
 
 ```sh
-for i in 1 2 3; do ./build/bench_before; ./build/bench_after; done
+dart run microbench benchmark/<algo>.dart --baseline=build/before.jsonl --save=build/after.jsonl
 ```
 
-Each `benchmark/<algo>.dart` has a standalone `main()` that prints the three
-standard sizes (5MB, 1KB, 10B) with `[best]` markers and `Nx fast`/`Nx slow`
-annotations relative to hashlib. If no per-algorithm file
+This prints a Before/After/Change/Verdict table. A `regression` verdict is a
+change past `--threshold` (default 5%) that is also significant. To compare
+the saved runs again without measuring:
+`dart run microbench diff build/before.jsonl build/after.jsonl`. For rows of
+the full suite, run `benchmark/benchmark.dart` with a filter such as
+`--filter='Hash Functions / SHA-256 /'` (a regex over
+`title / algorithm / library`).
+
+### 3. Which file
+
+Each `benchmark/<algo>.dart` has a standalone `main()` that measures the three
+standard sizes (2 MB, 1 KB, 10 B), with hashlib as the baseline row and
+`[best]` and ratios for the other libraries. If no per-algorithm file
 exists for the code you changed, check which algorithms flow through the
 touched code path (e.g. `BlockHashSink.$process` affects everything) and
 benchmark 2–3 representative ones: one 32-bit (sha256), one 64-bit twin
@@ -59,12 +70,14 @@ benchmark 2–3 representative ones: one 32-bit (sha256), one 64-bit twin
 
 ### 4. Report
 
-A table per condition: `condition | before | after | delta%`, using the
-median hashlib rate. State machine + `dart --version`. Verdict rules:
+A table per condition: `condition | before | after | delta%`, from the
+hashlib rows of the Verdict table. State machine + `dart --version`. Verdict
+rules:
 
-- delta within ±3%: call it noise, not a win.
+- a change microbench does not call significant, or within ±3%: call it
+  noise, not a win.
 - regression > 3% on any condition: flag it prominently; an optimization
-  that speeds up 5MB but slows 10B inputs is a trade-off the maintainer
+  that speeds up 2 MB but slows 10 B inputs is a trade-off the maintainer
   decides, not you.
 - Also glance at the competitor lines: if hashlib lost a `[best]` marker it
   previously held, say so.
@@ -87,9 +100,11 @@ If the change touched a `_32bit` file, the VM benchmark says nothing about
 it — the `_32bit` code never runs on the VM. Compile to JS and run on node:
 
 ```sh
-dart compile js benchmark/<algo>.dart -o build/bench.js -O2
-node build/bench.js
+dart run microbench --target=js --format=text benchmark/<algo>.dart
 ```
+
+(`--target=wasm` for dart2wasm. `--save` and `--baseline` need a native
+runtime, so compare the two printed tables.)
 
 Compare before/after the same way. (Competitor packages may not support
 node; ignore their lines if they crash.)

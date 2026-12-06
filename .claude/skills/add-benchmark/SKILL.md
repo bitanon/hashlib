@@ -21,7 +21,12 @@ dependency needs the maintainer's approval first (AGENTS.md).
 
 - Header: the `// Copyright (c) <year>, Sudipto Chandra` lines.
 - Imports: `package:hashlib/hashlib.dart` and each compared package with a
-  short prefix (`as crypto`, `as hash`, `as pc`), then `'_base.dart'`.
+  short prefix (`as crypto`, `as hash`, `as pc`), then
+  `package:microbench/microbench.dart` (the harness: `SyncBenchmark`,
+  `AsyncBenchmark`, `runMain`, `Metric`; see
+  [microbench](https://bitanon.dev/microbench/)) and `'_common.dart'` (the
+  message sizes and the table helpers `measureSizes`, `measureTable` and
+  `unless`).
 - One `SyncBenchmark` subclass per library, named `HashlibBenchmark`,
   `CryptoBenchmark`, `HashBenchmark`, `PointyCastleBenchmark` (the file is
   imported with a prefix, so the names repeat across files). The name passed
@@ -40,47 +45,65 @@ dependency needs the maintainer's approval first (AGENTS.md).
   `hashlib.<algo>.convert(input).bytes` is the call to measure; for
   PointyCastle, constructing the digest inside `run()` matches how its users
   call it.
-- `main()` prints a `--------- <Name> ----------` heading and loops over the
-  three standard sizes `[5 << 20, 1 << 10, 10]`, printing
-  `---- message: ${formatSize(size)} ----` and calling
-  `HashlibBenchmark(size).measureDiff([...others])`.
+- `run()` returns `Object?`; `setup()` and `teardown()` run outside the
+  timing.
+- `main` measures one table with `measureSizes` over the standard
+  `messageSizes` (2 MB, 1 KB, 10 B), in a group named as in the README,
+  **hashlib first**, the baseline of the ratios:
+  ```dart
+  void main(List<String> args) => runMain(args, () async {
+        await measureSizes('SHA-256', {
+          'SHA-256': (size) => [
+                HashlibBenchmark(size),
+                CryptoBenchmark(size),
+                PointyCastleBenchmark(size),
+              ],
+        });
+      });
+  ```
+  Use the same rows, in the same order, as the group in `benchmark.dart`.
 
 **KDFs are not throughput benchmarks.** Argon2, scrypt, bcrypt and PBKDF2 take
-a `*Security` preset instead of a size, pass `0` as the size to `super`, and
-are reported as runtime per level (`metric: runtime`), not speed. Generators
-that make one value per run (HOTP, TOTP, UUID) also pass `0` and use
-`metric: perSecond`.
+a `*Security` preset instead of a size and pass none to `super`. Their `main`
+calls `measureTable` with a column per preset (`(s) => s.name`) and
+`metric: Metric.runtime`, and wraps every other library in
+`unless(s == XSecurity.strong, '<name>', () => ...)`, which leaves the
+`strong` cell empty (one derivation there takes seconds and gigabytes).
+Generators that make one value per run (HOTP, TOTP, UUID) also pass no size
+and use `metric: Metric.rate` with a single `'Per second'` column.
 
 ## 2. Register it in `benchmark/benchmark.dart`
 
 - `import '<algo>.dart' as <algo>;` next to the others.
-- **Hash, MAC or checksum:** add a `"<Display Name>": [...]` group to
-  `buildHashFunctions`, next to its family (MD, SHA-1, SHA-2, SHA-3, RIPEMD,
+- **Hash, MAC or checksum:** add a `"<Display Name>": (size) => [...]` group
+  to `hashFunctions`, next to its family (MD, SHA-1, SHA-2, SHA-3, RIPEMD,
   BLAKE2, Poly1305, xxHash, SM3), using the README's algorithm name.
   **hashlib is listed first**: it is the baseline for every ratio.
-- **KDF:** add a group to the map inside `measureKeyDerivation`, one preset
-  per column (`little`, `moderate`, `good`, `strong`). Wrap competitors in
-  `peer(...)`, which puts a `NotMeasured` placeholder in the `strong` column
-  (one derivation there takes seconds and gigabytes).
-- **One value per run** (OTP, UUID, random): add a group to
-  `measureGenerators`.
+- **KDF:** add a group to `keyDerivators`. Its columns are the `kdfLevels`
+  records (`little`, `moderate`, `good`, `strong`); add the algorithm's
+  preset as a field of the `KdfLevel` record type and of each level. Wrap
+  competitors in `unless(l.name == 'strong', ...)`.
+- **One value per run** (OTP, UUID): add a group to `generators`.
 - A new package needs a `- **Name** : https://pub.dev/packages/...` line in
-  `dumpHeaders()` and an entry under `dev_dependencies` only (never
+  `writeHeaders()` and an entry under `dev_dependencies` only (never
   `dependencies`), with a version range like the others.
 
 ## 3. Check
 
 ```sh
 dart analyze --fatal-infos                  # benchmark/ is analyzed too
-dart run benchmark/<algo>.dart              # quick look, JIT
-dart compile exe benchmark/<algo>.dart -o build/<algo> && ./build/<algo>
+dart run benchmark/<algo>.dart --quick      # the new file on its own, JIT
+dart run microbench benchmark/<algo>.dart   # the same, compiled to native
+dart run benchmark/benchmark.dart --quick --filter='<Display Name> /'
+                                            # its rows in the suite's tables
 ```
 
 Read the output: every library should produce a speed, and the ratios should
 be plausible against the neighbouring algorithms in BENCHMARK.md. A competitor
 ten times faster usually means the inputs differ in type or content, or its
-setup ran outside `run()`; make the inputs and the work identical. Before
-measuring, check that every library's `run()` returns the same output.
+setup ran outside `run()`; make the inputs and the work identical. Add
+`--verify` to check that every row of a group returns the same output
+(skip it where outputs legitimately differ: OTPs over time, UUIDs).
 
 **Never commit a regenerated BENCHMARK.md** unless you are on one of the
 maintainer's reference machines (the ones `sh scripts/benchmark.sh` and

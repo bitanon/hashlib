@@ -6,7 +6,9 @@ import 'dart:typed_data';
 import 'package:cryptography/dart.dart' as cg;
 import 'package:hashlib/hashlib.dart' as hashlib;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -15,7 +17,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.blake2s256.convert(input).bytes;
   }
 }
@@ -27,18 +29,16 @@ class CryptographyBenchmark extends SyncBenchmark {
         super('cryptography', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return cg.DartBlake2s().hashSync(input).bytes;
   }
 }
 
-void main() async {
-  print('--------- BLAKE-2s ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptographyBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('BLAKE-2s', {
+        'BLAKE-2s': (size) => [
+              HashlibBenchmark(size),
+              CryptographyBenchmark(size),
+            ],
+      });
+    });

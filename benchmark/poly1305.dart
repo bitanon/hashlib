@@ -10,7 +10,9 @@ import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:pointycastle/api.dart';
 import 'package:pointycastle/macs/poly1305.dart' as pc;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 Random random = Random();
 
@@ -27,7 +29,7 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.poly1305auth(input, keyData);
   }
 }
@@ -41,7 +43,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
         super('PointyCastle', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     final d = pc.Poly1305();
     d.init(KeyParameter(keyData));
     return d.process(input);
@@ -58,20 +60,18 @@ class CryptographyBenchmark extends SyncBenchmark {
         super('cryptography', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return cg.DartPoly1305().calculateMacSync(input,
         secretKeyData: secretKey, nonce: const []).bytes;
   }
 }
 
-void main() async {
-  print('------- Poly1305 --------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff([
-      CryptographyBenchmark(size),
-      PointyCastleBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('Poly1305', {
+        'Poly1305': (size) => [
+              HashlibBenchmark(size),
+              PointyCastleBenchmark(size),
+              CryptographyBenchmark(size),
+            ],
+      });
+    });

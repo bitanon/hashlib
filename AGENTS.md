@@ -26,7 +26,9 @@ dart test -p node                  # needed for _32bit/_64bit, conditional impor
 dart test -P wasm                  # dart2wasm on Chrome; run it on its own
 cd test_integration && dart pub get && dart run main.dart   # consumer smoke test
 sh scripts/coverage.sh             # then: dart run tool/check_coverage.dart
-dart compile exe benchmark/<algo>.dart -o build/<algo> && ./build/<algo>
+dart run benchmark/<algo>.dart --quick  # one file on the JIT (microbench)
+dart run microbench benchmark/<algo>.dart   # the same, compiled to native
+dart run benchmark/benchmark.dart --quick --filter='SHA-256 /'  # suite rows
 sh scripts/benchmark.sh            # regenerate BENCHMARK.md + README (see Traps)
 ```
 

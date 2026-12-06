@@ -296,7 +296,8 @@ lost.
 ## 4. Benchmarking traps
 
 - **Three standard conditions, all of them matter.** `benchmark/<algo>.dart`
-  runs 5MB×10, 1KB×5000 and 10B×100000. Short inputs are the real use for
+  measures 2 MB, 1 KB and 10 B messages (5 MB before the move to
+  microbench, in the numbers below). Short inputs are the real use for
   HMAC, OTP and UUIDs; a change that wins at 5MB and loses at 10B is a
   trade-off for the maintainer, not a win.
 - **A single-algorithm exe is monomorphic; real programs are not.** When one
@@ -307,8 +308,8 @@ lost.
 - **A small exe can invert a 10B result.** An XXH3 change showed 10B 6%
   *slower* in a one-algorithm exe and 5% *faster* in the full benchmark
   program, with `vm:never-inline` changing nothing. Decide short-input
-  results from a runner that imports `benchmark.dart` and calls
-  `buildHashFunctions`, never from the small exe alone.
+  results from the full suite (`benchmark/benchmark.dart --filter=...`),
+  never from the small exe alone.
 - **A harness shifts by ~10%** when you add variants (code layout, global
   type flow) [convertlib]. Compare only within one exe, run twice, alternate
   the order.

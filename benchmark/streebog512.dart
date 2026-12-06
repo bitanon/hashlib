@@ -5,7 +5,9 @@ import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart' as hashlib;
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 class HashlibBenchmark extends SyncBenchmark {
   final Uint8List input;
@@ -14,16 +16,15 @@ class HashlibBenchmark extends SyncBenchmark {
         super('hashlib', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     return hashlib.streebog512.convert(input).bytes;
   }
 }
 
-void main() async {
-  print('--------- Streebog-512 ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- message: ${formatSize(size)} ----');
-    await HashlibBenchmark(size).measureDiff();
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes('Streebog-512', {
+        'Streebog-512': (size) => [
+              HashlibBenchmark(size),
+            ],
+      });
+    });

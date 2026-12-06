@@ -5,7 +5,9 @@ import 'dart:math';
 
 import 'package:hashlib/random.dart';
 
-import '_base.dart';
+import 'package:microbench/microbench.dart';
+
+import '_common.dart';
 
 const int _maxInt = 0xFFFFFFFF;
 
@@ -14,7 +16,7 @@ class SystemRandomBenchmark extends SyncBenchmark {
   SystemRandomBenchmark(int size) : super('system', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt();
@@ -28,7 +30,7 @@ class SecureRandomBenchmark extends SyncBenchmark {
   SecureRandomBenchmark(int size) : super('secure', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt();
@@ -42,7 +44,7 @@ class KeccakRandomBenchmark extends SyncBenchmark {
   KeccakRandomBenchmark(int size) : super('keccak', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt();
@@ -56,7 +58,7 @@ class SHA256RandomBenchmark extends SyncBenchmark {
   SHA256RandomBenchmark(int size) : super('sha256', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt();
@@ -70,7 +72,7 @@ class SM3RandomBenchmark extends SyncBenchmark {
   SM3RandomBenchmark(int size) : super('sm3', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt();
@@ -84,7 +86,7 @@ class XXH64RandomBenchmark extends SyncBenchmark {
   XXH64RandomBenchmark(int size) : super('xxh64', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt();
@@ -98,7 +100,7 @@ class RandomBenchmark extends SyncBenchmark {
   RandomBenchmark(int size) : super('Random', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt(_maxInt);
@@ -112,7 +114,7 @@ class SystemSecureRandomBenchmark extends SyncBenchmark {
   SystemSecureRandomBenchmark(int size) : super('Random.secure', size);
 
   @override
-  dynamic run() {
+  Object? run() {
     int x = 0;
     for (int i = 0; i < size; ++i) {
       x = random.nextInt(_maxInt);
@@ -121,19 +123,23 @@ class SystemSecureRandomBenchmark extends SyncBenchmark {
   }
 }
 
-void main() async {
-  print('--------- Random ----------');
-  for (int size in [5 << 20, 1 << 10, 10]) {
-    print('---- size: ${formatSize(size)} ----');
-    await RandomBenchmark(size).measureDiff([
-      SystemSecureRandomBenchmark(size),
-      SecureRandomBenchmark(size),
-      SystemRandomBenchmark(size),
-      KeccakRandomBenchmark(size),
-      SM3RandomBenchmark(size),
-      SHA256RandomBenchmark(size),
-      XXH64RandomBenchmark(size),
-    ]);
-    print('');
-  }
-}
+void main(List<String> args) => runMain(args, () async {
+      await measureSizes(
+        'Random',
+        {
+          'nextInt': (size) => [
+                RandomBenchmark(size),
+                SystemSecureRandomBenchmark(size),
+                SecureRandomBenchmark(size),
+                SystemRandomBenchmark(size),
+                KeccakRandomBenchmark(size),
+                SM3RandomBenchmark(size),
+                SHA256RandomBenchmark(size),
+                XXH64RandomBenchmark(size),
+              ],
+        },
+        sizes: [1 << 20, 1 << 10, 10],
+        unit: 'ints',
+        metric: Metric.perSecond('ints'),
+      );
+    });

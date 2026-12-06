@@ -13,7 +13,8 @@ abstract class MACSinkBase extends HashDigestSink {
 }
 
 /// This can be used as a mixin for MAC algorithm interfaces
-abstract mixin class MACHashBase<T extends HashDigestSink> implements HashBase<T> {
+abstract mixin class MACHashBase<T extends HashDigestSink>
+    implements HashBase<T> {
   /// Signing the [message] using this MAC to generate a tag.
   @pragma('vm:prefer-inline')
   HashDigest sign(List<int> message) => convert(message);
