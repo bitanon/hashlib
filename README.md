@@ -17,6 +17,10 @@
   <a href="https://github.com/bitanon/hashlib/actions/workflows/test.yml"><img src="https://github.com/bitanon/hashlib/actions/workflows/test.yml/badge.svg?branch=master" alt="Test"></a>
 </p>
 
+<p align="center">
+  Docs, guides, benchmarks and API reference: <a href="https://bitanon.dev/hashlib/"><b>bitanon.dev/hashlib</b></a>
+</p>
+
 A pure-Dart library of secure hash functions, checksums, MACs, key-derivation
 functions, OTP generators, and secure random — a broad, fast, dependency-light
 toolbox that runs everywhere Dart does.
