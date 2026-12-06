@@ -9,7 +9,7 @@ import 'package:hashlib/src/algorithms/bcrypt/security.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 
 /// Implementation for the bcrypt key generator
-class Bcrypt extends KeyDerivatorBase {
+final class Bcrypt extends KeyDerivatorBase {
   final BcryptContext _ctx;
 
   @override

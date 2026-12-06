@@ -35,24 +35,17 @@ enum BcryptVersion {
   const BcryptVersion._(this.name);
 
   /// Gets the version from string name
-  static BcryptVersion fromName(String name) {
-    switch (name) {
-      case '2a':
-        return BcryptVersion.$2a;
-      case '2b':
-        return BcryptVersion.$2b;
-      case '2x':
-        return BcryptVersion.$2x;
-      case '2y':
-        return BcryptVersion.$2y;
-      default:
-        throw FormatException('Invalid version');
-    }
-  }
+  static BcryptVersion fromName(String name) => switch (name) {
+        '2a' => BcryptVersion.$2a,
+        '2b' => BcryptVersion.$2b,
+        '2x' => BcryptVersion.$2x,
+        '2y' => BcryptVersion.$2y,
+        _ => throw FormatException('Invalid version'),
+      };
 }
 
 /// The HashDigest for Bcrypt with [BcryptContext]
-class BcryptHashDigest extends HashDigest {
+final class BcryptHashDigest extends HashDigest {
   /// The Bcrypt configuration that produced this digest.
   final BcryptContext ctx;
 
@@ -67,7 +60,7 @@ class BcryptHashDigest extends HashDigest {
 }
 
 /// The configuration used by the [Bcrypt] algorithm
-class BcryptContext {
+final class BcryptContext {
   /// The BCrypt version
   final BcryptVersion version;
 

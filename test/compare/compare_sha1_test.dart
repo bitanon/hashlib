@@ -1,9 +1,8 @@
 // Copyright (c) 2025, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-// ignore_for_file: library_annotations
-
 @Tags(['vm-only'])
+library;
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:hashlib/codecs.dart';

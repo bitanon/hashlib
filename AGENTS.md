@@ -53,7 +53,7 @@ before the task):
 - `lib/src/algorithms/<family>/`: the sink (`$update`/`$finalize`), with
   `_64bit`/`_32bit` twins plus a dispatcher where words are 64-bit.
 - `lib/src/core/`: `HashBase`, `BlockHashBase`/`BlockHashSink`, `MACHash*`,
-  `KeyDerivatorBase`, `HashDigest`, `Uint64`, the deprecated `registry.dart`.
+  `KeyDerivatorBase`, `HashDigest`, `Uint64`.
 - `lib/src/random/`: RNG + UUID, split per platform. `lib/codecs.dart`
   re-exports convertlib.
 - `test/<algo>_test.dart` (vectors), `test/compare/` (vs crypto/pointycastle/
@@ -66,13 +66,15 @@ before the task):
 
 If a task requires breaking one, the task is wrong: stop and say so.
 
-1. **SDK floor 2.19.** No records, patterns, `switch` expressions, class
-   modifiers, or other Dart 3 syntax. Never raise the SDK constraint to make an
-   error go away.
+1. **SDK floor 3.0.** Dart 3.0 features (records, patterns, `switch`
+   expressions, class modifiers) are allowed; nothing newer: no extension
+   types (3.3), digit separators (3.6), wildcard `_` variables (3.7) or
+   null-aware elements (3.8). Keep records and closures out of hot loops.
+   Never raise the SDK constraint to make an error go away.
 2. **The web is first-class.** JS has no 64-bit ints: 64-bit arithmetic ships
    a `_32bit` twin chosen by a dispatcher copied from
-   `algorithms/blake2/blake2b.dart` (`if (dart.library.js_interop)` and
-   `if (dart.library.js)`; wasm runs the `_32bit` twin too). Change both twins
+   `algorithms/blake2/blake2b.dart` (`if (dart.library.js_interop)`, true on
+   dart2js and dart2wasm, so wasm runs the `_32bit` twin too). Change both twins
    together; the twins' vector tests are `vm-only`, so prove the `_32bit` side
    with `test/*_32bit_test.dart` / `test/xxh_web_test.dart` (preflight's twins
    gate). In `_32bit` code use the `Uint64` register class
@@ -80,15 +82,18 @@ If a task requires breaking one, the task is wrong: stop and say so.
    shared code: `export 'stub.dart' if (dart.library.io) 'io.dart';`.
 3. **Zero runtime dependencies except `convertlib`.**
 4. **Everything exported is frozen API**, including `$`-members (`$process`,
-   `$update`, `$finalize`) and misspellings (`HashBase.stringStraem`,
-   `test/fixures/`). Changes go through `@Deprecated` + replacement +
+   `$update`, `$finalize`) and misspellings (`test/fixures/`). Changes go through `@Deprecated` + replacement +
    breaking-change CHANGELOG entry + maintainer approval.
-5. **Wrapper classes stay `const`-constructible**: final fields only, `name` is
+5. **Class modifiers.** A public class nothing subclasses is `final`
+   (modifiers are per file, so a class extended from another file stays
+   open); the bases in `lib/src/core/`, `HOTP` and `HashDigest` stay open. A
+   class used with `with` is a `mixin class` (`MACHashBase`).
+6. **Wrapper classes stay `const`-constructible**: final fields only, `name` is
    a `final String` field, configuration goes into constructor parameters.
-6. **Never publish.** Never run `dart pub publish` (CI publishes). Pushing a
+7. **Never publish.** Never run `dart pub publish` (CI publishes). Pushing a
    `v*` tag releases irreversibly: only via the `release` skill, with the
    maintainer's go-ahead in the current message.
-7. **Never `git commit` or `git push` unless the maintainer's current message
+8. **Never `git commit` or `git push` unless the maintainer's current message
    asks for it.** Earlier approvals don't carry over; otherwise leave the work
    in the tree and propose a commit title.
 
@@ -114,10 +119,9 @@ If a task requires breaking one, the task is wrong: stop and say so.
   the spec, not the neighboring file.
 - **Errors:** `ArgumentError` (bad lengths/values), `StateError` (use after
   close), `UnsupportedError` (platform gaps); never throw strings.
-- **Lints:** no new `// ignore:`. Sanctioned only: `library_annotations` before
-  `@Tags`, `constant_identifier_names` (`hmac_sha256`), and
-  `deprecated_member_use_from_same_package` in `registry.dart`. The two
-  commented-out rules stay off for 2.19.
+- **Lints:** no new `// ignore:`. Sanctioned only:
+  `constant_identifier_names` (`hmac_sha256`). Put `@Tags` on a `library;`
+  directive. `strict_top_level_inference` stays off until the floor is 3.7.
 - **Tests:** one `test/<algo>_test.dart` with a `final tests = {input: hex}`
   map, then groups for vectors, streams and argument validation. **Every
   vector cites its source** (RFC/FIPS/NIST CAVP/reference repo); if none
@@ -144,8 +148,6 @@ If a task requires breaking one, the task is wrong: stop and say so.
   machines (named in the footer `scripts/benchmark.sh`/`.bat` write), which
   also re-embed it in README between `<!-- file: BENCHMARK.md -->` and
   `<!-- end BENCHMARK.md -->`. Never commit numbers from another machine.
-- **Registry:** `lib/src/core/registry.dart` is `@Deprecated`; add one entry
-  per new algorithm, never build on it.
 - **A failing test is a finding.** Don't skip, delete or loosen it, and change
   an expected vector only with a cited source proving it wrong.
 - **No `print` or logging in `lib/`.** MAC/digest equality uses

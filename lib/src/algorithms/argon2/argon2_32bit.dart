@@ -28,7 +28,7 @@ const int _address = _input + 256;
 // |            |            |            |            | -> lane p - 1
 // +------------+------------+------------+------------+
 
-class Argon2Internal {
+final class Argon2Internal {
   final Argon2Context ctx;
   final _blockR = Uint32List(256);
   final _blockT = Uint32List(256);

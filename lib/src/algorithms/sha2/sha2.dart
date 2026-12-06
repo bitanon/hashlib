@@ -2,12 +2,11 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'sha2_1024_64bit.dart'
-    if (dart.library.js_interop) 'sha2_1024_32bit.dart'
-    if (dart.library.js) 'sha2_1024_32bit.dart';
+    if (dart.library.js_interop) 'sha2_1024_32bit.dart';
 import 'sha2_512.dart';
 
 /// Implementation of 224-bit hash generator based on 512-bit SHA2.
-class SHA224Hash extends SHA2of512 {
+final class SHA224Hash extends SHA2of512 {
   SHA224Hash()
       : super(
           hashLength: 224 >>> 3,
@@ -25,7 +24,7 @@ class SHA224Hash extends SHA2of512 {
 }
 
 /// Implementation of 256-bit hash generator based on 512-bit SHA2.
-class SHA256Hash extends SHA2of512 {
+final class SHA256Hash extends SHA2of512 {
   SHA256Hash()
       : super(
           hashLength: 256 >>> 3,
@@ -43,7 +42,7 @@ class SHA256Hash extends SHA2of512 {
 }
 
 /// Implementation of 384-bit hash generator based on 1024-bit SHA2.
-class SHA384Hash extends SHA2of1024 {
+final class SHA384Hash extends SHA2of1024 {
   SHA384Hash()
       : super(
           hashLength: 384 >>> 3,
@@ -61,7 +60,7 @@ class SHA384Hash extends SHA2of1024 {
 }
 
 /// Implementation of 512-bit hash generator based on 1024-bit SHA2.
-class SHA512Hash extends SHA2of1024 {
+final class SHA512Hash extends SHA2of1024 {
   SHA512Hash()
       : super(
           hashLength: 512 >>> 3,
@@ -79,7 +78,7 @@ class SHA512Hash extends SHA2of1024 {
 }
 
 /// Implementation of 224-bit hash generator based on 1024-bit SHA2.
-class SHA512t224Hash extends SHA2of1024 {
+final class SHA512t224Hash extends SHA2of1024 {
   SHA512t224Hash()
       : super(
           hashLength: 224 >>> 3,
@@ -97,7 +96,7 @@ class SHA512t224Hash extends SHA2of1024 {
 }
 
 /// Implementation of 256-bit hash generator based on 1024-bit SHA2.
-class SHA512t256Hash extends SHA2of1024 {
+final class SHA512t256Hash extends SHA2of1024 {
   SHA512t256Hash()
       : super(
           hashLength: 256 >>> 3,

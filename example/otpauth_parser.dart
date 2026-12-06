@@ -17,11 +17,12 @@ OTPAuth parse(String keyUri) {
   var secret = fromBase32(query['secret']!);
 
   var algorithm = query['algorithm'] ?? 'SHA1';
-  // ignore: deprecated_member_use_from_same_package
-  var algo = BlockHashRegistry.lookup(algorithm);
-  if (algo == null) {
-    throw ArgumentError('No such algorithm found: $algorithm');
-  }
+  BlockHashBase algo = switch (algorithm.toUpperCase()) {
+    'SHA1' => sha1,
+    'SHA256' => sha256,
+    'SHA512' => sha512,
+    _ => throw ArgumentError('No such algorithm found: $algorithm'),
+  };
 
   int digits = int.parse(query['digits'] ?? '6');
   if (digits < 4 || digits > 10) {
@@ -46,22 +47,22 @@ OTPAuth parse(String keyUri) {
         issuer: issuer,
       );
     case 'hotp':
-      if (!query.containsKey('counter')) {
-        throw ArgumentError('The counter parameter is not present');
+      if (query['counter'] case final value?) {
+        var counter = Uint8List(8);
+        int c = int.parse(value);
+        for (int i = 7; i >= 0; --i, c >>>= 8) {
+          counter[i] = c & 0xFF;
+        }
+        return HOTP(
+          secret,
+          digits: digits,
+          counter: counter,
+          algo: algo,
+          label: label,
+          issuer: issuer,
+        );
       }
-      var counter = Uint8List(8);
-      int c = int.parse(query['counter']!);
-      for (int i = 7; i >= 0; --i, c >>>= 8) {
-        counter[i] = c & 0xFF;
-      }
-      return HOTP(
-        secret,
-        digits: digits,
-        counter: counter,
-        algo: algo,
-        label: label,
-        issuer: issuer,
-      );
+      throw ArgumentError('The counter parameter is not present');
     default:
       throw ArgumentError('Unknown type: ${uri.host}');
   }

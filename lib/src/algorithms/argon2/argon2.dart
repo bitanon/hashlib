@@ -5,8 +5,7 @@ import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 
 import 'argon2_64bit.dart'
-    if (dart.library.js_interop) 'argon2_32bit.dart'
-    if (dart.library.js) 'argon2_32bit.dart';
+    if (dart.library.js_interop) 'argon2_32bit.dart';
 import 'common.dart';
 import 'security.dart';
 
@@ -38,7 +37,7 @@ export 'security.dart';
 ///
 /// [phc]: https://www.password-hashing.net/
 /// [wiki]: https://en.wikipedia.org/wiki/Argon2
-class Argon2 extends KeyDerivatorBase {
+final class Argon2 extends KeyDerivatorBase {
   final Argon2Context _ctx;
 
   @override

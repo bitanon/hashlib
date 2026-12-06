@@ -25,7 +25,7 @@ const _iv = <int>[
 /// [The SM3 Cryptographic Hash Function][rfc].
 ///
 /// [rfc]: https://datatracker.ietf.org/doc/draft-sca-cfrg-sm3/
-class SM3Hash extends BlockHashSink implements ChainingStateSink {
+final class SM3Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final Uint32List state;
 

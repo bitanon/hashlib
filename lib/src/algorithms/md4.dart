@@ -28,7 +28,7 @@ const _rc = <int>[
 /// [MD4 Message-Digest Algorithm][rfc1320].
 ///
 /// [rfc1320]: https://www.ietf.org/rfc/rfc1320.html
-class MD4Hash extends BlockHashSink implements ChainingStateSink {
+final class MD4Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final Uint32List state;
 

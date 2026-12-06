@@ -16,7 +16,7 @@ export 'package:hashlib/src/algorithms/crc/crc16.dart'
 const crc16 = CRC16(CRC16Params.ibm);
 
 /// CRC-16 code generator
-class CRC16 extends HashBase {
+final class CRC16 extends HashBase {
   /// The polynomial parameters defining this CRC-16 variant.
   final CRC16Params params;
 

@@ -37,7 +37,7 @@ const List<int> _cl = streebogCl;
 /// message block or digest.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc6986.html
-class StreebogHash extends BlockHashSink {
+final class StreebogHash extends BlockHashSink {
   final Uint64List _h = Uint64List(8);
   final Uint64List _sigma = Uint64List(8);
   final Uint64List _m = Uint64List(8);

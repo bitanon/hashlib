@@ -36,7 +36,7 @@ const Blake2b blake2b512 = Blake2b._(512 >>> 3);
 /// This implementation is based on the [RFC-7693][rfc]
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
-class Blake2b extends BlockHashBase<Blake2bHash> with MACHashBase<Blake2bHash> {
+final class Blake2b extends BlockHashBase<Blake2bHash> with MACHashBase<Blake2bHash> {
   final List<int>? _key;
   final List<int>? _salt;
   final List<int>? _aad;
@@ -91,7 +91,7 @@ class Blake2b extends BlockHashBase<Blake2bHash> with MACHashBase<Blake2bHash> {
 }
 
 /// A MAC generator based on Blake2b algorithm.
-class Blake2bMAC extends MACHash<Blake2bHash> {
+final class Blake2bMAC extends MACHash<Blake2bHash> {
   /// The number of bytes in the output.
   final int digestSize;
 

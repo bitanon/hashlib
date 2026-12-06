@@ -4,7 +4,7 @@
 import 'keccak/keccak.dart';
 
 /// Implementation of 128-bit arbitrary hash generator based on [KeccakHash].
-class Shake128Hash extends KeccakHash {
+final class Shake128Hash extends KeccakHash {
   /// Create a SHAKE-128 hash generator with arbitrary output size.
   ///
   /// If [outputLengthInBytes] is 0, it will generate an infinite sequence of
@@ -20,7 +20,7 @@ class Shake128Hash extends KeccakHash {
 }
 
 /// Implementation of 256-bit arbitrary hash generator based on [KeccakHash].
-class Shake256Hash extends KeccakHash {
+final class Shake256Hash extends KeccakHash {
   /// Create a SHAKE-256 hash generator with arbitrary output size.
   ///
   /// If [outputLengthInBytes] is 0, it will generate an infinite sequence of

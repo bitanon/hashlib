@@ -165,16 +165,6 @@ abstract class HashBase<T extends HashDigestSink>
     }
   }
 
-  /// Consumes the entire [stream] of string and generates a [HashDigest].
-  ///
-  /// If [encoding] is not specified, the [String.codeUnits] are used.
-  @Deprecated('Use stringStream instead')
-  Future<HashDigest> stringStraem(
-    Stream<String> stream, [
-    Encoding? encoding,
-  ]) =>
-      stringStream(stream, encoding);
-
   @override
   StreamTransformer<RS, RT> cast<RS, RT>() {
     throw UnsupportedError('The transformer do not support casting');

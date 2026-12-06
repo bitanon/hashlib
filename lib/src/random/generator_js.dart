@@ -3,8 +3,7 @@
 
 import 'dart:math' show Random;
 
-import 'generator_js_legacy.dart'
-    if (dart.library.js_interop) 'generator_js_interop.dart';
+import 'generator_js_interop.dart';
 
 const int _pow26 = 0x4000000;
 const int _pow27 = 0x8000000;
@@ -12,7 +11,7 @@ const int _pow32 = 0x100000000;
 const int _pow53 = 0x20000000000000;
 
 /// For Node.js environment + dart2js compiler
-class NodeRandom extends CryptoRandom implements Random {
+final class NodeRandom extends CryptoRandom implements Random {
   @override
   int nextInt(final int max) {
     if (max < 1 || max > _pow32) {

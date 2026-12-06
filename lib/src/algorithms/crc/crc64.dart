@@ -19,7 +19,7 @@ const int _mask32 = 0xFFFFFFFF;
 /// - https://crcmod.sourceforge.net/crcmod.predefined.html
 /// - https://en.wikipedia.org/wiki/Cyclic_redundancy_check
 /// - https://github.com/emn178/js-crc/blob/master/src/models.js
-class CRC64Params {
+final class CRC64Params {
   /// Defined in ISO 3309 (HDLC), Swiss-Prot/TrEMBL.
   ///
   /// Polynomial `0x000000000000001B` (reflected). Check value: `0x46A5A9388A5BEFFE`.
@@ -257,7 +257,7 @@ abstract class CRC64Hash extends HashDigestSink {
 }
 
 /// A CRC-64 code generator with a normal polynomial.
-class CRC64NormalHash extends CRC64Hash {
+final class CRC64NormalHash extends CRC64Hash {
   /// Creates a sink for generating CRC-64 Hash
   CRC64NormalHash(super.params);
 
@@ -270,7 +270,7 @@ class CRC64NormalHash extends CRC64Hash {
 }
 
 /// A CRC-64 code generator with reversed or reflected polynomial.
-class CRC64ReverseHash extends CRC64Hash {
+final class CRC64ReverseHash extends CRC64Hash {
   /// Creates a sink for generating CRC-64 Hash
   CRC64ReverseHash(super.params);
 

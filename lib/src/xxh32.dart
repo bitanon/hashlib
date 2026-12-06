@@ -20,7 +20,7 @@ const XXHash32 xxh32 = XXHash32(0);
 /// [wiki]: https://github.com/Cyan4973/xxHash/wiki/Collision-ratio-comparison
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
-class XXHash32 extends BlockHashBase {
+final class XXHash32 extends BlockHashBase {
   /// The 32-bit seed mixed into the hash.
   final int seed;
 

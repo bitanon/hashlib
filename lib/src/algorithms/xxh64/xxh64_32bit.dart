@@ -24,7 +24,7 @@ const int _p5h = 0x27D4EB2F, _p5l = 0x165667C5;
 ///
 /// This implementation is derived from
 /// https://github.com/easyaspi314/xxhash-clean/blob/master/xxhash64-ref.c
-class XXHash64Sink extends BlockHashSink {
+final class XXHash64Sink extends BlockHashSink {
   final int seed;
 
   @override

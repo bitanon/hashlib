@@ -8,7 +8,7 @@ import 'package:hashlib/src/algorithms/md2/md2_common.dart';
 /// It keeps the 48-byte state in [state] and loops over it. The unrolled
 /// version in `md2_64bit.dart` is faster on node only in some processes:
 /// V8's OSR of its long round loop makes the rest ~30% slower than this.
-class MD2Hash extends MD2HashBase {
+final class MD2Hash extends MD2HashBase {
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
     int i, j, t;

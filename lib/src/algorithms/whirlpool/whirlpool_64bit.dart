@@ -25,7 +25,7 @@ const List<int> _rcl = whirlpoolRCl;
 /// Web VM, but a lot faster.
 ///
 /// [iso]: https://www.iso.org/standard/67116.html
-class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
+final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
   /// The chaining state: eight 64-bit words as big-endian pairs of 32-bit
   /// halves.
   @override

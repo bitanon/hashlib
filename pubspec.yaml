@@ -5,7 +5,7 @@ repository: https://github.com/bitanon/hashlib
 version: 3.0.0
 
 environment:
-  sdk: '>=2.19.0 <4.0.0'
+  sdk: ^3.0.0
 
 platforms:
   android:
@@ -18,8 +18,8 @@ platforms:
 dependencies:
   convertlib: ^3.8.0
 
-# Ranges span the newest release usable on the 2.19 SDK floor up to the
-# current major, so CI on 2.19 still resolves and a new major can't land
+# Ranges span the newest release usable on the 3.0 SDK floor up to the
+# current major, so CI on 3.0 still resolves and a new major can't land
 # unannounced (a new `lints` major would trip `--fatal-infos`).
 dev_dependencies:
   lints: '>=2.0.0 <7.0.0'

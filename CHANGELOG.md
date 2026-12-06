@@ -1,3 +1,19 @@
+# _next_
+
+- [**Breaking Changes**]:
+  - Requires Dart 3.0.
+  - Remove the deprecated `HashRegistry` and `BlockHashRegistry`.
+  - Remove the deprecated `HashBase.stringStraem`; use `stringStream`.
+  - Algorithm classes with no subclasses (sinks such as `SHA256Hash`, and
+    `Blake2b`, `HMAC`, `Argon2`, `Bcrypt`, `PBKDF2`, `Scrypt`, `HKDF`, `TOTP`,
+    `HashlibRandom`, `UUIDv1`..`UUIDv8`, the `*Context`/`*Security`/`*Params`
+    classes, ...) are now `final`: they can no longer be extended or
+    implemented outside the package. The base classes (`HashBase`,
+    `BlockHashBase`, `BlockHashSink`, `HashDigestSink`, `MACHash`,
+    `MACSinkBase`, `KeyDerivatorBase`, `OTPAuth`, `HOTP`, `HashDigest`, ...)
+    stay open.
+- `MACHashBase` is a `mixin class`, so it can still be mixed in.
+
 # 3.0.0
 
 - Bump `convertlib` to `^3.8.0`

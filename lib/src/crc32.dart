@@ -18,7 +18,7 @@ export 'package:hashlib/src/algorithms/crc/crc32.dart'
 const crc32 = CRC32(CRC32Params.ieee);
 
 /// CRC-32 code generator
-class CRC32 extends HashBase {
+final class CRC32 extends HashBase {
   /// The polynomial parameters defining this CRC-32 variant.
   final CRC32Params params;
 

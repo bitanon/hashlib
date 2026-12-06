@@ -19,7 +19,7 @@ const _iv = <int>[
 /// [US Secure Hash Algorithm 1 (SHA1)][rfc3174].
 ///
 /// [rfc3174]: https://www.ietf.org/rfc/rfc3174.html
-class SHA1Hash extends BlockHashSink implements ChainingStateSink {
+final class SHA1Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final Uint32List state;
   final Uint32List chunk;

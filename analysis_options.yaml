@@ -17,7 +17,8 @@ linter:
     - one_member_abstracts
     - cancel_subscriptions
     - avoid_unused_constructor_parameters
-    # - invalid_case_patterns
+    - invalid_case_patterns
+    # Needs Dart 3.7; unknown lints fail `--fatal-infos` on the 3.0 floor.
     # - strict_top_level_inference
 
 analyzer:

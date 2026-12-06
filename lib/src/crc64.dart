@@ -18,7 +18,7 @@ export 'package:hashlib/src/algorithms/crc/crc64.dart'
 const crc64 = CRC64(CRC64Params.iso);
 
 /// CRC-64 code generator
-class CRC64 extends HashBase {
+final class CRC64 extends HashBase {
   /// The polynomial parameters defining this CRC-64 variant.
   final CRC64Params params;
 

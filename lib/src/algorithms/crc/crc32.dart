@@ -14,7 +14,7 @@ const int _mask32 = 0xFFFFFFFF;
 /// - https://pkg.go.dev/hash/crc32
 /// - https://crcmod.sourceforge.net/crcmod.predefined.html
 /// - https://en.wikipedia.org/wiki/Cyclic_redundancy_check
-class CRC32Params {
+final class CRC32Params {
   /// IEEE is by far and away the most common CRC-32 polynomial.
   /// Used by ethernet (IEEE 802.3), v.42, fddi, gzip, zip, png, etc.
   ///
@@ -221,7 +221,7 @@ abstract class CRC32Hash extends HashDigestSink {
 }
 
 /// A CRC-32 code generator with a polynomial.
-class CRC32NormalHash extends CRC32Hash {
+final class CRC32NormalHash extends CRC32Hash {
   /// Creates a sink for generating CRC-32 Hash
   CRC32NormalHash(super.params);
 
@@ -235,7 +235,7 @@ class CRC32NormalHash extends CRC32Hash {
 }
 
 /// A CRC-32 code generator with a reversed or reflected polynomial.
-class CRC32ReverseHash extends CRC32Hash {
+final class CRC32ReverseHash extends CRC32Hash {
   /// Creates a sink for generating CRC-32 Hash
   CRC32ReverseHash(super.params);
 

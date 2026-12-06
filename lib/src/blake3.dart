@@ -25,7 +25,7 @@ const Blake3 blake3 = Blake3._(32);
 ///
 /// [spec]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
 /// [vectors]: https://github.com/BLAKE3-team/BLAKE3/blob/master/test_vectors/test_vectors.json
-class Blake3 extends BlockHashBase<Blake3Hash> with MACHashBase<Blake3Hash> {
+final class Blake3 extends BlockHashBase<Blake3Hash> with MACHashBase<Blake3Hash> {
   /// The output length in bytes.
   final int outputLength;
 
@@ -72,7 +72,7 @@ class Blake3 extends BlockHashBase<Blake3Hash> with MACHashBase<Blake3Hash> {
 }
 
 /// The keyed hashing mode of [Blake3], a MAC with a 32-byte key.
-class Blake3MAC extends MACHash<Blake3Hash> {
+final class Blake3MAC extends MACHash<Blake3Hash> {
   /// The output length in bytes.
   final int outputLength;
 

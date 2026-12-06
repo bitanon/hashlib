@@ -46,7 +46,7 @@ int _mix(int a, int b) {
 ///
 /// This implementation is derived from
 /// https://github.com/Nicoshev/rapidhash/blob/master/rapidhash.h
-class RapidhashSink extends BlockHashSink {
+final class RapidhashSink extends BlockHashSink {
   /// The 64-bit seed.
   final int seed;
 

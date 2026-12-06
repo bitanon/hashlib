@@ -17,7 +17,7 @@ const int _mask26 = 0x03FFFFFF;
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc8439.html
 /// [pdf]: https://cr.yp.to/mac/poly1305-20050329.pdf
-class Poly1305Sink extends BlockHashSink implements MACSinkBase {
+final class Poly1305Sink extends BlockHashSink implements MACSinkBase {
   // secret key: r
   int _r0 = 0;
   int _r1 = 0;

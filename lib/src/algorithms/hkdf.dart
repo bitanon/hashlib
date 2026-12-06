@@ -27,7 +27,7 @@ import 'package:hashlib/src/core/mac_base.dart';
 /// for passwords.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc5869
-class HKDF extends KeyDerivatorBase {
+final class HKDF extends KeyDerivatorBase {
   @override
   String get name => '${algo.name}/HKDF';
 

@@ -32,7 +32,7 @@ class _HMAC<T extends BlockHashBase> extends HashBase<HMACSink<T>>
 
 /// HMAC is a hash-based message authentication code that can be used to
 /// simultaneously verify both the data integrity and authenticity of a message.
-class HMAC<T extends BlockHashBase> extends MACHash<HMACSink<T>> {
+final class HMAC<T extends BlockHashBase> extends MACHash<HMACSink<T>> {
   /// The algorithm for the MAC generation
   final T algo;
 

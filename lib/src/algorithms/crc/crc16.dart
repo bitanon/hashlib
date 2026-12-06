@@ -14,7 +14,7 @@ const int _mask16 = 0xFFFF;
 /// - https://docs.rs/crate/crc16
 /// - https://crcmod.sourceforge.net/crcmod.predefined.html
 /// - https://en.wikipedia.org/wiki/Cyclic_redundancy_check
-class CRC16Params {
+final class CRC16Params {
   // 0x8005 group
 
   /// `CRC-16/ARC` with polynomial `0x8005` (reflected). Check value: `0xBB3D`.
@@ -265,7 +265,7 @@ abstract class CRC16Hash extends HashDigestSink {
 }
 
 /// A CRC-16 code generator with a polynomial.
-class CRC16NormalHash extends CRC16Hash {
+final class CRC16NormalHash extends CRC16Hash {
   /// Creates a sink for generating CRC-16 Hash
   CRC16NormalHash(super.params);
 
@@ -279,7 +279,7 @@ class CRC16NormalHash extends CRC16Hash {
 }
 
 /// A CRC-16 code generator with a reversed or reflected polynomial.
-class CRC16ReverseHash extends CRC16Hash {
+final class CRC16ReverseHash extends CRC16Hash {
   /// Creates a sink for generating CRC-16 Hash
   CRC16ReverseHash(super.params);
 

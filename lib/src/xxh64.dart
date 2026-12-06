@@ -24,7 +24,7 @@ const XXHash64 xxh64 = XXHash64(0);
 /// within the 53-bit integer range of the platform.**
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
-class XXHash64 extends BlockHashBase {
+final class XXHash64 extends BlockHashBase {
   /// The 64-bit seed mixed into the hash.
   final int seed;
 

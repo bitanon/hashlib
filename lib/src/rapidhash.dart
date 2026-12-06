@@ -29,7 +29,7 @@ const Rapidhash rapidhash = Rapidhash(0);
 /// be within the 53-bit integer range of the platform.**
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
-class Rapidhash extends BlockHashBase {
+final class Rapidhash extends BlockHashBase {
   /// The 64-bit seed mixed into the hash.
   final int seed;
 

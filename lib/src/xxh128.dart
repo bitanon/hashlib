@@ -30,7 +30,7 @@ const XXH128 xxh3_128 = xxh128;
 /// within the 53-bit integer range of the platform.**
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
-class XXH128 extends BlockHashBase {
+final class XXH128 extends BlockHashBase {
   /// The 64-bit seed mixed into the hash. Ignored when a [secret] is given.
   final int seed;
 

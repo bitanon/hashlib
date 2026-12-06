@@ -27,7 +27,7 @@ const List<int> _rcl = whirlpoolRCl;
 /// implementation. Every 64-bit word is held in a [Uint64] register.
 ///
 /// [iso]: https://www.iso.org/standard/67116.html
-class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
+final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
   /// The chaining state: eight 64-bit words as big-endian pairs of 32-bit
   /// halves.
   @override

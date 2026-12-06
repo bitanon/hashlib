@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:convertlib/convertlib.dart';
-import 'package:hashlib/src/algorithms/md5/md5.dart';
+import 'package:hashlib/src/algorithms/md5.dart';
 import 'package:hashlib/src/random.dart';
 
 import 'uuid_format.dart';
@@ -23,7 +23,7 @@ import 'uuid_format.dart';
 */
 
 /// Implementation of Universally Unique Identifier version 3
-class UUIDv3 {
+final class UUIDv3 {
   const UUIDv3();
 
   /// UUIDv3 values are created by computing an MD5 hash over a given

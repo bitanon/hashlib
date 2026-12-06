@@ -9,7 +9,7 @@ import 'package:hashlib/src/algorithms/md2/md2_common.dart';
 /// round are written out, which is ~10% faster than looping over [state]
 /// (AOT, x64). Unrolling the 18 rounds as well is pointless: on the web it
 /// made V8 refuse to optimize the function (10x slower).
-class MD2Hash extends MD2HashBase {
+final class MD2Hash extends MD2HashBase {
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
     int t, i;

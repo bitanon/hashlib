@@ -39,7 +39,7 @@ Create `lib/src/algorithms/<family>/<name>.dart` (or flat
 - Copyright header (current year):
   `// Copyright (c) 2026, Sudipto Chandra` /
   `// All rights reserved. Check LICENSE file for details.`
-- `class <Name>Hash extends BlockHashSink` (or `MACSinkBase` /
+- `final class <Name>Hash extends BlockHashSink` (or `MACSinkBase` /
   `KeyDerivatorBase`), implementing `hashLength`, `$update`, `$finalize`,
   and a `reset()` that fully restores initial state.
 - Performance idioms are mandatory, not optional: state in
@@ -54,12 +54,11 @@ Create `lib/src/algorithms/<family>/<name>.dart` (or flat
 **If the algorithm uses 64-bit words**, write THREE files:
 `<name>_64bit.dart` (native ints, VM), `<name>_32bit.dart` (lo/hi 32-bit
 pairs, JS-safe), and the dispatcher `<name>.dart`, copied from
-`algorithms/blake2/blake2b.dart` so it lists both web conditions:
+`algorithms/blake2/blake2b.dart`:
 
 ```dart
 export '<name>_64bit.dart'
-    if (dart.library.js_interop) '<name>_32bit.dart'
-    if (dart.library.js) '<name>_32bit.dart';
+    if (dart.library.js_interop) '<name>_32bit.dart';
 ```
 
 `dart.library.js_interop` is also true on dart2wasm, so wasm runs the
@@ -121,9 +120,7 @@ Then register it everywhere:
 
 1. `lib/src/hashlib.dart` — add `export 'src/<name>.dart';` in alphabetical
    order. (This is what makes it public.)
-2. `lib/src/core/registry.dart` — add `_norm(<name>.name): <name>,` to
-   `_buildRegistry()`, plus common aliases. (Deprecated but maintained.)
-3. Re-export the sink from the wrapper if advanced users need it
+2. Re-export the sink from the wrapper if advanced users need it
    (`export 'algorithms/.../<name>.dart' show <Name>Hash;` — see blake2b.dart).
 
 ## Phase 3 — Tests
@@ -140,7 +137,7 @@ Then register it everywhere:
   0..99 where applicable), `reset()` reuse.
 - If crypto / pointycastle / hash implements it:
   `test/compare/compare_<name>_test.dart` tagged
-  `// ignore: library_annotations` + `@Tags(['vm-only'])`, comparing over
+  `@Tags(['vm-only'])` on a `library;` directive, comparing over
   random inputs of lengths 0–99 (copy `compare_md5_test.dart`).
 - If 64-bit twins exist: the KAT map runs on all platforms (do NOT tag it
   vm-only unless it needs dart:io) — that is exactly what proves the \_32bit
@@ -166,4 +163,4 @@ Then register it everywhere:
 Run the `preflight` skill, including the twins gate when there are twins and
 the coverage gate. Then report each phase above as done (or why not), plus
 which vector source each test cites. Leave everything uncommitted (AGENTS.md
-hard rule 7).
+hard rule 8).

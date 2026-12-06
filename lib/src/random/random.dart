@@ -24,7 +24,7 @@ const List<int> _punctuations = [
 ];
 
 /// Provides a generator for secure random values
-class HashlibRandom {
+final class HashlibRandom {
   final NextIntFunction _nextInt;
 
   /// Create a instance with custom generator

@@ -5,7 +5,7 @@ import 'keccak/keccak.dart';
 
 /// Implementation of 224-bit hash generator based on [KeccakHash]
 /// with SHA3 padding.
-class SHA3d224Hash extends KeccakHash {
+final class SHA3d224Hash extends KeccakHash {
   SHA3d224Hash()
       : super(
           stateSize: 224 >>> 3,
@@ -15,7 +15,7 @@ class SHA3d224Hash extends KeccakHash {
 
 /// Implementation of 256-bit hash generator based on [KeccakHash]
 /// with SHA3 padding.
-class SHA3d256Hash extends KeccakHash {
+final class SHA3d256Hash extends KeccakHash {
   SHA3d256Hash()
       : super(
           stateSize: 256 >>> 3,
@@ -25,7 +25,7 @@ class SHA3d256Hash extends KeccakHash {
 
 /// Implementation of 384-bit hash generator based on [KeccakHash]
 /// with SHA3 padding.
-class SHA3d384Hash extends KeccakHash {
+final class SHA3d384Hash extends KeccakHash {
   SHA3d384Hash()
       : super(
           stateSize: 384 >>> 3,
@@ -35,7 +35,7 @@ class SHA3d384Hash extends KeccakHash {
 
 /// Implementation of 512-bit hash generator based on [KeccakHash]
 /// with SHA3 padding.
-class SHA3d512Hash extends KeccakHash {
+final class SHA3d512Hash extends KeccakHash {
   SHA3d512Hash()
       : super(
           stateSize: 512 >>> 3,

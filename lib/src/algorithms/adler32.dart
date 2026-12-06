@@ -15,7 +15,7 @@ const int _nmax = 5552;
 /// Specification version 3.3 ][rfc]
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc1950.html
-class Adler32Hash extends HashDigestSink {
+final class Adler32Hash extends HashDigestSink {
   int a = 1, b = 0;
 
   Adler32Hash();

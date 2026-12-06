@@ -12,7 +12,7 @@ import 'package:hashlib/src/sha512.dart';
 import 'pbkdf2.dart';
 
 /// This contains some recommended parameters for [PBKDF2] algorithm.
-class PBKDF2Security {
+final class PBKDF2Security {
   /// A descriptive name for this security profile.
   final String name;
 

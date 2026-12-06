@@ -57,7 +57,7 @@ Uint8List _copyBytes(List<int> bytes) {
 
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
-class XXH3Sink128bit extends BlockHashSink {
+final class XXH3Sink128bit extends BlockHashSink {
   final int seed;
   final int rounds;
   final Uint8List secret;

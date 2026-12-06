@@ -35,18 +35,12 @@ enum Argon2Type {
   const Argon2Type._(this.name);
 
   /// Gets the type from string name
-  static Argon2Type fromName(String name) {
-    switch (name) {
-      case 'argon2d':
-        return Argon2Type.argon2d;
-      case 'argon2i':
-        return Argon2Type.argon2i;
-      case 'argon2id':
-        return Argon2Type.argon2id;
-      default:
-        throw ArgumentError('Unknown type');
-    }
-  }
+  static Argon2Type fromName(String name) => switch (name) {
+        'argon2d' => Argon2Type.argon2d,
+        'argon2i' => Argon2Type.argon2i,
+        'argon2id' => Argon2Type.argon2id,
+        _ => throw ArgumentError('Unknown type'),
+      };
 }
 
 /// The Argon2 versions
@@ -60,20 +54,15 @@ enum Argon2Version {
   const Argon2Version._(this.value);
 
   /// Gets the version from integer value
-  static Argon2Version fromValue(int value) {
-    switch (value) {
-      case 0x10:
-        return Argon2Version.v10;
-      case 0x13:
-        return Argon2Version.v13;
-      default:
-        throw ArgumentError('Unknown version');
-    }
-  }
+  static Argon2Version fromValue(int value) => switch (value) {
+        0x10 => Argon2Version.v10,
+        0x13 => Argon2Version.v13,
+        _ => throw ArgumentError('Unknown version'),
+      };
 }
 
 /// The HashDigest for Argon2 with [Argon2Context]
-class Argon2HashDigest extends HashDigest {
+final class Argon2HashDigest extends HashDigest {
   /// The Argon2 configuration that produced this digest.
   final Argon2Context ctx;
 
@@ -88,7 +77,7 @@ class Argon2HashDigest extends HashDigest {
 }
 
 /// The configuration used by the **Argon2** algorithm
-class Argon2Context {
+final class Argon2Context {
   /// Argon2 Hash Type
   final Argon2Type type;
 

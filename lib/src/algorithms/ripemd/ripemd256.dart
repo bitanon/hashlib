@@ -25,7 +25,7 @@ const _iv = <int>[
 /// [RIPEMD-256][bc].
 ///
 /// [bc]: https://github.com/bcgit/bc-java/blob/master/core/src/main/java/org/bouncycastle/crypto/digests/RIPEMD256Digest.java
-class RIPEMD256Hash extends BlockHashSink implements ChainingStateSink {
+final class RIPEMD256Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final Uint32List state;
 

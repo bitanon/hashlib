@@ -8,7 +8,7 @@ import 'argon2.dart';
 ///
 /// It is best to try out different combinations of these values to achieve the
 /// desired runtime on a target machine.
-class Argon2Security {
+final class Argon2Security {
   /// A descriptive name for this security profile.
   final String name;
 

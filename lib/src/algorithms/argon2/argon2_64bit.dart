@@ -23,7 +23,7 @@ const int _mask32 = 0xFFFFFFFF;
 // |            |            |            |            | -> lane p - 1
 // +------------+------------+------------+------------+
 
-class Argon2Internal {
+final class Argon2Internal {
   final Argon2Context ctx;
   final _hash0 = Uint8List(64 + 8);
   final _blockR = Uint64List(128);

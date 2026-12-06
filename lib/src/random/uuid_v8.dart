@@ -21,7 +21,7 @@ const int _pow32 = 0x100000000;
 */
 
 /// Implementation of Universally Unique Identifier version 8
-class UUIDv8 {
+final class UUIDv8 {
   const UUIDv8();
 
   /// UUIDv8 provides a format for experimental or vendor-specific use cases.

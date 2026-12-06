@@ -46,7 +46,7 @@ int _mulLow32(int a, int b) {
 ///
 /// Instances are mutable registers: allocate them once (e.g. as fields) and
 /// reuse them in hot loops instead of creating new ones.
-class Uint64 {
+final class Uint64 {
   /// The high 32 bits.
   int hi;
 

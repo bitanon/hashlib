@@ -1,8 +1,8 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-// ignore: library_annotations
 @Tags(['vm-only'])
+library;
 
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';

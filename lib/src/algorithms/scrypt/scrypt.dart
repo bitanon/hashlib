@@ -26,7 +26,7 @@ const int _mask32 = 0xFFFFFFFF;
 /// the properties of the algorithm.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc7914.html
-class Scrypt extends KeyDerivatorBase {
+final class Scrypt extends KeyDerivatorBase {
   @override
   final String name = 'Scrypt';
 

@@ -10,7 +10,7 @@ import 'package:hashlib/src/core/mac_base.dart';
 /// [HMAC: Keyed-Hashing for Message Authentication][rfc2104].
 ///
 /// [rfc2104]: https://www.ietf.org/rfc/rfc2104.html
-class HMACSink<T extends BlockHashBase> extends MACSinkBase {
+final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   final BlockHashSink _sink;
 
   @override

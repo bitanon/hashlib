@@ -13,7 +13,6 @@ export 'core/hash_digest.dart';
 export 'core/kdf_base.dart';
 export 'core/mac_base.dart';
 export 'core/otpauth.dart';
-export 'core/registry.dart';
 export 'crc16.dart';
 export 'crc32.dart';
 export 'crc64.dart';

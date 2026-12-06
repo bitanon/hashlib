@@ -14,7 +14,7 @@ import 'xxh3_common_32bit.dart';
 ///
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
-class XXH3Sink64bit extends XXH3SinkBase32 {
+final class XXH3Sink64bit extends XXH3SinkBase32 {
   @override
   final int hashLength = 8;
 

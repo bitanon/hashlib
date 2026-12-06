@@ -67,7 +67,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        sdk: ${{ fromJSON(inputs.release && '["stable","2.19","beta"]' || '["stable","2.19"]') }}
+        sdk: ${{ fromJSON(inputs.release && '["stable","3.0","beta"]' || '["stable","3.0"]') }}
         platform: ['vm', 'node']
         exclude:
           # beta runs only on Linux VM
@@ -77,9 +77,9 @@ jobs:
             os: windows-latest
           - sdk: 'beta'
             platform: 'node'
-          - sdk: '2.19'
+          - sdk: '3.0'
             os: macos-latest
-          - sdk: '2.19'
+          - sdk: '3.0'
             platform: 'node'
             os: windows-latest
     runs-on: ${{ matrix.os }}
@@ -117,14 +117,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        sdk: ${{ fromJSON(inputs.release && '["stable","2.19","beta"]' || '["stable","2.19"]') }}
+        sdk: ${{ fromJSON(inputs.release && '["stable","3.0","beta"]' || '["stable","3.0"]') }}
         exclude:
           # beta runs only on Linux
           - sdk: 'beta'
             os: macos-latest
           - sdk: 'beta'
             os: windows-latest
-          - sdk: '2.19'
+          - sdk: '3.0'
             os: macos-latest
     runs-on: ${{ matrix.os }}
     steps:

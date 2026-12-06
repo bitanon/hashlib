@@ -4,7 +4,7 @@
 import 'bcrypt.dart';
 
 /// This contains some recommended parameters for [Bcrypt] algorithm.
-class BcryptSecurity {
+final class BcryptSecurity {
   /// A descriptive name for this security profile.
   final String name;
 

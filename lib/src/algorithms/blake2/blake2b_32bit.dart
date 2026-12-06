@@ -97,7 +97,7 @@ const int _w15 = _w14 + 2;
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
 /// [blake2]: https://github.com/BLAKE2/BLAKE2/blob/master/ref/blake2b-ref.c
-class Blake2bHash extends BlockHashSink implements MACSinkBase {
+final class Blake2bHash extends BlockHashSink implements MACSinkBase {
   /// The optional secret key used for keyed hashing (MAC).
   final List<int>? key;
   late int _s0, _s1, _s2, _s3, _s4, _s5, _s6, _s7;
