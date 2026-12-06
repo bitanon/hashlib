@@ -5,6 +5,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
@@ -14,6 +15,10 @@ import 'package:test/test.dart';
 
 void main() {
   group('SM3 comparison', () {
+    test('with single letter -pc', () {
+      pc_sm3.SM3Digest().process(Uint8List.fromList("a".codeUnits));
+    });
+
     test('with pointy-castle', () {
       for (int i = 0; i < 100; ++i) {
         final data = randomBytes(i);

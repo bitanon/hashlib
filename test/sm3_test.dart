@@ -3,11 +3,9 @@
 
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
-import 'package:pointycastle/digests/sm3.dart' as pc_sm3;
 
 final tests = {
   "": "1ab21d8355cfa17f8e61194831e81a8f22bec8c728fefb747ed035eb5082aa2b",
@@ -42,10 +40,6 @@ void main() {
   group('SM3 test', () {
     test('with empty string', () {
       expect(sm3sum(""), tests[""]);
-    });
-
-    test('with single letter -pc', () {
-      pc_sm3.SM3Digest().process(Uint8List.fromList("a".codeUnits));
     });
 
     test('with single letter', () {
