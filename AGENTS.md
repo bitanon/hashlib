@@ -122,8 +122,12 @@ If a task requires breaking one, the task is wrong: stop and say so.
 - **Errors:** `ArgumentError` (bad lengths/values), `StateError` (use after
   close), `UnsupportedError` (platform gaps); never throw strings.
 - **Lints:** no new `// ignore:`. Sanctioned only:
-  `constant_identifier_names` (`hmac_sha256`). Put `@Tags` on a `library;`
-  directive. `strict_top_level_inference` stays off until the floor is 3.7.
+  `constant_identifier_names` (`hmac_sha256`), and `deprecated_member_use`
+  in `lib/src/random/generator_js_legacy.dart` (Dart 3.0's Node RNG needs
+  `dart:js`; drop that fallback when the floor reaches 3.1). Put `@Tags` on
+  a `library;` directive. `public_member_api_docs` is on: every public
+  member, sink fields and `$`-members included, needs dartdoc.
+  `strict_top_level_inference` stays off until the floor is 3.7.
 - **Tests:** one `test/<algo>_test.dart` with a `final tests = {input: hex}`
   map, then groups for vectors, streams and argument validation. **Every
   vector cites its source** (RFC/FIPS/NIST CAVP/reference repo); if none

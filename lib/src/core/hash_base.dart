@@ -15,21 +15,18 @@ abstract class HashDigestSink implements Sink<List<int>> {
   /// Creates a new hash-digest sink in its initial state.
   HashDigestSink();
 
-  /// The flag tracking if the [digest] is called once.
-  bool _closed = false;
-
-  /// The message digest (available after the [digest] call)
-  late HashDigest _digest;
+  /// The message digest, set by the first [digest] call; `null` while open.
+  HashDigest? _digest;
 
   /// Returns true if the sink is closed, false otherwise
-  bool get closed => _closed;
+  bool get closed => _digest != null;
 
   /// The length of generated hash in bytes
   int get hashLength;
 
   /// Resets the current state to start from fresh state
   void reset() {
-    _closed = false;
+    _digest = null;
   }
 
   /// Adds [data] to the message-digest.
@@ -37,7 +34,7 @@ abstract class HashDigestSink implements Sink<List<int>> {
   /// Throws [StateError], if it is called after closing the digest.
   @override
   void add(List<int> data, [int start = 0, int? end]) {
-    if (_closed) {
+    if (_digest != null) {
       throw StateError('The message-digest is already closed');
     }
     $process(data, start, end ?? data.length);
@@ -48,10 +45,7 @@ abstract class HashDigestSink implements Sink<List<int>> {
 
   /// Finalizes the message-digest and returns a [HashDigest]
   HashDigest digest() {
-    if (_closed) return _digest;
-    _digest = HashDigest($finalize());
-    _closed = true;
-    return _digest;
+    return _digest ??= HashDigest($finalize());
   }
 
   /// Finalizes the message digest with the remaining message block,
