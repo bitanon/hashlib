@@ -16,7 +16,10 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   @override
   late final int hashLength = _sink.hashLength;
 
+  /// The key padded to the block length, XORed with `0x36`.
   late final innerKey = Uint8List(_sink.blockLength);
+
+  /// The key padded to the block length, XORed with `0x5c`.
   late final outerKey = Uint8List(_sink.blockLength);
 
   // The sink's chaining state after the inner and the outer padded key, when
@@ -25,6 +28,7 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   Uint32List? _outerState;
   Uint32List? _chain; // the sink's state, when it is a [ChainingStateSink]
 
+  /// Creates an HMAC sink over [algo] keyed by [key].
   HMACSink(
     T algo,
     Uint8List key,

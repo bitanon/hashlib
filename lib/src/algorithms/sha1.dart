@@ -22,11 +22,14 @@ const _iv = <int>[
 final class SHA1Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final Uint32List state;
+
+  /// The 80-word message schedule.
   final Uint32List chunk;
 
   @override
   final int hashLength;
 
+  /// Creates a sink in its initial state.
   SHA1Hash()
       : chunk = Uint32List(80),
         hashLength = 160 >>> 3,

@@ -3,7 +3,10 @@
 
 import 'dart:math' show Random;
 
-import 'generator_js_interop.dart';
+// Dart 3.0's `dart:js_interop` has no `@staticInterop`. Both it and
+// `dart:js_interop_unsafe` arrived in 3.1, so the latter picks the typed file.
+import 'generator_js_legacy.dart'
+    if (dart.library.js_interop_unsafe) 'generator_js_interop.dart';
 
 const int _pow26 = 0x4000000;
 const int _pow27 = 0x8000000;

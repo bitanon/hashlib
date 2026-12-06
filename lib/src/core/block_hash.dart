@@ -91,7 +91,7 @@ abstract class BlockHashSink extends HashDigestSink {
 ///
 /// HMAC uses it to save the state after hashing a padded key once, and
 /// restore it on every reset instead of hashing the key again.
-abstract class ChainingStateSink {
+abstract interface class ChainingStateSink {
   /// The chaining state, updated after every block.
   Uint32List get state;
 }

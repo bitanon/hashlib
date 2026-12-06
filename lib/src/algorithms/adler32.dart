@@ -16,8 +16,10 @@ const int _nmax = 5552;
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc1950.html
 final class Adler32Hash extends HashDigestSink {
+  /// The two running sums: [a] of the bytes, [b] of the [a] values.
   int a = 1, b = 0;
 
+  /// Creates an Adler-32 sink in its initial state.
   Adler32Hash();
 
   @override

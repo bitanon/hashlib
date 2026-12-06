@@ -45,9 +45,12 @@ const List<int> _k = [
 /// [rfc6234]: https://www.ietf.org/rfc/rfc6234.html
 /// [fips180]: https://csrc.nist.gov/publications/detail/fips/180/4/final
 class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
+  /// The initial hash value.
   final List<int> seed;
   @override
   final Uint32List state;
+
+  /// The 80-word message schedule.
   final Uint64List chunk;
 
   @override

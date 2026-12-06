@@ -8,15 +8,25 @@ import 'package:hashlib/src/core/block_hash.dart';
 /// This implementation is derived from
 /// https://github.com/easyaspi314/xxhash-clean/blob/master/xxhash64-ref.c
 final class XXHash64Sink extends BlockHashSink {
+  /// The seed of this hash.
   final int seed;
 
   @override
   final int hashLength = 8;
 
+  /// The first 64-bit xxHash prime.
   static const int prime64_1 = 0x9E3779B185EBCA87;
+
+  /// The second 64-bit xxHash prime.
   static const int prime64_2 = 0xC2B2AE3D27D4EB4F;
+
+  /// The third 64-bit xxHash prime.
   static const int prime64_3 = 0x165667B19E3779F9;
+
+  /// The fourth 64-bit xxHash prime.
   static const int prime64_4 = 0x85EBCA77C2B2AE63;
+
+  /// The fifth 64-bit xxHash prime.
   static const int prime64_5 = 0x27D4EB2F165667C5;
 
   int _acc1 = 0;
@@ -24,8 +34,10 @@ final class XXHash64Sink extends BlockHashSink {
   int _acc3 = 0;
   int _acc4 = 0;
 
+  /// The block buffer viewed as 64-bit words.
   late final Uint64List qbuffer = Uint64List.view(buffer.buffer);
 
+  /// Creates a sink with the given [seed].
   XXHash64Sink(this.seed) : super(32) {
     reset();
   }

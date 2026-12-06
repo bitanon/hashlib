@@ -179,7 +179,7 @@ final class CRC64Params {
 }
 
 /// A CRC-64 code generator with a polynomial.
-abstract class CRC64Hash extends HashDigestSink {
+abstract final class CRC64Hash extends HashDigestSink {
   /// The most significant 32 bits of the generator polynomial.
   final int polyHigh;
 

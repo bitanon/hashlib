@@ -210,7 +210,7 @@ final class CRC16Params {
 }
 
 /// A CRC-16 code generator with a polynomial.
-abstract class CRC16Hash extends HashDigestSink {
+abstract final class CRC16Hash extends HashDigestSink {
   /// The initial value of the CRC register.
   final int seed;
 

@@ -22,6 +22,7 @@ const int _pow32 = 0x100000000;
 
 /// Implementation of Universally Unique Identifier version 6
 final class UUIDv6 {
+  /// Creates a UUID version 6 generator.
   const UUIDv6();
 
   static const int _g0 = 0x13814000;

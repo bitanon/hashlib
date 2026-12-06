@@ -22,6 +22,7 @@ const int _pow32 = 0x100000000;
 
 /// Implementation of Universally Unique Identifier version 4
 final class UUIDv4 {
+  /// Creates a UUID version 4 generator.
   const UUIDv4();
 
   /// UUIDv4 is meant for generating UUIDs from random numbers.

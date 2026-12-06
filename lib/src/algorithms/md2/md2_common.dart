@@ -65,6 +65,7 @@ abstract class MD2HashBase extends BlockHashSink {
   @override
   final int hashLength;
 
+  /// Creates a sink in its initial state.
   MD2HashBase()
       : hashLength = 128 >>> 3,
         super(16);

@@ -25,6 +25,7 @@ const int _p5h = 0x27D4EB2F, _p5l = 0x165667C5;
 /// This implementation is derived from
 /// https://github.com/easyaspi314/xxhash-clean/blob/master/xxhash64-ref.c
 final class XXHash64Sink extends BlockHashSink {
+  /// The seed of this hash.
   final int seed;
 
   @override
@@ -38,6 +39,7 @@ final class XXHash64Sink extends BlockHashSink {
   final Uint64 _hash = Uint64();
   final Uint64 _tmp = Uint64();
 
+  /// Creates a sink with the given [seed].
   XXHash64Sink(this.seed)
       : _seed = Uint64.of(seed),
         super(32) {

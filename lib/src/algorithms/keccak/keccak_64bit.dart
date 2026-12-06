@@ -72,13 +72,24 @@ const List<int> _rc = <int>[
 /// [keccak]: https://github.com/Legrandin/pycryptodome/blob/master/src/keccak.c
 /// [tiny_sha3]: https://github.com/mjosaarinen/tiny_sha3/blob/master/sha3.c
 class KeccakHash extends BlockHashSink {
+  /// Half the capacity in bytes: the rate is `200 - 2 * stateSize`.
   final int stateSize;
+
+  /// The domain-separation byte appended before the final padding.
   final int paddingByte;
+
+  /// The 1600-bit state as 64-bit words.
   late final Uint64List qstate = Uint64List.view(buffer.buffer);
 
   @override
   final int hashLength;
 
+  /// Creates a Keccak sink.
+  ///
+  /// Parameters:
+  /// - [stateSize] is half the capacity in bytes, `(200 - rate) / 2`.
+  /// - [paddingByte] is the domain-separation byte.
+  /// - [outputSize] is the digest length in bytes; it defaults to [stateSize].
   KeccakHash({
     required this.stateSize,
     required this.paddingByte,

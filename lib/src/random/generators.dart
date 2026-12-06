@@ -32,11 +32,23 @@ enum RNG {
   /// The platform's cryptographically secure generator. It cannot be seeded:
   /// a seed is ignored.
   secure,
+
+  /// `dart:math`'s [Random], seeded with the seed or a random one.
   system,
+
+  /// Keccak-f\[1600\] permutations over a seeded state.
   keccak,
+
+  /// SHA-256 over a seeded state.
   sha256,
+
+  /// MD5 over a seeded state.
   md5,
+
+  /// XXH64 over a seeded state.
   xxh64,
+
+  /// SM3 over a seeded state.
   sm3;
 
   /// Gets the function returning the next 32-bit integer by this RNG

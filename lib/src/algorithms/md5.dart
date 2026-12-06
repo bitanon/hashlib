@@ -47,6 +47,7 @@ final class MD5Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final int hashLength;
 
+  /// Creates a sink in its initial state.
   MD5Hash()
       : state = Uint32List(4),
         hashLength = 128 >>> 3,

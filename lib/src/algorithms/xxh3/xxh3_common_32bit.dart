@@ -6,25 +6,41 @@ import 'dart:typed_data';
 import 'package:hashlib/src/core/uint64.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 
+/// The stripe length in bytes.
 const int stripeLen = 64;
+
+/// The longest input hashed without the striped loop.
 const int midsizeMax = 240;
+
+/// The shortest secret accepted.
 const int minSecretSize = 136;
 
+/// The first 32-bit xxHash prime.
 const int prime32_1 = 0x9E3779B1;
+
+/// The second 32-bit xxHash prime.
 const int prime32_2 = 0x85EBCA77;
+
+/// The third 32-bit xxHash prime.
 const int prime32_3 = 0xC2B2AE3D;
 // prime64_1 = 0x9E3779B185EBCA87
+/// The high and low halves of `prime64_1 = 0x9E3779B185EBCA87`.
 const int p1h = 0x9E3779B1, p1l = 0x85EBCA87;
 // prime64_2 = 0xC2B2AE3D27D4EB4F
+/// The high and low halves of `prime64_2 = 0xC2B2AE3D27D4EB4F`.
 const int p2h = 0xC2B2AE3D, p2l = 0x27D4EB4F;
 // prime64_3 = 0x165667B19E3779F9
+/// The high and low halves of `prime64_3 = 0x165667B19E3779F9`.
 const int p3h = 0x165667B1, p3l = 0x9E3779F9;
 // prime64_4 = 0x85EBCA77C2B2AE63
+/// The high and low halves of `prime64_4 = 0x85EBCA77C2B2AE63`.
 const int p4h = 0x85EBCA77, p4l = 0xC2B2AE63;
 // prime64_5 = 0x27D4EB2F165667C5
+/// The high and low halves of `prime64_5 = 0x27D4EB2F165667C5`.
 const int p5h = 0x27D4EB2F, p5l = 0x165667C5;
 
 // Pseudorandom secret taken directly from FARSH (little-endian)
+/// The default secret, taken from FARSH (little-endian).
 const List<int> kSecret = <int>[
   0xb8, 0xfe, 0x6c, 0x39, 0x23, 0xa4, 0x4b, 0xbe, 0x7c, 0x01, 0x81, 0x2c, //
   0xf7, 0x21, 0xad, 0x1c, 0xde, 0xd4, 0x6d, 0xe9, 0x83, 0x90, 0x97, 0xdb,
@@ -79,20 +95,41 @@ Uint8List copySecret(List<int>? secret) {
 /// without 64-bit integers (the web). It mirrors the 64-bit implementations
 /// in `xxh3_64_64bit.dart` and `xxh3_128_64bit.dart` operation by operation.
 abstract class XXH3SinkBase32 extends BlockHashSink {
+  /// The seed of this hash.
   final int seed;
+
+  /// The number of stripes in one block: `(secret length - 64) / 8`.
   final int rounds;
+
+  /// The secret used to scramble the input.
   final Uint8List secret;
+
+  /// The [seed] as a [Uint64].
   final Uint64 seed64;
+
+  /// The [secret] viewed as [ByteData], for unaligned reads.
   late final ByteData secretBD = secret.buffer.asByteData();
+
+  /// The eight 64-bit accumulators.
   final List<Uint64> acc = List<Uint64>.generate(8, (_) => Uint64());
 
   // scratch registers
+  /// A scratch register.
   final Uint64 v = Uint64();
+
+  /// A scratch register.
   final Uint64 s = Uint64();
+
+  /// A scratch register.
   final Uint64 t1 = Uint64();
+
+  /// A scratch register.
   final Uint64 t2 = Uint64();
+
+  /// A scratch register.
   final Uint64 t3 = Uint64();
 
+  /// Creates a sink over [secret], remembering [seed].
   XXH3SinkBase32(this.seed, this.secret)
       : seed64 = Uint64.of(seed),
         rounds = (secret.lengthInBytes - stripeLen) >>> 3,

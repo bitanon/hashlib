@@ -164,7 +164,7 @@ final class CRC32Params {
 }
 
 /// A CRC-32 code generator with a polynomial.
-abstract class CRC32Hash extends HashDigestSink {
+abstract final class CRC32Hash extends HashDigestSink {
   /// The initial value of the CRC register.
   final int seed;
 

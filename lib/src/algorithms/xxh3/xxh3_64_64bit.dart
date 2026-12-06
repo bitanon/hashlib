@@ -58,29 +58,58 @@ Uint8List _copyBytes(List<int> bytes) {
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
 final class XXH3Sink64bit extends BlockHashSink {
+  /// The seed of this hash.
   final int seed;
+
+  /// The number of stripes in one block: `(secret length - 64) / 8`.
   final int rounds;
+
+  /// The secret used to scramble the input.
   final Uint8List secret;
+
+  /// The eight 64-bit accumulators.
   final Uint64List acc = Uint64List(8);
   late final Uint64List _stripe = Uint64List(_stripeLen >>> 3);
   late final Uint8List _stripe8 = Uint8List.view(_stripe.buffer);
+
+  /// The block buffer viewed as 64-bit words.
   late final Uint64List qbuffer = Uint64List.view(buffer.buffer);
+
+  /// The [secret] viewed as 64-bit words.
   late final Uint64List secret64 = Uint64List.view(secret.buffer);
+
+  /// The [secret] viewed as [ByteData], for unaligned reads.
   late final ByteData secretBD = secret.buffer.asByteData();
   late final Uint64List _scrambleKey = _lastStripe(secret);
 
   @override
   final int hashLength = 8;
 
+  /// The first 32-bit xxHash prime.
   static const int prime32_1 = 0x9E3779B1;
+
+  /// The second 32-bit xxHash prime.
   static const int prime32_2 = 0x85EBCA77;
+
+  /// The third 32-bit xxHash prime.
   static const int prime32_3 = 0xC2B2AE3D;
+
+  /// The first 64-bit xxHash prime.
   static const int prime64_1 = 0x9E3779B185EBCA87;
+
+  /// The second 64-bit xxHash prime.
   static const int prime64_2 = 0xC2B2AE3D27D4EB4F;
+
+  /// The third 64-bit xxHash prime.
   static const int prime64_3 = 0x165667B19E3779F9;
+
+  /// The fourth 64-bit xxHash prime.
   static const int prime64_4 = 0x85EBCA77C2B2AE63;
+
+  /// The fifth 64-bit xxHash prime.
   static const int prime64_5 = 0x27D4EB2F165667C5;
 
+  /// Creates a sink seeded with [seed], deriving its secret from it.
   factory XXH3Sink64bit.withSeed(int seed) {
     if (seed == 0) {
       return XXH3Sink64bit.withSecret();
@@ -100,6 +129,9 @@ final class XXH3Sink64bit extends BlockHashSink {
     );
   }
 
+  /// Creates a sink with a custom [secret], or the default one.
+  ///
+  /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
   factory XXH3Sink64bit.withSecret([List<int>? secret]) {
     var key = secret == null ? _defaultSecret() : _copyBytes(secret);
     if (key.lengthInBytes < _minSecretSize) {

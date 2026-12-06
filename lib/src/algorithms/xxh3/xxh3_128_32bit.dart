@@ -25,6 +25,7 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
   final Uint64 _x = Uint64();
   final Uint64 _y = Uint64();
 
+  /// Creates a sink seeded with [seed], deriving its secret from it.
   factory XXH3Sink128bit.withSeed(int seed) {
     if (seed == 0) {
       return XXH3Sink128bit.withSecret();
@@ -32,6 +33,9 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
     return XXH3Sink128bit._(seed, deriveSecret(Uint64.of(seed)));
   }
 
+  /// Creates a sink with a custom [secret], or the default one.
+  ///
+  /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
   factory XXH3Sink128bit.withSecret([List<int>? secret]) =>
       XXH3Sink128bit._(0, copySecret(secret));
 

@@ -23,7 +23,9 @@ const int _mask32 = 0xFFFFFFFF;
 // |            |            |            |            | -> lane p - 1
 // +------------+------------+------------+------------+
 
+/// Runs Argon2 for one [Argon2Context], reusing its buffers on every call.
 final class Argon2Internal {
+  /// The parameters of this Argon2 instance.
   final Argon2Context ctx;
   final _hash0 = Uint8List(64 + 8);
   final _blockR = Uint64List(128);
@@ -34,8 +36,10 @@ final class Argon2Internal {
   late final _digest = Uint8List(ctx.hashLength);
   late final _memory = Uint64List(ctx.blocks << 7);
 
+  /// Creates an Argon2 runner for [ctx].
   Argon2Internal(this.ctx);
 
+  /// Derives the tag for [password] using [ctx].
   Uint8List convert(List<int> password) {
     int i, j, k, cols;
     int pass, slice, lane;

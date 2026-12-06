@@ -28,14 +28,18 @@ const int _address = _input + 256;
 // |            |            |            |            | -> lane p - 1
 // +------------+------------+------------+------------+
 
+/// Runs Argon2 for one [Argon2Context], reusing its buffers on every call.
 final class Argon2Internal {
+  /// The parameters of this Argon2 instance.
   final Argon2Context ctx;
   final _blockR = Uint32List(256);
   final _blockT = Uint32List(256);
   final _temp = Uint32List(_address + 256);
 
+  /// Creates an Argon2 runner for [ctx].
   Argon2Internal(this.ctx);
 
+  /// Derives the tag for [password] using [ctx].
   Uint8List convert(List<int> password) {
     int i, j, k, p;
     int pass, slice, lane;

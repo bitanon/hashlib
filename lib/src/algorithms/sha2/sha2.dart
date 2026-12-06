@@ -7,6 +7,7 @@ import 'sha2_512.dart';
 
 /// Implementation of 224-bit hash generator based on 512-bit SHA2.
 final class SHA224Hash extends SHA2of512 {
+  /// Creates a sink in its initial state.
   SHA224Hash()
       : super(
           hashLength: 224 >>> 3,
@@ -25,6 +26,7 @@ final class SHA224Hash extends SHA2of512 {
 
 /// Implementation of 256-bit hash generator based on 512-bit SHA2.
 final class SHA256Hash extends SHA2of512 {
+  /// Creates a sink in its initial state.
   SHA256Hash()
       : super(
           hashLength: 256 >>> 3,
@@ -43,6 +45,7 @@ final class SHA256Hash extends SHA2of512 {
 
 /// Implementation of 384-bit hash generator based on 1024-bit SHA2.
 final class SHA384Hash extends SHA2of1024 {
+  /// Creates a sink in its initial state.
   SHA384Hash()
       : super(
           hashLength: 384 >>> 3,
@@ -61,6 +64,7 @@ final class SHA384Hash extends SHA2of1024 {
 
 /// Implementation of 512-bit hash generator based on 1024-bit SHA2.
 final class SHA512Hash extends SHA2of1024 {
+  /// Creates a sink in its initial state.
   SHA512Hash()
       : super(
           hashLength: 512 >>> 3,
@@ -79,6 +83,7 @@ final class SHA512Hash extends SHA2of1024 {
 
 /// Implementation of 224-bit hash generator based on 1024-bit SHA2.
 final class SHA512t224Hash extends SHA2of1024 {
+  /// Creates a sink in its initial state.
   SHA512t224Hash()
       : super(
           hashLength: 224 >>> 3,
@@ -97,6 +102,7 @@ final class SHA512t224Hash extends SHA2of1024 {
 
 /// Implementation of 256-bit hash generator based on 1024-bit SHA2.
 final class SHA512t256Hash extends SHA2of1024 {
+  /// Creates a sink in its initial state.
   SHA512t256Hash()
       : super(
           hashLength: 256 >>> 3,

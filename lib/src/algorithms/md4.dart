@@ -35,6 +35,7 @@ final class MD4Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final int hashLength;
 
+  /// Creates a sink in its initial state.
   MD4Hash()
       : state = Uint32List.fromList(_iv),
         hashLength = 128 >>> 3,

@@ -11,15 +11,25 @@ const int _mask32 = 0xFFFFFFFF;
 /// This implementation is derived from
 /// https://github.com/easyaspi314/xxhash-clean/blob/master/xxhash32-ref.c
 final class XXHash32Sink extends BlockHashSink {
+  /// The seed of this hash.
   final int seed;
 
   @override
   final int hashLength = 4;
 
+  /// The first 32-bit xxHash prime.
   static const int prime32_1 = 0x9E3779B1;
+
+  /// The second 32-bit xxHash prime.
   static const int prime32_2 = 0x85EBCA77;
+
+  /// The third 32-bit xxHash prime.
   static const int prime32_3 = 0xC2B2AE3D;
+
+  /// The fourth 32-bit xxHash prime.
   static const int prime32_4 = 0x27D4EB2F;
+
+  /// The fifth 32-bit xxHash prime.
   static const int prime32_5 = 0x165667B1;
 
   int _acc1 = 0;
@@ -27,6 +37,7 @@ final class XXHash32Sink extends BlockHashSink {
   int _acc3 = 0;
   int _acc4 = 0;
 
+  /// Creates a sink with the given [seed].
   XXHash32Sink(this.seed) : super(16) {
     reset();
   }

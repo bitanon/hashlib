@@ -22,6 +22,7 @@ const int _pow32 = 0x100000000;
 
 /// Implementation of Universally Unique Identifier version 7
 final class UUIDv7 {
+  /// Creates a UUID version 7 generator.
   const UUIDv7();
 
   /// UUIDv7 features a time-ordered value field derived from the widely

@@ -34,6 +34,7 @@ final class RIPEMD320Hash extends BlockHashSink implements ChainingStateSink {
   @override
   final int hashLength;
 
+  /// Creates a sink in its initial state.
   RIPEMD320Hash()
       : state = Uint32List.fromList(_iv),
         hashLength = 320 >>> 3,

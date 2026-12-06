@@ -25,8 +25,13 @@ const int _defaultHashLength = 32;
 
 /// The Argon2 types
 enum Argon2Type {
+  /// Data-dependent memory access: fastest, but open to side channels.
   argon2d._('argon2d'),
+
+  /// Data-independent memory access: resists side channels.
   argon2i._('argon2i'),
+
+  /// A hybrid of [argon2i] and [argon2d]; the recommended type.
   argon2id._('argon2id');
 
   /// Name of this type
@@ -45,7 +50,10 @@ enum Argon2Type {
 
 /// The Argon2 versions
 enum Argon2Version {
+  /// Version 1.0 (`0x10`).
   v10._(0x10),
+
+  /// Version 1.3 (`0x13`), the current one.
   v13._(0x13);
 
   /// The version value

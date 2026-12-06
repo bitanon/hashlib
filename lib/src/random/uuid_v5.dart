@@ -24,6 +24,7 @@ import 'uuid_format.dart';
 
 /// Implementation of Universally Unique Identifier version 5
 final class UUIDv5 {
+  /// Creates a UUID version 5 generator.
   const UUIDv5();
 
   /// UUIDv5 values are created by computing an SHA1 hash over a given
