@@ -1,40 +1,54 @@
-import 'src/block_hashes.dart';
-import 'src/checksums.dart';
 import 'src/codecs.dart';
-import 'src/common.dart';
-import 'src/digest_formats.dart';
-import 'src/key_derivation.dart';
+import 'src/digest.dart';
+import 'src/extending.dart';
+import 'src/harness.dart';
+import 'src/hashes/blake.dart';
+import 'src/hashes/checksums.dart';
+import 'src/hashes/fast.dart';
+import 'src/hashes/md_sha.dart';
+import 'src/hashes/others.dart';
+import 'src/hashes/sha3.dart';
+import 'src/kdfs.dart';
 import 'src/macs.dart';
 import 'src/otp.dart';
-import 'src/random_uuid.dart';
-import 'src/rapidhash.dart';
-import 'src/seeded_hashes.dart';
-import 'src/streaming.dart';
+import 'src/random.dart';
+import 'src/scenarios.dart';
+import 'src/streams.dart';
 
-// A public-API smoke test: every algorithm and entry point is called the way
-// a package user would call it. Values that depend on the clock or on a random
-// source are printed; everything else is checked against a published vector
-// or against another path through the API, and the run throws at the end if
-// any check failed.
+// Integration test: a plain Dart application that depends on hashlib like a
+// user's project does, and runs every public feature of
+// package:hashlib/hashlib.dart and package:hashlib/random.dart. It proves the
+// package resolves, compiles and works; it does not prove the algorithms
+// correct (the unit tests in ../test do). The run throws at the end if any
+// call threw or returned output of the wrong shape.
+//
+//   dart pub get && dart run main.dart
 
 Future<void> main() async {
-  show('text', text);
-  show('key', key);
-  show('salt', salt);
+  final watch = Stopwatch()..start();
 
+  // features, in README order
+  mdAndSha();
+  sha3AndKeccak();
+  blake();
+  otherHashes();
+  fastHashes();
   checksums();
-  blockHashes();
-  digestFormats();
-  await streaming();
-  seededHashes();
-  rapidhashApi();
   macs();
   keyDerivation();
-  otp();
-  randomAndUuid();
+  await otp();
+  digestFormats();
+  await streams();
+  randomApi();
+  uuidApi();
   codecs();
 
+  // how applications combine and extend them
+  await scenarios();
+  await extending();
+
   print('');
+  print('$checkCount checks in ${watch.elapsedMilliseconds} ms');
   if (failures.isNotEmpty) {
     throw StateError('${failures.length} checks failed: $failures');
   }
