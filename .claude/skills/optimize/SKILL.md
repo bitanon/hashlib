@@ -38,9 +38,9 @@ lost.
 4. **Confirm in the real build**, before vs after, interleaved (`benchmark`
    skill): a runner that imports `benchmark/benchmark.dart` compiles the
    whole program, as users do. Keep the baseline in a `git worktree`.
-5. **Measure node too** for any change to a shared or `_32bit` file
-   (section 5), and **prove identical output with 100% coverage**
-   (section 6).
+5. **Measure node too** for a `_32bit` file (section 5); for a shared file the
+   VM decides (AGENTS.md: a VM win ships even if node slows down). Then
+   **prove identical output with 100% coverage** (section 6).
 
 ## 2. The VM (AOT, x64)
 
@@ -356,7 +356,8 @@ lost.
   the VM catches it. Test the bit: `(v & 0x80000000) == 0` [convertlib].
 - `x ~/ d` on operands above 2^31 takes a slow path [convertlib].
 - Measure with `dart compile js -O2 <runner>.dart -o build/b.js` and
-  `node build/b.js`. Leave web code alone unless node wins at every size.
+  `node build/b.js`. Change web-only code only if node wins at every size;
+  shared code follows the VM.
 - **Long unrolled loop bodies make V8 bimodal.** MD2 with its 48-byte state
   in locals and each round's 48 steps written out ran 77-83 Mbps or 44 Mbps
   per node process (about 1 in 3 slow), vs a steady 63 for the plain loop;

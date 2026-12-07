@@ -8,6 +8,12 @@ published to pub.dev by Sudipto Chandra (`bitanon/hashlib`, branch `master`; the
 Priorities: **correctness against official test vectors**, then **raw
 performance**; both beat elegance.
 
+**The VM is the first priority for speed.** A change that makes the VM (AOT
+and JIT) faster is wanted even when node (dart2js) or wasm get slower; web
+builds must stay correct (node and wasm tests pass), but their speed comes
+second. Only web-only code (a `_32bit` twin, an `_isJS` branch) is tuned for
+the web.
+
 Family: `convertlib → hashlib → cipherlib`, linked through pub.dev, never path
 deps. Siblings are usually at `../convertlib` and `../cipherlib` (locate them,
 don't assume); each has its own AGENTS.md. A convertlib change reaches hashlib
@@ -25,6 +31,7 @@ dart test -p vm                    # iterate; add a file or -N "pattern"
 dart test -p node                  # needed for _32bit/_64bit, conditional imports, random/
 dart test -P wasm                  # dart2wasm on Chrome; run it on its own
 cd test_integration && dart pub get && dart run main.dart   # consumer smoke test
+dart run tool/check_integration_api.dart  # test_integration uses every API element
 sh scripts/coverage.sh             # then: dart run tool/check_coverage.dart
 dart run benchmark/<algo>.dart --quick  # one file on the JIT (microbench)
 dart run microbench benchmark/<algo>.dart   # the same, compiled to native
@@ -47,6 +54,7 @@ before the task):
 | `benchmark`     | any speed-motivated change: before/after numbers + identical output                   |
 | `add-benchmark` | adding `benchmark/<algo>.dart` and its group in `benchmark.dart`                      |
 | `release`       | version, CHANGELOG, tag, publish, then the cipherlib bump                             |
+| `integration`   | any public API change: call it from `test_integration/`, check API coverage           |
 
 ## Layout
 

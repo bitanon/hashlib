@@ -19,7 +19,7 @@ so the report shows everything at once; then fix and re-run until green. Each
 | 4 | node | `dart test -p node` | always (CI runs it on every push) |
 | 5 | wasm | `dart test -P wasm` | always if Chrome is installed; else SKIPPED with reason |
 | 6 | twins | 32-bit equivalence check (below) | a `_32bit`/`_64bit` file or dispatcher changed |
-| 7 | integration | `cd test_integration && dart pub get && dart run main.dart` | always |
+| 7 | integration | `cd test_integration && dart pub get && dart run main.dart`, then `dart run tool/check_integration_api.dart` | always |
 | 8 | coverage | `sh scripts/coverage.sh`, then `dart run tool/check_coverage.dart` | `lib/` changed |
 | 9 | publish | `dart pub publish --dry-run` | `release` argument |
 

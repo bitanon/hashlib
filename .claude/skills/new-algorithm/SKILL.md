@@ -144,7 +144,7 @@ Then register it everywhere:
   variant. Run `dart test -p node test/<name>_test.dart` and confirm the
   tests executed rather than skipped.
 
-## Phase 4 — Benchmark, README, CHANGELOG
+## Phase 4 — Benchmark, integration, README, CHANGELOG
 
 - **Benchmark:** follow the `add-benchmark` skill (`benchmark/<name>.dart`
   plus its group in `benchmark/benchmark.dart`). Do NOT regenerate
@@ -153,6 +153,9 @@ Then register it everywhere:
   `## 🧬 Supported algorithms` —
   `| \`<name>\` | \`<name>sum\` | [<SPEC-NAME>](spec-url) |` — keeping the
   table's existing column pattern.
+- **Integration:** follow the `integration` skill: call the new instance,
+  its `<name>sum` and every option from `test_integration/`, add it to
+  `src/hashes/registry.dart`, and run `dart run tool/check_integration_api.dart`.
 - `CHANGELOG.md`: a bullet under `# _next_` (create it if missing), e.g.
   `` - New hash algorithm: `<name>` #<issue> ``. Never create a `# X.Y.Z`
   heading or touch the `pubspec.yaml` version; releases are the maintainer's
