@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 final tests = {
   "": "31d6cfe0d16ae931b73c59d7e0c089c0",
   "a": "bde52cb31de33e46245e05fbdbd6fb24",
@@ -28,7 +30,7 @@ final tests = {
 };
 
 void main() {
-  group('MD4 test', () {
+  group('MD4 known answers', () {
     test('with empty string', () {
       expect(md4sum(""), tests[""]);
     });
@@ -63,7 +65,9 @@ void main() {
         expect(md4sum(key), value);
       });
     });
+  });
 
+  group('MD4 paths agree', () {
     test('with stream', () async {
       final last = tests.entries.last;
       final input = last.key.codeUnits;
@@ -93,6 +97,10 @@ void main() {
       sink.close();
       expect(sink.closed, isTrue);
       expect(sink.digest().hex(), equals(output));
+    });
+
+    test('input types agree: md4.convert(b).hex()', () {
+      expectInputTypesAgree((b) => md4.convert(b).hex());
     });
   });
 }

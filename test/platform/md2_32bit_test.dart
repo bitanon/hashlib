@@ -11,7 +11,7 @@ import 'package:hashlib/src/algorithms/md2/md2_64bit.dart' as native;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
 
-import 'md2_test.dart' as md2_vectors;
+import '../md2_test.dart' as md2_vectors;
 
 // The web implementation (`md2_32bit.dart`) also runs on the VM, so both
 // implementations can be checked against the RFC 1319 vectors and each other.

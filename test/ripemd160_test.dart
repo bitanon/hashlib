@@ -4,23 +4,28 @@
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
-  group('RIPEMD-160 test', () {
+  group('RIPEMD-160 known answers', () {
     test('with empty string', () {
       var m = "";
       var r = "9c1185a5c5e9fc54612808977ee8f548b2258d31";
       expect(ripemd160sum(m), r);
     });
+
     test('with long string 1', () {
       var m = "The quick brown fox jumps over the lazy dog";
       var r = "37f332f68db77bd9d7edd4969571ad671cf9dd3b";
       expect(ripemd160sum(m), r);
     });
+
     test('with long string 2', () {
       var m = "The quick brown fox jumps over the lazy cog";
       var r = "132072df690933835eb8b6ad0b77e7b6f14acad7";
       expect(ripemd160sum(m), r);
     });
+
     test('with defined cases', () {
       var m = [
         "a",
@@ -50,17 +55,21 @@ void main() {
         expect(ripemd160sum(m[i]), r[i]);
       }
     });
+
     test('with a millian "a"', () {
       var m = List<int>.filled(1000000, 'a'.codeUnitAt(0));
       var r = '52783243c1697bdbe16d37f97f68f08325dc1528';
       expect(ripemd160.convert(m).hex(), r);
     }, skip: true);
+
     test('string: "Hello, world!"', () {
       var m = "Hello, world!";
       var r = "58262d1fbdbe4530d8865d3518c6d6e41002610f";
       expect(ripemd160sum(m), r);
     });
+  });
 
+  group('RIPEMD-160 paths agree', () {
     test('sink test', () {
       final input =
           "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
@@ -79,6 +88,10 @@ void main() {
       sink.close();
       expect(sink.closed, isTrue);
       expect(sink.digest().hex(), equals(output));
+    });
+
+    test('input types agree: ripemd160.convert(b).hex()', () {
+      expectInputTypesAgree((b) => ripemd160.convert(b).hex());
     });
   });
 }

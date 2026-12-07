@@ -11,10 +11,10 @@ two disagree.
 - **Twins:** a `_64bit` file runs on the VM only; its `_32bit` twin runs on
   dart2js **and** dart2wasm (the dispatchers pick it on
   `dart.library.js_interop`). Shared files run everywhere. A twin test runs
-  `_32bit` against `_64bit` on the VM: `sha512_32bit_test.dart`,
+  `_32bit` against `_64bit` on the VM (`test/platform/`): `sha512_32bit_test.dart`,
   `keccak_32bit_test.dart`, `xxh_32bit_test.dart`,
   `poly1305_32bit_test.dart`, `crc64_32bit_test.dart`. Run vectors on every
-  platform as `test/xxh_web_test.dart` does.
+  platform as `test/platform/xxh_web_test.dart` does.
 - **Sinks:** `BlockHashSink` keeps reusable `sbuffer` and `qbuffer` views,
   aligned for word reads; never read `bdata` in `$update`. Shared files guard
   the `setRange` input copy with `!_isJS &&` (it loses on dart2js).

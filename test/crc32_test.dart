@@ -8,6 +8,8 @@ import 'package:hashlib/hashlib.dart';
 import 'package:hashlib/src/algorithms/crc/crc32.dart' show crc32Code;
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 /// CRC-32 code for "123456789"
 var known = {
   CRC32Params.ieee: 0xCBF43926,
@@ -25,26 +27,49 @@ var known = {
 };
 
 void main() {
-  group('CRC-32 test', () {
+  for (var e in known.entries) {
+    test('check "${e.key.name}"', () {
+      expect(crc32code("123456789", params: e.key), e.value);
+    });
+  }
+
+  // the lengths cross the slicing-by-4 and Chorba thresholds
+  final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
+  final presets = [
+    ...known.keys,
+    CRC32Params(0x814141AB, seed: 0x12345678),
+    CRC32Params(0x1EDC6F41,
+        seed: 0x9ABCDEF0, xorOut: 0xFFFFFFFF, reversed: true)
+  ];
+  group('CRC-32 properties', () {
     test("name", () {
       expect(crc32.name, 'CRC-32/IEEE');
     });
+  });
+
+  group('CRC-32 known answers', () {
     test("name for defined polynomial", () {
       expect(CRC32(CRC32Params.aixm).name, 'CRC-32/AIXM');
     });
+
     test("name for custom polynomial", () {
       expect(CRC32(CRC32Params(0x1919)).name, 'CRC-32/1919');
     });
+
     test('code with an empty string', () {
       expect(crc32code(""), 0);
     });
+
     test('with a string', () {
       expect(crc32.string("Wikipedia").hex(), "adaac02e");
     });
+
     test('code with a string', () {
       expect(crc32.code("Wikipedia", utf8), 0xadaac02e);
     });
+  });
 
+  group('CRC-32 paths agree', () {
     test('createSink produces same result for same input', () {
       final sink1 = crc32.createSink();
       sink1.add(utf8.encode("TestString"));
@@ -72,12 +97,6 @@ void main() {
       expect(sink.closed, isTrue);
     });
 
-    for (var e in known.entries) {
-      test('check "${e.key.name}"', () {
-        expect(crc32code("123456789", params: e.key), e.value);
-      });
-    }
-
     // A long Uint8List takes a faster path than a List<int> (Chorba for the
     // reflected 0x04C11DB7 presets on the VM); both must give the same CRC.
     test('Uint8List and List<int> input agree for every preset', () {
@@ -100,17 +119,6 @@ void main() {
         }
       }
     });
-  });
-
-  group('crc32Code', () {
-    // the lengths cross the slicing-by-4 and Chorba thresholds
-    final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
-    final presets = [
-      ...known.keys,
-      CRC32Params(0x814141AB, seed: 0x12345678),
-      CRC32Params(0x1EDC6F41,
-          seed: 0x9ABCDEF0, xorOut: 0xFFFFFFFF, reversed: true)
-    ];
 
     test('matches number() of the digest for every preset', () {
       for (final params in presets) {
@@ -145,6 +153,10 @@ void main() {
             algo.string(text, utf8).number(),
             reason: params.name);
       }
+    });
+
+    test('input types agree: crc32.convert(b).hex()', () {
+      expectInputTypesAgree((b) => crc32.convert(b).hex());
     });
   });
 }

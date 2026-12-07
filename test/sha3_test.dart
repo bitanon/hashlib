@@ -5,15 +5,19 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
-  group('SHA3 test', () {
+  group('SHA-3 properties', () {
     test('name', () {
       expect(sha3_224.name, 'SHA3-224');
       expect(sha3_256.name, 'SHA3-256');
       expect(sha3_384.name, 'SHA3-384');
       expect(sha3_512.name, 'SHA3-512');
     });
+  });
 
+  group('SHA-3 known answers', () {
     test('SHA3-224 with empty string', () {
       expect(sha3_224sum(""),
           "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7");
@@ -78,6 +82,16 @@ void main() {
       final output =
           "2baa15b5a204f74ae708d588793657a70cda2288a06e7e12c918cc3aedc5cd8d";
       expect(sha3_256sum(input), output);
+    });
+  });
+
+  group('SHA-3 paths agree', () {
+    test('input types agree: sha3_256.convert(b).hex()', () {
+      expectInputTypesAgree((b) => sha3_256.convert(b).hex());
+    });
+
+    test('input types agree: sha3_512.convert(b).hex()', () {
+      expectInputTypesAgree((b) => sha3_512.convert(b).hex());
     });
   });
 }

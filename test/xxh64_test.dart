@@ -7,6 +7,8 @@ library;
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 const seed = 0x9E3779B1;
 const data = <int>[
   158, 255, 31, 75, 94, 83, 47, 221, 181, 84, 77, 42, 149, 43, 87, 174, 93, //
@@ -17,11 +19,12 @@ const data = <int>[
 ];
 
 void main() {
-  group('XXHash64 test', () {
+  group('XXH64 known answers', () {
     test('xxh64sum', () {
       final input = String.fromCharCodes(data);
       expect(xxh64sum(input), "0eab543384f878ad");
     });
+
     test('xxh64code', () {
       final input = String.fromCharCodes(data);
       final output = 0x0eab543384f878ad;
@@ -31,12 +34,15 @@ void main() {
     test('with seed = 0 and an empty string', () {
       expect(xxh64.convert([]).hex(), "ef46db3751d8e999");
     });
+
     test('with seed = 0 and a single letter', () {
       expect(xxh64.convert([data[0]]).hex(), "4fce394cc88952d8");
     });
+
     test('with seed = 0 and 14 letters', () {
       expect(xxh64.convert(data.take(14).toList()).hex(), "cffa8db881bc3a3d");
     });
+
     test('with seed = 0 and 101 letters', () {
       expect(xxh64.convert(data).hex(), "0eab543384f878ad");
     });
@@ -71,6 +77,12 @@ void main() {
           "twice the size of 32-byte string.";
       final output = "0f6ebfbce5c11a1b";
       expect(xxh64sum(input), output);
+    });
+  });
+
+  group('XXH64 paths agree', () {
+    test('input types agree: xxh64.convert(b).hex()', () {
+      expectInputTypesAgree((b) => xxh64.convert(b).hex());
     });
   });
 }

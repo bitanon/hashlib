@@ -7,6 +7,8 @@ import 'dart:math';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 // The first eight vectors and the million 'a' are the ISO/IEC 10118-3 test
 // vectors, as distributed with the Whirlpool reference implementation
 // (`iso-test-vectors.txt`). OpenSSL 3.2.1 gives the same values.
@@ -65,11 +67,13 @@ final tests = {
 };
 
 void main() {
-  group('Whirlpool test', () {
+  group('Whirlpool properties', () {
     test('name', () {
       expect(whirlpool.name, 'Whirlpool');
     });
+  });
 
+  group('Whirlpool known answers', () {
     test('with empty string', () {
       expect(whirlpoolsum(""), tests[""]);
     });
@@ -80,10 +84,6 @@ void main() {
 
     test('with few letters', () {
       expect(whirlpoolsum("abc"), tests["abc"]);
-    });
-
-    test('uppercase output', () {
-      expect(whirlpoolsum("abc", null, true), tests["abc"]!.toUpperCase());
     });
 
     test('with known cases', () {
@@ -99,6 +99,32 @@ void main() {
         "1fc15490eddc47af32bb2b66c34ff9ad8c6008ad677f77126953b226e4ed8b01",
       );
     }, skip: true);
+
+    test('HMAC-Whirlpool', () {
+      const msg = 'The quick brown fox jumps over the lazy dog';
+      final mac = whirlpool.hmac.byString('key');
+      const expected =
+          '7f7192e3a155cb6a8171584ba146882f26821658112dfd2601272db013517a31'
+          'e573637d146584596f86a884eb0decc9514dde000ecf2476dc5d436a92197527';
+      expect(mac.string(msg).hex(), expected);
+      // the second use restores the saved key state
+      expect(mac.string(msg).hex(), expected);
+    });
+
+    test('HMAC-Whirlpool with a key longer than a block', () {
+      final mac = whirlpool.hmac.byString(List.filled(100, 'k').join());
+      expect(
+        mac.string('The quick brown fox jumps over the lazy dog').hex(),
+        'c21bb2e656dd4c6507594e1931fdb4c5e55e0977b9becfac00a0d3903b79dfad'
+        '79b7914cc5ff87cf3548982267db0bba86c5c2b5919e3f04d3f201be74aa1ddb',
+      );
+    });
+  });
+
+  group('Whirlpool paths agree', () {
+    test('uppercase output', () {
+      expect(whirlpoolsum("abc", null, true), tests["abc"]!.toUpperCase());
+    });
 
     test('with stream', () async {
       for (final entry in tests.entries) {
@@ -120,24 +146,8 @@ void main() {
       }
     });
 
-    test('HMAC-Whirlpool', () {
-      const msg = 'The quick brown fox jumps over the lazy dog';
-      final mac = whirlpool.hmac.byString('key');
-      const expected =
-          '7f7192e3a155cb6a8171584ba146882f26821658112dfd2601272db013517a31'
-          'e573637d146584596f86a884eb0decc9514dde000ecf2476dc5d436a92197527';
-      expect(mac.string(msg).hex(), expected);
-      // the second use restores the saved key state
-      expect(mac.string(msg).hex(), expected);
-    });
-
-    test('HMAC-Whirlpool with a key longer than a block', () {
-      final mac = whirlpool.hmac.byString(List.filled(100, 'k').join());
-      expect(
-        mac.string('The quick brown fox jumps over the lazy dog').hex(),
-        'c21bb2e656dd4c6507594e1931fdb4c5e55e0977b9becfac00a0d3903b79dfad'
-        '79b7914cc5ff87cf3548982267db0bba86c5c2b5919e3f04d3f201be74aa1ddb',
-      );
+    test('input types agree: whirlpool.convert(b).hex()', () {
+      expectInputTypesAgree((b) => whirlpool.convert(b).hex());
     });
   });
 }

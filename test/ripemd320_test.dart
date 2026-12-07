@@ -4,8 +4,10 @@
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
-  group('RIPEMD-320 test', () {
+  group('RIPEMD-320 known answers', () {
     test('with defined cases', () {
       var m = [
         "",
@@ -37,13 +39,16 @@ void main() {
         expect(ripemd320sum(m[i]), r[i]);
       }
     });
+
     test('with a millian "a"', () {
       var m = List<int>.filled(1000000, 'a'.codeUnitAt(0));
       var r = "bdee37f4371e20646b8b0d862dda16292ae36f4"
           "0965e8c8509e63d1dbddecc503e2b63eb9245bb66";
       expect(ripemd320.convert(m).hex(), r);
     }, skip: true);
+  });
 
+  group('RIPEMD-320 paths agree', () {
     test('sink test', () {
       final input =
           "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
@@ -63,6 +68,10 @@ void main() {
       sink.close();
       expect(sink.closed, isTrue);
       expect(sink.digest().hex(), equals(output));
+    });
+
+    test('input types agree: ripemd320.convert(b).hex()', () {
+      expectInputTypesAgree((b) => ripemd320.convert(b).hex());
     });
   });
 }

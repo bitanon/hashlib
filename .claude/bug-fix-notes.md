@@ -5,7 +5,7 @@ Read with the shared `bug-fix` skill
 or `../agent-skills/skills/bug-fix/SKILL.md`). These notes add only what it
 cannot know, and win where the two disagree.
 
-- **Regression tests** go in `test/<algo>_test.dart`; a wrong hash gets a
+- **Regression tests** go in `test/<algo>_test.dart` (layout: `.claude/testing-notes.md`); a wrong hash gets a
   cited vector.
 - **The siblings include the `_32bit` twin** (`.claude/testing-notes.md`).
 - **Upstream:** a bug in a codec belongs to convertlib.

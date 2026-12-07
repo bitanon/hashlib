@@ -4,7 +4,7 @@
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
-import 'fixures/xxh_vectors.dart';
+import '../fixtures/xxh_vectors.dart';
 
 // XXH64, XXH3 and XXH128 need 64-bit arithmetic. On the web they run on
 // 32-bit implementations (`*_32bit.dart`), selected by conditional import.
@@ -14,14 +14,14 @@ import 'fixures/xxh_vectors.dart';
 List<int> _input(int length) =>
     List<int>.generate(length, (i) => (i * 167 + 13) & 0xFF);
 
-void _check(String name, List<List<Object>> vectors,
+void _check(String name, List<(int, int, String)> vectors,
     String Function(int, List<int>) fn) {
   group(name, () {
     for (final v in vectors) {
-      final seed = v[0] as int;
-      final length = v[1] as int;
+      final seed = v.$1;
+      final length = v.$2;
       test('seed: $seed, length: $length', () {
-        expect(fn(seed, _input(length)), v[2]);
+        expect(fn(seed, _input(length)), v.$3);
       });
     }
   });
@@ -47,7 +47,7 @@ void main() {
 
     // A reset sink used to keep the last 240 bytes of the previous message,
     // so a following message of up to 240 bytes hashed wrong.
-    final fixtures = <String, List<List<Object>>>{
+    final fixtures = <String, List<(int, int, String)>>{
       'xxh64': xxh64Vectors,
       'xxh3': xxh3Vectors,
       'xxh128': xxh128Vectors,
@@ -60,14 +60,14 @@ void main() {
     fixtures.forEach((name, vectors) {
       test('$name sink gives the fixtures after a reset', () {
         for (final v in vectors) {
-          final seed = v[0] as int;
-          final length = v[1] as int;
+          final seed = v.$1;
+          final length = v.$2;
           final sink = sinkOf(name, seed);
           sink.add(_input(300));
           sink.digest();
           sink.reset();
           sink.add(_input(length));
-          expect(sink.digest().hex(), v[2], reason: '$seed, $length');
+          expect(sink.digest().hex(), v.$3, reason: '$seed, $length');
         }
       });
     });

@@ -6,6 +6,8 @@ import 'dart:math';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 final tests = {
   "": "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a",
   "a": "455e518824bc0601f9fb858ff5c37d417d67c2f8e0df2babe4808858aea830f8",
@@ -31,7 +33,7 @@ final tests = {
 };
 
 void main() {
-  group('SHA512256 test', () {
+  group('SHA-512/256 known answers', () {
     test('with empty string', () {
       expect(sha512t256sum(""), tests[""]);
     });
@@ -62,7 +64,9 @@ void main() {
         expect(sha512t256sum(key), value);
       });
     });
+  });
 
+  group('SHA-512/256 paths agree', () {
     test('with stream', () async {
       for (final entry in tests.entries) {
         final stream = Stream.fromIterable(
@@ -72,6 +76,10 @@ void main() {
         final result = await sha512t256.bind(stream).first;
         expect(result.hex(), entry.value);
       }
+    });
+
+    test('input types agree: sha512t256.convert(b).hex()', () {
+      expectInputTypesAgree((b) => sha512t256.convert(b).hex());
     });
   });
 }

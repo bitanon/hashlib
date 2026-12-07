@@ -8,6 +8,8 @@ import 'package:hashlib/hashlib.dart';
 import 'package:hashlib/src/algorithms/crc/crc64.dart' show crc64Code;
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 /// CRC-64 code for "123456789"
 var known = {
   CRC64Params.iso: '46a5a9388a5beffe',
@@ -23,13 +25,30 @@ var known = {
 };
 
 void main() {
-  group('CRC-64 test', () {
+  for (var e in known.entries) {
+    test('check "${e.key.name}"', () {
+      expect(crc64sum("123456789", params: e.key), e.value);
+    });
+  }
+
+  // the lengths cross the slicing-by-4 and Chorba thresholds
+  final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
+  final presets = [
+    ...known.keys,
+    CRC64Params(0x1B, seed: 5, xorOut: 7),
+    CRC64Params(0x1B, seed: 9, reversed: true)
+  ];
+  group('CRC-64 properties', () {
     test("name", () {
       expect(crc64.name, 'CRC-64/ISO-HDLC');
     });
+  });
+
+  group('CRC-64 known answers', () {
     test("name for defined polynomial", () {
       expect(CRC64(CRC64Params.ecma).name, 'CRC-64/ECMA-182');
     });
+
     test("name for custom polynomial", () {
       expect(CRC64(CRC64Params(0x1919)).name, 'CRC-64/1919');
     });
@@ -37,41 +56,17 @@ void main() {
     test('code with an empty string', () {
       expect(crc64code(""), 0);
     });
+
     test('with a string', () {
       expect(crc64.string("Wikipedia").hex(), "352d6c9d31566506");
     });
+
     test('code with a string', () {
       expect(crc64code("Wikipedia"), (0x352d6c9d << 32) | 0x31566506);
     }, tags: ['vm-only']);
+
     test('hex output', () {
       expect(crc64sum("Wikipedia"), "352d6c9d31566506");
-    });
-
-    test('createSink produces same result for same input', () {
-      final sink1 = crc64.createSink();
-      sink1.add(utf8.encode("TestString"));
-      final result1 = sink1.digest().hex();
-
-      final sink2 = crc64.createSink();
-      sink2.add(utf8.encode("TestString"));
-      final result2 = sink2.digest().hex();
-
-      expect(result1, equals(result2));
-    });
-
-    test('sink test', () {
-      final sink = crc64.createSink();
-      expect(sink.closed, isFalse);
-      sink.add([10, 20]);
-      expect(sink.closed, isFalse);
-      sink.close();
-      expect(sink.closed, isTrue);
-      expect(() => sink.add([10]), throwsStateError);
-      sink.reset();
-      expect(sink.closed, isFalse);
-      sink.add([10, 20, 30]);
-      expect(sink.digest().length, 8);
-      expect(sink.closed, isTrue);
     });
 
     test('custom int polynomial on small values', () {
@@ -116,12 +111,35 @@ void main() {
       expect(params.xorOutHigh, 0xFFFFFFFF);
       expect(params.xorOutLow, 0xFFFFFFFF);
     });
+  });
 
-    for (var e in known.entries) {
-      test('check "${e.key.name}"', () {
-        expect(crc64sum("123456789", params: e.key), e.value);
-      });
-    }
+  group('CRC-64 paths agree', () {
+    test('createSink produces same result for same input', () {
+      final sink1 = crc64.createSink();
+      sink1.add(utf8.encode("TestString"));
+      final result1 = sink1.digest().hex();
+
+      final sink2 = crc64.createSink();
+      sink2.add(utf8.encode("TestString"));
+      final result2 = sink2.digest().hex();
+
+      expect(result1, equals(result2));
+    });
+
+    test('sink test', () {
+      final sink = crc64.createSink();
+      expect(sink.closed, isFalse);
+      sink.add([10, 20]);
+      expect(sink.closed, isFalse);
+      sink.close();
+      expect(sink.closed, isTrue);
+      expect(() => sink.add([10]), throwsStateError);
+      sink.reset();
+      expect(sink.closed, isFalse);
+      sink.add([10, 20, 30]);
+      expect(sink.digest().length, 8);
+      expect(sink.closed, isTrue);
+    });
 
     // Long inputs of both list types must give the same CRC: the built-in
     // tables run slicing-by-4, the others one byte at a time.
@@ -137,16 +155,6 @@ void main() {
         }
       }
     });
-  });
-
-  group('crc64Code', () {
-    // the lengths cross the slicing-by-4 and Chorba thresholds
-    final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
-    final presets = [
-      ...known.keys,
-      CRC64Params(0x1B, seed: 5, xorOut: 7),
-      CRC64Params(0x1B, seed: 9, reversed: true)
-    ];
 
     test('matches number() of the digest for every preset', () {
       for (final params in presets) {
@@ -181,6 +189,10 @@ void main() {
             algo.string(text, utf8).number(),
             reason: params.name);
       }
+    });
+
+    test('input types agree: crc64.convert(b).hex()', () {
+      expectInputTypesAgree((b) => crc64.convert(b).hex());
     });
   });
 }

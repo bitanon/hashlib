@@ -8,6 +8,8 @@ import 'package:hashlib/hashlib.dart';
 import 'package:hashlib/src/algorithms/crc/crc16.dart' show crc16Code;
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 /// CRC-16 code for "123456789"
 var known = {
   CRC16Params.ibm: 0xBB3D,
@@ -48,13 +50,30 @@ var known = {
 };
 
 void main() {
-  group('CRC test', () {
+  for (var e in known.entries) {
+    test('check "${e.key.name}"', () {
+      expect(crc16code("123456789", params: e.key), e.value);
+    });
+  }
+
+  // the lengths cross the slicing-by-4 and Chorba thresholds
+  final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
+  final presets = [
+    ...known.keys,
+    CRC16Params(0x1021, seed: 0x1D0F, xorOut: 0xFFFF),
+    CRC16Params(0x3D65, seed: 0x1234, reversed: true)
+  ];
+  group('CRC-16 properties', () {
     test("name", () {
       expect(crc16.name, 'CRC-16/ARC');
     });
+  });
+
+  group('CRC-16 known answers', () {
     test("name for defined polynomial", () {
       expect(CRC16(CRC16Params.arinc).name, 'CRC-16/ARINC');
     });
+
     test("name for custom polynomial", () {
       expect(CRC16(CRC16Params(0x1919)).name, 'CRC-16/1919');
     });
@@ -62,13 +81,17 @@ void main() {
     test('code with an empty string', () {
       expect(crc16code(""), 0);
     });
+
     test('with a string', () {
       expect(crc16.string("Wikipedia").hex(), "ee3e");
     });
+
     test('code with a string', () {
       expect(crc16.code("Wikipedia", utf8), 0xee3e);
     });
+  });
 
+  group('CRC-16 paths agree', () {
     test('createSink produces same result for same input', () {
       final sink1 = crc16.createSink();
       sink1.add(utf8.encode("TestString"));
@@ -95,22 +118,6 @@ void main() {
       expect(sink.digest().length, 2);
       expect(sink.closed, isTrue);
     });
-
-    for (var e in known.entries) {
-      test('check "${e.key.name}"', () {
-        expect(crc16code("123456789", params: e.key), e.value);
-      });
-    }
-  });
-
-  group('crc16Code', () {
-    // the lengths cross the slicing-by-4 and Chorba thresholds
-    final lengths = [0, 1, 3, 4, 5, 9, 72, 73, 80, 1000, 4099];
-    final presets = [
-      ...known.keys,
-      CRC16Params(0x1021, seed: 0x1D0F, xorOut: 0xFFFF),
-      CRC16Params(0x3D65, seed: 0x1234, reversed: true)
-    ];
 
     test('matches number() of the digest for every preset', () {
       for (final params in presets) {
@@ -145,6 +152,10 @@ void main() {
             algo.string(text, utf8).number(),
             reason: params.name);
       }
+    });
+
+    test('input types agree: crc16.convert(b).hex()', () {
+      expectInputTypesAgree((b) => crc16.convert(b).hex());
     });
   });
 }

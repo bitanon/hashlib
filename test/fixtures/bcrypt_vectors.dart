@@ -1,9 +1,6 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'package:hashlib/hashlib.dart';
-import 'package:test/test.dart';
-
 // Differential vectors from pyca/bcrypt 5.1.0 (`py -3 -I`, CPython 3.14.5):
 //
 //   import bcrypt
@@ -20,7 +17,7 @@ import 'package:test/test.dart';
 //
 // Passwords use bytes 1..255 (no NUL; non-ASCII included) at every length
 // from 0 to 72, the most bcrypt reads.
-const _vectors = [
+const bcryptVectors = [
   [0, r'$2b$04$./y4T1QPpqtm/QG9VFkUquVP1ag77IqJePeooWerAdhq.WtlaE6PG'],
   [1, r'$2b$04$/wP/VlsWrbJtBAjEW2Abse8FW5Xxmw5.K83dF/wxnJoImYRUxu37u'],
   [2, r'$2b$04$BgrGXWIdtLl0Cx/LYmciuODtacNiTC0cSF/5g6DsXmLDgtU4hIpQy'],
@@ -104,19 +101,61 @@ const _vectors = [
   [50, r'$2b$06$VlsWrbJtBAjEW2AbsrdyCO42v4/T0JIUOz2Udp3h6VkGY59SedYlS'],
 ];
 
-List<int> _password(int n) =>
-    List<int>.generate(n, (i) => (i * 53 + n) % 255 + 1);
+/// [password, encoded hash] pairs; each comment names the source.
+const bcrypt2aVectors = [
+  // http://cvsweb.openwall.com/cgi/cvsweb.cgi/Owl/packages/glibc/crypt_blowfish/wrapper.c?rev=HEAD
+  (r"", r"$2a$06$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1s."),
+  // https://stackoverflow.com/a/12761326/774398
+  (
+    r"ππππππππ",
+    r"$2a$10$.TtQJ4Jr6isd4Hp.mVfZeuh6Gws4rOQ/vdBczhDx.19NFK0Y84Dle"
+  ),
+  // https://bitbucket.org/vadim/bcrypt.net/src/464c41416dc9/BCrypt.Net.Test/TestBCrypt.cs?fileviewer=file-view-default
+  (r"", r"$2a$08$HqWuK6/Ng6sg9gQzbLrgb.Tl.ZHfXLhvt/SgVyWhQqgqcZ7ZuUtye"),
+  (r"a", r"$2a$06$m0CrhHm10qJ3lXRY.5zDGO3rS2KdeeWLuGmsfGlMfOxih58VYVfxe"),
+  (r"abc", r"$2a$06$If6bvum7DFjUnE9p2uDeDu0YHzrHM6tf.iqN8.yx.jNN1ILEf7h0i"),
+  (
+    r"abcdefghijklmnopqrstuvwxyz",
+    r"$2a$06$.rCVZVOThsIa97pEDOxvGuRRgzG64bvtJ0938xuqzv18d3ZpQhstC"
+  ),
+  (
+    r"~!@#$%^&*()      ~!@#$%^&*()PNBFRD",
+    r"$2a$06$fPIsBO8qRqkjj273rfaOI.HtSV9jLDpTbZn782DC6/t7qT67P6FfO"
+  ),
+];
 
-void main() {
-  group('bcrypt differential with pyca/bcrypt', () {
-    for (final v in _vectors) {
-      final n = v[0] as int;
-      final encoded = v[1] as String;
-      test('$encoded (password length $n)', () {
-        final password = _password(n);
-        expect(bcrypt(password, encoded), equals(encoded));
-        expect(bcryptVerify(encoded, password), isTrue);
-      });
-    }
-  });
-}
+/// [password, encoded hash] pairs; each comment names the source.
+const bcryptHighCostVectors = [
+  (r"", r"$2a$10$k1wbIrmNyFAPwPVPSVa/zecw2BCEnBwVS2GbrmgzxFUOqW9dk4TCW"),
+  (r"", r"$2a$12$k42ZFHFWqBp3vWli.nIn8uYyIkbvYRvodzbfbK18SSsY.CsIQPlxO"),
+  (r"a", r"$2a$08$cfcvVd2aQ8CMvoMpP2EBfeodLEkkFJ9umNEfPD18.hUF62qqlC/V."),
+  (r"a", r"$2a$10$k87L/MF28Q673VKh8/cPi.SUl7MU/rWuSiIDDFayrKk/1tBsSQu4u"),
+  (r"a", r"$2a$12$8NJH3LsPrANStV6XtBakCez0cKHXVxmvxIlcz785vxAIZrihHZpeS"),
+  (r"abc", r"$2a$08$Ro0CUfOqk6cXEKf3dyaM7OhSCvnwM9s4wIX9JeLapehKK5YdLxKcm"),
+  (r"abc", r"$2a$10$WvvTPHKwdBJ3uk0Z37EMR.hLA2W6N9AEBhEgrAOljy2Ae5MtaSIUi"),
+  (r"abc", r"$2a$12$EXRkfkdmXn2gzds2SSitu.MW9.gAVqa9eLS1//RYtYCmB1eLHg.9q"),
+  (
+    r"abcdefghijklmnopqrstuvwxyz",
+    r"$2a$08$aTsUwsyowQuzRrDqFflhgekJ8d9/7Z3GV3UcgvzQW3J5zMyrTvlz."
+  ),
+  (
+    r"abcdefghijklmnopqrstuvwxyz",
+    r"$2a$10$fVH8e28OQRj9tqiDXs1e1uxpsjN0c7II7YPKXua2NAKYvM6iQk7dq"
+  ),
+  (
+    r"abcdefghijklmnopqrstuvwxyz",
+    r"$2a$12$D4G5f18o7aMMfwasBL7GpuQWuP3pkrZrOAnqP.bmezbMng.QwJ/pG"
+  ),
+  (
+    r"~!@#$%^&*()      ~!@#$%^&*()PNBFRD",
+    r"$2a$08$Eq2r4G/76Wv39MzSX262huzPz612MZiYHVUJe/OcOql2jo4.9UxTW"
+  ),
+  (
+    r"~!@#$%^&*()      ~!@#$%^&*()PNBFRD",
+    r"$2a$10$LgfYWkbzEvQ4JakH7rOvHe0y8pHKF9OaFgwUZ2q7W2FFZmZzJYlfS"
+  ),
+  (
+    r"~!@#$%^&*()      ~!@#$%^&*()PNBFRD",
+    r"$2a$12$WApznUOJfkEGSmYRfnkrPOr466oFDCaj4b6HY3EXGvfxm43seyhgC"
+  ),
+];

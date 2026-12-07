@@ -5,7 +5,7 @@ import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('PBKDF2 test', () {
+  group('PBKDF2 properties', () {
     test("name", () {
       final iv = "key".codeUnits;
       expect(sha256.pbkdf2(iv).name, 'SHA-256/HMAC/PBKDF2');
@@ -15,6 +15,9 @@ void main() {
       expect(md5.pbkdf2(iv).name, 'MD5/HMAC/PBKDF2');
       expect(md5.hmac.pbkdf2(iv).name, 'MD5/HMAC/PBKDF2');
     });
+  });
+
+  group('PBKDF2 known answers', () {
     test('fromSecurity', () {
       var pw = 'password'.codeUnits;
       var out = PBKDF2.fromSecurity(PBKDF2Security.little).convert(pw);
@@ -167,7 +170,9 @@ void main() {
           'fac778f409b9d733e12ca7afb23690b212e5f55397bdc884c73193cb2feec7ef';
       expect(hash.hex(), matcher);
     });
+  });
 
+  group('PBKDF2 rejection', () {
     test("The iterations must be at least 1", () {
       expect(() => pbkdf2([9], [5], 0), throwsArgumentError);
       expect(() => pbkdf2([9], [5], -1), throwsArgumentError);

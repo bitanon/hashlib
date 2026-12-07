@@ -8,27 +8,44 @@ import 'package:hashlib/src/algorithms/adler32.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
-  group('Adler-32 test', () {
+  group('Adler-32 properties', () {
     test("name", () {
       expect(adler32.name, 'ADLER-32');
     });
+  });
+
+  group('Adler-32 known answers', () {
     test('adler32code with empty string', () {
       expect(adler32code(""), 1);
     });
+
     test('adler32code with a string', () {
       expect(adler32code("Wikipedia"), 300286872);
     });
+
     // Expected values from CPython zlib.adler32:
     //   hex(zlib.adler32(bytes([0])))                  -> 0x10001
     //   hex(zlib.adler32(bytes([0, 255, 1, 128, 127]))) -> 0x5830200
     test("code unit 256 ('Ā') is read as byte 0", () {
       expect(adler32code('Ā'), 0x10001);
     });
+
     test('input values outside 0..255 are masked to 8 bits', () {
       final input = <int>[0x100, 0x1FF, 0x101, 0x180, -129];
       expect(adler32.convert(input).number(), 0x5830200);
     });
+
+    test('adler32code matches string().number()', () {
+      const text = 'héllo \u{1F600} wörld';
+      expect(adler32code(text), adler32.string(text).number());
+      expect(adler32code(text, utf8), adler32.string(text, utf8).number());
+    });
+  });
+
+  group('Adler-32 paths agree', () {
     // Expected values from CPython zlib.adler32, around the 5552-byte block
     // after which the sums are reduced:
     //   zlib.adler32(b'\xff' * n)
@@ -55,6 +72,7 @@ void main() {
         expect(sink.digest().number(), values[1], reason: 'chunked n: $n');
       });
     });
+
     test('sink test', () {
       final sink = Adler32Hash();
       expect(sink.closed, isFalse);
@@ -73,9 +91,7 @@ void main() {
       expect(sink.digest().number(), (sink.b << 16) | sink.a);
       expect(sink.closed, isTrue);
     });
-  });
 
-  group('adler32Code', () {
     test('matches number() of the digest', () {
       // the sums are reduced every 5552 bytes
       for (final n in [0, 1, 7, 8, 9, 100, 5551, 5552, 5553, 20000]) {
@@ -99,10 +115,8 @@ void main() {
       expect(sink.digest().number(), 0x11E60398);
     });
 
-    test('adler32code matches string().number()', () {
-      const text = 'héllo \u{1F600} wörld';
-      expect(adler32code(text), adler32.string(text).number());
-      expect(adler32code(text, utf8), adler32.string(text, utf8).number());
+    test('input types agree: adler32.convert(b).hex()', () {
+      expectInputTypesAgree((b) => adler32.convert(b).hex());
     });
   });
 }

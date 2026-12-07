@@ -20,8 +20,7 @@ void main() {
     0x7,
     0x8,
   ]);
-
-  group('TOTP', () {
+  group('TOTP properties', () {
     test('algorithm name', () {
       expect(TOTP(secret).name, 'SHA1/HMAC');
       expect(TOTP(secret, algo: md5).name, 'MD5/HMAC');
@@ -37,88 +36,6 @@ void main() {
       expect(totp2.secret, equals(secret));
       expect(totp2.label, null);
       expect(totp2.issuer, null);
-    });
-
-    test('should generate OTP of correct length', () {
-      expect(TOTP(secret).valueString().length, equals(6));
-    });
-
-    test('number of digits must be between 4 and 10', () {
-      for (int i = 0; i < 20; ++i) {
-        int cb() => TOTP(secret, digits: i).valueString().length;
-        if (i < 4 || i > 10) {
-          expect(cb, throwsArgumentError, reason: 'digits: $i');
-        } else {
-          expect(cb(), equals(i), reason: 'digits: $i');
-        }
-      }
-    });
-
-    // RFC 6238, Appendix B: 8 digits, 30-second period; the seed is the
-    // ASCII string "1234567890" repeated to 20, 32 and 64 bytes.
-    test('RFC 6238 test values', () {
-      final seed = '1234567890' * 7;
-      final algos = [sha1, sha256, sha512];
-      final keys = [20, 32, 64];
-      const vectors = {
-        59: [94287082, 46119246, 90693936],
-        1111111109: [7081804, 68084774, 25091201],
-        1111111111: [14050471, 67062674, 99943326],
-        1234567890: [89005924, 91819424, 93441116],
-        2000000000: [69279037, 90698825, 38618901],
-        20000000000: [65353130, 77737706, 47863826],
-      };
-      vectors.forEach((time, codes) {
-        for (int i = 0; i < 3; ++i) {
-          final totp = TOTP(
-            utf8.encode(seed.substring(0, keys[i])),
-            algo: algos[i],
-            digits: 8,
-          );
-          totp.adjustClock(
-              time * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
-          expect(totp.value(), codes[i], reason: 'T=$time, ${algos[i].name}');
-        }
-      });
-    });
-
-    group('verify', () {
-      // RFC 6238, Appendix B: T = 1111111111 gives 14050471 with SHA-1.
-      final key = utf8.encode('12345678901234567890');
-      TOTP at(int seconds) {
-        final totp = TOTP(key, digits: 8);
-        totp.adjustClock(
-            seconds * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
-        return totp;
-      }
-
-      test('accepts the current code', () {
-        expect(at(1111111111).verify(14050471), isTrue);
-        expect(at(1111111111).verify(14050471, window: 0), isTrue);
-      });
-
-      test('rejects a wrong code', () {
-        expect(at(1111111111).verify(14050472), isFalse);
-      });
-
-      test('accepts a code within the window', () {
-        // The same code, one and two periods later.
-        expect(at(1111111111 + 30).verify(14050471), isTrue);
-        expect(at(1111111111 + 30).verify(14050471, window: 0), isFalse);
-        expect(at(1111111111 + 60).verify(14050471), isFalse);
-        expect(at(1111111111 + 60).verify(14050471, window: 2), isTrue);
-        expect(at(1111111111 - 30).verify(14050471), isTrue);
-      });
-
-      test('a negative window throws', () {
-        expect(() => at(0).verify(0, window: -1), throwsArgumentError);
-      });
-
-      test('value is unchanged after verify', () {
-        final totp = at(1111111111);
-        totp.verify(0, window: 3);
-        expect(totp.value(), 14050471);
-      });
     });
 
     // Google Authenticator Key Uri Format, "Examples" section.
@@ -149,6 +66,40 @@ void main() {
         'otpauth://totp/bob?secret=74&algorithm=SHA256&digits=8&period=60',
       );
     });
+  });
+
+  group('TOTP known answers', () {
+    test('should generate OTP of correct length', () {
+      expect(TOTP(secret).valueString().length, equals(6));
+    });
+
+    // RFC 6238, Appendix B: 8 digits, 30-second period; the seed is the
+    // ASCII string "1234567890" repeated to 20, 32 and 64 bytes.
+    test('RFC 6238 test values', () {
+      final seed = '1234567890' * 7;
+      final algos = [sha1, sha256, sha512];
+      final keys = [20, 32, 64];
+      const vectors = {
+        59: [94287082, 46119246, 90693936],
+        1111111109: [7081804, 68084774, 25091201],
+        1111111111: [14050471, 67062674, 99943326],
+        1234567890: [89005924, 91819424, 93441116],
+        2000000000: [69279037, 90698825, 38618901],
+        20000000000: [65353130, 77737706, 47863826],
+      };
+      vectors.forEach((time, codes) {
+        for (int i = 0; i < 3; ++i) {
+          final totp = TOTP(
+            utf8.encode(seed.substring(0, keys[i])),
+            algo: algos[i],
+            digits: 8,
+          );
+          totp.adjustClock(
+              time * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
+          expect(totp.value(), codes[i], reason: 'T=$time, ${algos[i].name}');
+        }
+      });
+    });
 
     test('should generate different OTPs over time', () {
       var totp = TOTP(secret);
@@ -176,7 +127,48 @@ void main() {
 
       expect(otp1, isNot(equals(otp2)));
     });
+  });
 
+  group('TOTP verify', () {
+    // RFC 6238, Appendix B: T = 1111111111 gives 14050471 with SHA-1.
+    final key = utf8.encode('12345678901234567890');
+    TOTP at(int seconds) {
+      final totp = TOTP(key, digits: 8);
+      totp.adjustClock(
+          seconds * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
+      return totp;
+    }
+
+    test('accepts the current code', () {
+      expect(at(1111111111).verify(14050471), isTrue);
+      expect(at(1111111111).verify(14050471, window: 0), isTrue);
+    });
+
+    test('rejects a wrong code', () {
+      expect(at(1111111111).verify(14050472), isFalse);
+    });
+
+    test('accepts a code within the window', () {
+      // The same code, one and two periods later.
+      expect(at(1111111111 + 30).verify(14050471), isTrue);
+      expect(at(1111111111 + 30).verify(14050471, window: 0), isFalse);
+      expect(at(1111111111 + 60).verify(14050471), isFalse);
+      expect(at(1111111111 + 60).verify(14050471, window: 2), isTrue);
+      expect(at(1111111111 - 30).verify(14050471), isTrue);
+    });
+
+    test('a negative window throws', () {
+      expect(() => at(0).verify(0, window: -1), throwsArgumentError);
+    });
+
+    test('value is unchanged after verify', () {
+      final totp = at(1111111111);
+      totp.verify(0, window: 3);
+      expect(totp.value(), 14050471);
+    });
+  });
+
+  group('TOTP paths agree', () {
     test('stream should emit OTPs periodically', () async {
       int ms = 80;
       var totp = TOTP(secret, period: Duration(milliseconds: ms));
@@ -205,6 +197,19 @@ void main() {
         subscription.cancel,
       );
       expect(otps.length, inInclusiveRange(2, 6));
+    });
+  });
+
+  group('TOTP rejection', () {
+    test('number of digits must be between 4 and 10', () {
+      for (int i = 0; i < 20; ++i) {
+        int cb() => TOTP(secret, digits: i).valueString().length;
+        if (i < 4 || i > 10) {
+          expect(cb, throwsArgumentError, reason: 'digits: $i');
+        } else {
+          expect(cb(), equals(i), reason: 'digits: $i');
+        }
+      }
     });
   });
 }

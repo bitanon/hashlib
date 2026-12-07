@@ -12,7 +12,7 @@ import 'package:hashlib/src/algorithms/rapidhash/rapidhash_64bit.dart' as n;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
 
-import 'fixures/rapidhash_vectors.dart';
+import '../fixtures/rapidhash_vectors.dart';
 
 // The 32-bit implementation is what the web runs. It only uses 32-bit
 // operations, so it also runs on the VM, where it can be compared directly
@@ -34,18 +34,18 @@ String _hex(BlockHashSink sink, List<int> data) {
 void main() {
   test('64-bit sink matches the vectors', () {
     for (final v in rapidhashVectors) {
-      final seed = v[0] as int;
-      final length = v[1] as int;
-      expect(_hex(n.RapidhashSink(seed), _data(length)), v[2],
+      final seed = v.$1;
+      final length = v.$2;
+      expect(_hex(n.RapidhashSink(seed), _data(length)), v.$3,
           reason: 'seed: $seed, length: $length');
     }
   });
 
   test('32-bit sink matches the vectors', () {
     for (final v in rapidhashVectors) {
-      final seed = v[0] as int;
-      final length = v[1] as int;
-      expect(_hex(w.RapidhashSink(seed), _data(length)), v[2],
+      final seed = v.$1;
+      final length = v.$2;
+      expect(_hex(w.RapidhashSink(seed), _data(length)), v.$3,
           reason: 'seed: $seed, length: $length');
     }
   });

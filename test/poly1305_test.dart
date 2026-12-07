@@ -86,7 +86,7 @@ const cases = [
 ];
 
 void main() {
-  group('Poly1305 test', () {
+  group('Poly1305 known answers', () {
     test('the RFC sample', () {
       var r = fromHex("85d6be7857556d337f4452fe42d506a8");
       var s = fromHex("0103808afb0db2fd4abff6af4149f51b");
@@ -220,24 +220,6 @@ void main() {
       }
     });
 
-    test('pair with invalid key length', () {
-      var s = Uint8List(16);
-      expect(() => poly1305.pair([], s).convert([100]), throwsStateError);
-      expect(() => poly1305.pair([10], s).convert([100]), throwsStateError);
-      expect(() => poly1305.pair(Uint8List(32), s).convert([100]),
-          throwsStateError);
-      expect(() => poly1305.pair(Uint8List(20), s).convert([100]),
-          throwsStateError);
-    });
-
-    test('pair with invalid secret length', () {
-      var r = Uint8List(16);
-      expect(() => poly1305.pair(r, []).convert([100]), throwsStateError);
-      expect(() => poly1305.pair(r, [10]).convert([100]), throwsStateError);
-      expect(() => poly1305.pair(r, Uint8List(20)).convert([100]),
-          throwsStateError);
-    });
-
     test('pair with secret = null and 16 bit key', () {
       var r = fromHex("85d6be7857556d337f4452fe42d506a8");
       var m = "Cryptographic Forum Research Group".codeUnits;
@@ -256,7 +238,81 @@ void main() {
       var out2 = poly1305auth(m, r).hex();
       expect(out1, equals(out2));
     });
+  });
 
+  // Edge cases for the final reduction and carry handling. The inputs are
+  // the ones from RFC 8439 Appendix A.3 (#4, #6 - #11) plus all-ones
+  // inputs; the expected tags come from OpenSSL through Python's
+  // `cryptography` 50.0.1:
+  //
+  //   from cryptography.hazmat.primitives.poly1305 import Poly1305
+  //   Poly1305.generate_tag(key, msg).hex()
+  group('Poly1305 edge cases', () {
+    const edgeCases = [
+      [
+        'r=2, h wraps 2^130',
+        '0200000000000000000000000000000000000000000000000000000000000000',
+        'ffffffffffffffffffffffffffffffff',
+        '03000000000000000000000000000000'
+      ],
+      [
+        's=ff..ff, carry out of 2^128',
+        '02000000000000000000000000000000ffffffffffffffffffffffffffffffff',
+        '02000000000000000000000000000000',
+        '03000000000000000000000000000000'
+      ],
+      [
+        'h reaches p exactly',
+        '0100000000000000000000000000000000000000000000000000000000000000',
+        'fffffffffffffffffffffffffffffffff0ffffffffffffffffffffffffffffff11000000000000000000000000000000',
+        '05000000000000000000000000000000'
+      ],
+      [
+        'h = 0 after reduction',
+        '0100000000000000000000000000000000000000000000000000000000000000',
+        'fffffffffffffffffffffffffffffffffbfefefefefefefefefefefefefefefe01010101010101010101010101010101',
+        '00000000000000000000000000000000'
+      ],
+      [
+        'h = p - 1 style',
+        '0200000000000000000000000000000000000000000000000000000000000000',
+        'fdffffffffffffffffffffffffffffff',
+        'faffffffffffffffffffffffffffffff'
+      ],
+      [
+        'limb 9 carry fold',
+        '0100000000000000040000000000000000000000000000000000000000000000',
+        'e33594d7505e43b900000000000000003394d7505e4379cd01000000000000000000000000000000000000000000000001000000000000000000000000000000',
+        '14000000000000005500000000000000'
+      ],
+      [
+        'limb 9 carry fold, short',
+        '0100000000000000040000000000000000000000000000000000000000000000',
+        'e33594d7505e43b900000000000000003394d7505e4379cd010000000000000000000000000000000000000000000000',
+        '13000000000000000000000000000000'
+      ],
+      [
+        'all ones key and message',
+        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+        'b99c030d7ce939bb6607393e68656f22'
+      ],
+      [
+        '16-byte key, all ones message',
+        'ffffffffffffffffffffffffffffffff00000000000000000000000000000000',
+        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+        '87fa6a437bf4ec24a274504dc37495bc'
+      ],
+    ];
+    for (final c in edgeCases) {
+      test(c[0], () {
+        final res = poly1305auth(fromHex(c[2]), fromHex(c[1]));
+        expect(res.hex(), c[3]);
+      });
+    }
+  });
+
+  group('Poly1305 paths agree', () {
     test('sink test', () {
       final key = fromHex(cases[2][0]);
       final msg = fromHex(cases[2][1]);
@@ -280,6 +336,26 @@ void main() {
       expect(sink.closed, isTrue);
       expect(sink.digest().hex(), equals(output));
     });
+  });
+
+  group('Poly1305 rejection', () {
+    test('pair with invalid key length', () {
+      var s = Uint8List(16);
+      expect(() => poly1305.pair([], s).convert([100]), throwsStateError);
+      expect(() => poly1305.pair([10], s).convert([100]), throwsStateError);
+      expect(() => poly1305.pair(Uint8List(32), s).convert([100]),
+          throwsStateError);
+      expect(() => poly1305.pair(Uint8List(20), s).convert([100]),
+          throwsStateError);
+    });
+
+    test('pair with invalid secret length', () {
+      var r = Uint8List(16);
+      expect(() => poly1305.pair(r, []).convert([100]), throwsStateError);
+      expect(() => poly1305.pair(r, [10]).convert([100]), throwsStateError);
+      expect(() => poly1305.pair(r, Uint8List(20)).convert([100]),
+          throwsStateError);
+    });
 
     test("The key length must be either 16 or 32 bytes", () {
       for (int i = 0; i < 64; ++i) {
@@ -289,78 +365,6 @@ void main() {
         } else {
           expect(() => Poly1305Sink(key), throwsA(isA<ArgumentError>()));
         }
-      }
-    });
-
-    // Edge cases for the final reduction and carry handling. The inputs are
-    // the ones from RFC 8439 Appendix A.3 (#4, #6 - #11) plus all-ones
-    // inputs; the expected tags come from OpenSSL through Python's
-    // `cryptography` 50.0.1:
-    //
-    //   from cryptography.hazmat.primitives.poly1305 import Poly1305
-    //   Poly1305.generate_tag(key, msg).hex()
-    group('edge cases', () {
-      const edgeCases = [
-        [
-          'r=2, h wraps 2^130',
-          '0200000000000000000000000000000000000000000000000000000000000000',
-          'ffffffffffffffffffffffffffffffff',
-          '03000000000000000000000000000000'
-        ],
-        [
-          's=ff..ff, carry out of 2^128',
-          '02000000000000000000000000000000ffffffffffffffffffffffffffffffff',
-          '02000000000000000000000000000000',
-          '03000000000000000000000000000000'
-        ],
-        [
-          'h reaches p exactly',
-          '0100000000000000000000000000000000000000000000000000000000000000',
-          'fffffffffffffffffffffffffffffffff0ffffffffffffffffffffffffffffff11000000000000000000000000000000',
-          '05000000000000000000000000000000'
-        ],
-        [
-          'h = 0 after reduction',
-          '0100000000000000000000000000000000000000000000000000000000000000',
-          'fffffffffffffffffffffffffffffffffbfefefefefefefefefefefefefefefe01010101010101010101010101010101',
-          '00000000000000000000000000000000'
-        ],
-        [
-          'h = p - 1 style',
-          '0200000000000000000000000000000000000000000000000000000000000000',
-          'fdffffffffffffffffffffffffffffff',
-          'faffffffffffffffffffffffffffffff'
-        ],
-        [
-          'limb 9 carry fold',
-          '0100000000000000040000000000000000000000000000000000000000000000',
-          'e33594d7505e43b900000000000000003394d7505e4379cd01000000000000000000000000000000000000000000000001000000000000000000000000000000',
-          '14000000000000005500000000000000'
-        ],
-        [
-          'limb 9 carry fold, short',
-          '0100000000000000040000000000000000000000000000000000000000000000',
-          'e33594d7505e43b900000000000000003394d7505e4379cd010000000000000000000000000000000000000000000000',
-          '13000000000000000000000000000000'
-        ],
-        [
-          'all ones key and message',
-          'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
-          'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
-          'b99c030d7ce939bb6607393e68656f22'
-        ],
-        [
-          '16-byte key, all ones message',
-          'ffffffffffffffffffffffffffffffff00000000000000000000000000000000',
-          'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
-          '87fa6a437bf4ec24a274504dc37495bc'
-        ],
-      ];
-      for (final c in edgeCases) {
-        test(c[0], () {
-          final res = poly1305auth(fromHex(c[2]), fromHex(c[1]));
-          expect(res.hex(), c[3]);
-        });
       }
     });
   });

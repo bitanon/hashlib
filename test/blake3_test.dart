@@ -6,60 +6,84 @@ import 'dart:async';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
-import 'fixures/blake3_vectors.dart';
+import 'utils.dart';
+
+import 'fixtures/blake3_vectors.dart';
 
 // Vectors: the official BLAKE3 test vectors. The source and file hash are
-// listed in test/fixures/blake3_vectors.dart.
+// listed in test/fixtures/blake3_vectors.dart.
 
 List<int> _input(int length) => List<int>.generate(length, (i) => i % 251);
 
 void main() {
   final key = blake3Key.codeUnits;
 
-  group('BLAKE3 official vectors', () {
-    for (final v in blake3Vectors) {
-      final length = v[0] as int;
-      final hash = v[1] as String;
-      final keyed = v[2] as String;
-      final derived = v[3] as String;
-      test('hash, length $length', () {
-        final input = _input(length);
-        expect(blake3.of(131).convert(input).hex(), hash);
-        expect(blake3.convert(input).hex(), hash.substring(0, 64));
-      });
-      test('keyed_hash, length $length', () {
-        final input = _input(length);
-        expect(blake3.of(131).mac.by(key).convert(input).hex(), keyed);
-        expect(blake3.mac.by(key).convert(input).hex(), keyed.substring(0, 64));
-      });
-      test('derive_key, length $length', () {
-        final input = _input(length);
-        expect(
-          blake3.of(131).deriveKey(blake3Context).convert(input).hex(),
-          derived,
-        );
-        expect(
-          blake3.deriveKey(blake3Context).convert(input).hex(),
-          derived.substring(0, 64),
-        );
-      });
-    }
+  for (final v in blake3Vectors) {
+    final length = v.$1;
+    final hash = v.$2;
+    final keyed = v.$3;
+    final derived = v.$4;
+    test('hash, length $length', () {
+      final input = _input(length);
+      expect(blake3.of(131).convert(input).hex(), hash);
+      expect(blake3.convert(input).hex(), hash.substring(0, 64));
+    });
+    test('keyed_hash, length $length', () {
+      final input = _input(length);
+      expect(blake3.of(131).mac.by(key).convert(input).hex(), keyed);
+      expect(blake3.mac.by(key).convert(input).hex(), keyed.substring(0, 64));
+    });
+    test('derive_key, length $length', () {
+      final input = _input(length);
+      expect(
+        blake3.of(131).deriveKey(blake3Context).convert(input).hex(),
+        derived,
+      );
+      expect(
+        blake3.deriveKey(blake3Context).convert(input).hex(),
+        derived.substring(0, 64),
+      );
+    });
+  }
+  group('BLAKE3 properties', () {
+    test('names and properties', () {
+      expect(blake3.name, 'BLAKE3');
+      expect(blake3.outputLength, 32);
+      expect(blake3.of(64).name, 'BLAKE3');
+      expect(blake3.of(64).outputLength, 64);
+      expect(blake3.mac.name, 'BLAKE3/MAC');
+      expect(blake3.mac.outputLength, 32);
+      expect(blake3.mac.by(key).name, 'BLAKE3/MAC');
+      expect(blake3.deriveKey('x').name, 'BLAKE3/KDF');
+      final sink = blake3.of(48).createSink();
+      expect(sink.hashLength, 48);
+      expect(sink.derivedKeyLength, 48);
+    });
   });
 
-  group('BLAKE3', () {
+  group('BLAKE3 known answers', () {
     test('blake3sum', () {
-      final v = blake3Vectors.firstWhere((v) => v[0] == 8);
+      final v = blake3Vectors.firstWhere((v) => v.$1 == 8);
       final text = String.fromCharCodes(_input(8));
-      expect(blake3sum(text), (v[1] as String).substring(0, 64));
+      expect(blake3sum(text), (v.$2).substring(0, 64));
       expect(
         blake3sum(text, null, true),
-        (v[1] as String).substring(0, 64).toUpperCase(),
+        (v.$2).substring(0, 64).toUpperCase(),
       );
     });
 
+    test('keyed mode verifies its own tag', () {
+      final mac = blake3.mac.by(key);
+      final tag = mac.sign([1, 2, 3]).bytes;
+      expect(mac.verify(tag, [1, 2, 3]), isTrue);
+      expect(mac.verify(tag, [1, 2, 4]), isFalse);
+    });
+  });
+
+  group('BLAKE3 paths agree', () {
     test('streaming over uneven chunks matches one-shot', () {
       for (final v in blake3Vectors) {
-        final length = v[0] as int;
+        final length = v.$1;
         final input = _input(length);
         for (final modes in [
           blake3.of(131),
@@ -80,7 +104,7 @@ void main() {
     });
 
     test('bind matches the official vector', () async {
-      final v = blake3Vectors.firstWhere((v) => v[0] == 8193);
+      final v = blake3Vectors.firstWhere((v) => v.$1 == 8193);
       final input = _input(8193);
       final controller = StreamController<List<int>>();
       final result = blake3.bind(controller.stream).first;
@@ -88,7 +112,7 @@ void main() {
         controller.add(input.sublist(i, i + 1000 < 8193 ? i + 1000 : 8193));
       }
       await controller.close();
-      expect((await result).hex(), (v[1] as String).substring(0, 64));
+      expect((await result).hex(), (v.$2).substring(0, 64));
     });
 
     test('reset restores the initial state', () {
@@ -107,6 +131,12 @@ void main() {
       }
     });
 
+    test('input types agree: blake3.convert(b).hex()', () {
+      expectInputTypesAgree((b) => blake3.convert(b).hex());
+    });
+  });
+
+  group('BLAKE3 rejection', () {
     test('the key must be 32 bytes', () {
       for (int i = 0; i < 100; i++) {
         final k = List<int>.filled(i, 7);
@@ -124,27 +154,6 @@ void main() {
       for (final n in [0, -1]) {
         expect(() => blake3.of(n).convert([1]), throwsArgumentError);
       }
-    });
-
-    test('names and properties', () {
-      expect(blake3.name, 'BLAKE3');
-      expect(blake3.outputLength, 32);
-      expect(blake3.of(64).name, 'BLAKE3');
-      expect(blake3.of(64).outputLength, 64);
-      expect(blake3.mac.name, 'BLAKE3/MAC');
-      expect(blake3.mac.outputLength, 32);
-      expect(blake3.mac.by(key).name, 'BLAKE3/MAC');
-      expect(blake3.deriveKey('x').name, 'BLAKE3/KDF');
-      final sink = blake3.of(48).createSink();
-      expect(sink.hashLength, 48);
-      expect(sink.derivedKeyLength, 48);
-    });
-
-    test('keyed mode verifies its own tag', () {
-      final mac = blake3.mac.by(key);
-      final tag = mac.sign([1, 2, 3]).bytes;
-      expect(mac.verify(tag, [1, 2, 3]), isTrue);
-      expect(mac.verify(tag, [1, 2, 4]), isFalse);
     });
   });
 }

@@ -76,8 +76,10 @@ Each shared skill reads this repository's notes in
   `KeyDerivatorBase`, `HashDigest`, `Uint64`.
 - `lib/src/random/`: RNG + UUID, split per platform. `lib/codecs.dart`
   re-exports convertlib.
-- `test/<algo>_test.dart` (vectors), `test/compare/` (vs crypto/pointycastle/
-  hash, `vm-only`), `test/fixures/` (sic), `test_integration/` (a separate
+- `test/`: `<algo>_test.dart` (vectors), `compare/` (vs crypto/pointycastle/
+  hash, `vm-only`), `platform/` (the `_32bit` twins), `core/`, `fixtures/`
+  (long vector tables); the layout is in `.claude/testing-notes.md`.
+  `test_integration/` (a separate
   consumer app that runs every public feature and realistic scenarios, one
   `src/` file per README area; it checks that calls work and agree, not
   vectors, and throws at the end on any failure; a new public symbol gets a
@@ -99,13 +101,12 @@ If a task requires breaking one, the task is wrong: stop and say so.
    `algorithms/blake2/blake2b.dart` (`if (dart.library.js_interop)`, true on
    dart2js and dart2wasm, so wasm runs the `_32bit` twin too). Change both twins
    together; the twins' vector tests are `vm-only`, so prove the `_32bit` side
-   with `test/*_32bit_test.dart` / `test/xxh_web_test.dart` (preflight's twins
-   gate). In `_32bit` code use the `Uint64` register class
+   with `test/platform/` (preflight's twins gate). In `_32bit` code use the `Uint64` register class
    (`lib/src/core/uint64.dart`), allocated once. Never import `dart:io` in
    shared code: `export 'stub.dart' if (dart.library.io) 'io.dart';`.
 3. **Zero runtime dependencies except `convertlib`.**
 4. **Everything exported is frozen API**, including `$`-members (`$process`,
-   `$update`, `$finalize`) and misspellings (`test/fixures/`). Changes go through `@Deprecated` + replacement +
+   `$update`, `$finalize`). Changes go through `@Deprecated` + replacement +
    breaking-change CHANGELOG entry + maintainer approval.
 5. **Class modifiers.** A public class nothing subclasses is `final`
    (modifiers are per file, so a class extended from another file stays

@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 final tests = {
   "": "8350e5a3e24c153df2275c9f80692773",
   "a": "32ec01ec4a6dac72c0ab96fb34c0b5d1",
@@ -19,7 +21,7 @@ final tests = {
 };
 
 void main() {
-  group('MD2 test', () {
+  group('MD2 known answers', () {
     test('with an empty string', () {
       expect(md2sum(""), tests[""]);
     });
@@ -52,7 +54,9 @@ void main() {
         expect(md2sum(key), value);
       });
     });
+  });
 
+  group('MD2 paths agree', () {
     test('with stream', () async {
       final last = tests.entries.last;
       final input = last.key.codeUnits;
@@ -83,6 +87,10 @@ void main() {
       sink.close();
       expect(sink.closed, isTrue);
       expect(sink.digest().hex(), equals(output));
+    });
+
+    test('input types agree: md2.convert(b).hex()', () {
+      expectInputTypesAgree((b) => md2.convert(b).hex());
     });
   });
 }

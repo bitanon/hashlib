@@ -60,6 +60,6 @@ two disagree.
   skill describes.
 - **Proof:** the algorithm's vector tests and its `test/compare/`
   differential test; for a `_32bit` change also its twin test
-  (`test/*_32bit_test.dart`) and `dart test -p node`. A baseline dump
+  (`test/platform/`) and `dart test -p node`. A baseline dump
   covers lengths 0, 1, blockLength−1, blockLength, blockLength+1, 1000 and
   random data.

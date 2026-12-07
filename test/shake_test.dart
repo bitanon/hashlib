@@ -7,8 +7,10 @@ import 'dart:async';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
-  group('SHAKE test', () {
+  group('SHAKE properties', () {
     test("Shake128 name", () {
       expect(Shake128(8).name, 'SHAKE-128/64');
       expect(shake128.of(4).name, 'SHAKE-128/32');
@@ -30,7 +32,9 @@ void main() {
       expect(shake256_384.name, 'SHAKE-256/384');
       expect(shake256_512.name, 'SHAKE-256/512');
     });
+  });
 
+  group('SHAKE known answers', () {
     test('SHAKE-128 with empty message', () {
       expect(
         shake128.of(512).convert([]).hex().substring((512 - 32) * 2),
@@ -42,13 +46,6 @@ void main() {
       expect(
         shake128sum('a test message', 32),
         "763cd3748d2c24843f8f1c9b1ae78514f10e1e9a964e81e1295609fc81c936e0",
-      );
-    });
-
-    test('shake128sum with encoding', () {
-      expect(
-        shake128sum('a test message', 32, utf8, true),
-        "763CD3748D2C24843F8F1C9B1AE78514F10E1E9A964E81E1295609FC81C936E0",
       );
     });
 
@@ -85,13 +82,6 @@ void main() {
       );
     });
 
-    test('shake256sum with encoding', () {
-      expect(
-        shake256sum('a test message', 32, utf8, true),
-        "06CD8095B01A33A20E67C1C265AF4079A8B861687D6E87E447861C4221DBE83D",
-      );
-    });
-
     test('SHAKE-256 with some message', () {
       var inp = 'a test message'.codeUnits;
       expect(
@@ -122,24 +112,51 @@ void main() {
       expect(out.hex().substring((512 - 32) * 2),
           "6a1a9d7846436e4dca5728b6f760eef0ca92bf0be5615e96959d767197a0beeb");
     });
+  });
+
+  group('SHAKE paths agree', () {
+    test('shake128sum with encoding', () {
+      expect(
+        shake128sum('a test message', 32, utf8, true),
+        "763CD3748D2C24843F8F1C9B1AE78514F10E1E9A964E81E1295609FC81C936E0",
+      );
+    });
+
+    test('shake256sum with encoding', () {
+      expect(
+        shake256sum('a test message', 32, utf8, true),
+        "06CD8095B01A33A20E67C1C265AF4079A8B861687D6E87E447861C4221DBE83D",
+      );
+    });
 
     test('SHAKE-128 generator', () {
       var original = shake128.of(1024).convert([]).bytes;
       expect(shake128generator().take(1024), equals(original));
     });
+
     test('SHAKE-256 generator', () {
       var original = shake256.of(1024).convert([]).bytes;
       expect(shake256generator().take(1024), equals(original));
     });
+
     test('SHAKE-128 generator with seed', () {
       var seed = '012345678910111213141516171819'.codeUnits;
       var original = shake128.of(1024).convert(seed).bytes;
       expect(shake128generator(seed).take(1024), equals(original));
     });
+
     test('SHAKE-256 generator with seed', () {
       var seed = '012345678910111213141516171819'.codeUnits;
       var original = shake256.of(1024).convert(seed).bytes;
       expect(shake256generator(seed).take(1024), equals(original));
+    });
+
+    test('input types agree: shake128_256.convert(b).hex()', () {
+      expectInputTypesAgree((b) => shake128_256.convert(b).hex());
+    });
+
+    test('input types agree: shake256_512.convert(b).hex()', () {
+      expectInputTypesAgree((b) => shake256_512.convert(b).hex());
     });
   });
 }

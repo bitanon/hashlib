@@ -10,16 +10,15 @@ import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
 List<String> readLines(String filename) {
-  final file = File(Directory('test/fixures/$filename').absolute.path);
+  final file = File(Directory('test/fixtures/$filename').absolute.path);
   final text = file.readAsStringSync();
   return text.split(RegExp(r'(\r)?\n'));
 }
 
 void main() {
-  group('XXH test with fixures', () {
-    const int maxLength = 1500;
-    final text = readLines('long.txt').join('\n').codeUnits;
-
+  const int maxLength = 1500;
+  final text = readLines('long.txt').join('\n').codeUnits;
+  group('xxHash known answers', () {
     test('for xxh32', () {
       var actual = readLines('xxh32.csv');
       for (var line in actual) {

@@ -5,8 +5,8 @@ import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('scrypt test', () {
-    test("with empty password and empty salt and r=1", () {
+  group('scrypt known answers', () {
+    test('scrypt test: with empty password and empty salt and r=1', () {
       var hash = scrypt(
         [],
         [],
@@ -21,7 +21,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with empty password and empty salt and r=2", () {
+    test('scrypt test: with empty password and empty salt and r=2', () {
       var hash = scrypt(
         [],
         [],
@@ -36,7 +36,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with empty password and empty salt and p=2", () {
+    test('scrypt test: with empty password and empty salt and p=2', () {
       var hash = scrypt(
         [],
         [],
@@ -51,7 +51,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with empty password and 'salt'", () {
+    test('scrypt test: with empty password and \'salt\'', () {
       var hash = scrypt(
         [],
         "salt".codeUnits,
@@ -66,7 +66,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with 'password' and empty salt", () {
+    test('scrypt test: with \'password\' and empty salt', () {
       var hash = scrypt(
         "password".codeUnits,
         [],
@@ -81,7 +81,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with empty 'passwd' and 'salt'", () {
+    test('scrypt test: with empty \'passwd\' and \'salt\'', () {
       var hash = scrypt(
         "passwd".codeUnits,
         "salt".codeUnits,
@@ -96,7 +96,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with a long key length", () {
+    test('scrypt test: with a long key length', () {
       var hash = scrypt(
         "a test key".codeUnits,
         "some salt".codeUnits,
@@ -116,7 +116,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with long r and p parameters", () {
+    test('scrypt test: with long r and p parameters', () {
       var hash = scrypt(
         "a test key".codeUnits,
         "some salt".codeUnits,
@@ -132,7 +132,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with random N, r, p", () {
+    test('scrypt test: with random N, r, p', () {
       var hash = scrypt(
         "a test key".codeUnits,
         "some salt".codeUnits,
@@ -148,7 +148,7 @@ void main() {
       expect(hash.hex(), matcher);
     }, skip: true);
 
-    test("with security", () {
+    test('scrypt test: with security', () {
       var hash = scrypt(
         [],
         [],
@@ -160,7 +160,7 @@ void main() {
       expect(hash.hex(), matcher);
     });
 
-    test("with security overrides", () {
+    test('scrypt test: with security overrides', () {
       var hash = scrypt(
         [],
         [],
@@ -172,10 +172,8 @@ void main() {
           'fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906';
       expect(hash.hex(), matcher);
     });
-  });
 
-  group('Scrypt Factory Tests', () {
-    test("with security", () {
+    test('Scrypt Factory Tests: with security', () {
       var hash = Scrypt.fromSecurity(ScryptSecurity.test, salt: []);
       var matcher =
           '5517696d05d1df94fb42f067d9fcdb14d9effe8ac37500957e1b6f1d383ea029'
@@ -183,74 +181,18 @@ void main() {
       expect(hash.convert([]).hex(), matcher);
     });
 
-    test('throws if cost is less than 1', () {
-      expect(
-        () => Scrypt(cost: 0),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The cost must be at least 1')),
-      );
-    });
-
-    test('throws if cost is greater than 2^24', () {
-      expect(
-        () => Scrypt(cost: 0x1000000),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The cost must be less than 2^24')),
-      );
-    });
-
-    test('throws if cost is not a power of 2', () {
-      expect(
-        () => Scrypt(cost: 5),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The cost must be a power of 2')),
-      );
-    });
-
-    test('throws if derivedKeyLength is less than 1', () {
-      expect(
-        () => Scrypt(cost: 2, derivedKeyLength: 0),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The derivedKeyLength must be at least 1')),
-      );
-    });
-
-    test('throws if blockSize is less than 1', () {
-      expect(
-        () => Scrypt(cost: 2, blockSize: 0),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The blockSize must be at least 1')),
-      );
-    });
-
-    test('throws if parallelism is less than 1', () {
-      expect(
-        () => Scrypt(cost: 2, parallelism: 0),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The parallelism must be at least 1')),
-      );
-    });
-
-    test('throws if blockSize * parallelism is too big', () {
-      expect(
-        () => Scrypt(cost: 2, blockSize: 0x2000000, parallelism: 1),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The blockSize * parallelism is too big')),
-      );
-    });
-
-    test('uses provided salt if not null', () {
+    test('Scrypt Factory Tests: uses provided salt if not null', () {
       var salt = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
       var scrypt = Scrypt(cost: 2, salt: salt);
       expect(scrypt.salt, equals(salt));
     });
 
-    test('generates a random salt if salt is null', () {
+    test('Scrypt Factory Tests: generates a random salt if salt is null', () {
       var scrypt = Scrypt(cost: 2);
       expect(scrypt.salt.length, 16);
     });
 
-    test('creates an instance with valid parameters', () {
+    test('Scrypt Factory Tests: creates an instance with valid parameters', () {
       var salt = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
       var scrypt = Scrypt(
           cost: 2,
@@ -263,6 +205,65 @@ void main() {
       expect(scrypt.blockSize, equals(8));
       expect(scrypt.parallelism, equals(1));
       expect(scrypt.derivedKeyLength, equals(64));
+    });
+  });
+
+  group('scrypt rejection', () {
+    test('Scrypt Factory Tests: throws if cost is less than 1', () {
+      expect(
+        () => Scrypt(cost: 0),
+        throwsA(isA<ArgumentError>().having(
+            (e) => e.message, 'message', 'The cost must be at least 1')),
+      );
+    });
+
+    test('Scrypt Factory Tests: throws if cost is greater than 2^24', () {
+      expect(
+        () => Scrypt(cost: 0x1000000),
+        throwsA(isA<ArgumentError>().having(
+            (e) => e.message, 'message', 'The cost must be less than 2^24')),
+      );
+    });
+
+    test('Scrypt Factory Tests: throws if cost is not a power of 2', () {
+      expect(
+        () => Scrypt(cost: 5),
+        throwsA(isA<ArgumentError>().having(
+            (e) => e.message, 'message', 'The cost must be a power of 2')),
+      );
+    });
+
+    test('Scrypt Factory Tests: throws if derivedKeyLength is less than 1', () {
+      expect(
+        () => Scrypt(cost: 2, derivedKeyLength: 0),
+        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
+            'The derivedKeyLength must be at least 1')),
+      );
+    });
+
+    test('Scrypt Factory Tests: throws if blockSize is less than 1', () {
+      expect(
+        () => Scrypt(cost: 2, blockSize: 0),
+        throwsA(isA<ArgumentError>().having(
+            (e) => e.message, 'message', 'The blockSize must be at least 1')),
+      );
+    });
+
+    test('Scrypt Factory Tests: throws if parallelism is less than 1', () {
+      expect(
+        () => Scrypt(cost: 2, parallelism: 0),
+        throwsA(isA<ArgumentError>().having(
+            (e) => e.message, 'message', 'The parallelism must be at least 1')),
+      );
+    });
+
+    test('Scrypt Factory Tests: throws if blockSize * parallelism is too big',
+        () {
+      expect(
+        () => Scrypt(cost: 2, blockSize: 0x2000000, parallelism: 1),
+        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
+            'The blockSize * parallelism is too big')),
+      );
     });
   });
 }

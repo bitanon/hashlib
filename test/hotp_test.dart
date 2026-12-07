@@ -18,38 +18,7 @@ Uint8List counterBytes(int c) {
 
 void main() {
   final secret = utf8.encode('12345678901234567890');
-
-  group('HOTP', () {
-    // RFC 4226, Appendix D: secret "12345678901234567890", HMAC-SHA-1.
-    test('RFC 4226 test values', () {
-      const codes = [
-        755224, 287082, 359152, 969429, 338314, //
-        254676, 287922, 162583, 399871, 520489,
-      ];
-      for (int c = 0; c < codes.length; ++c) {
-        final hotp = HOTP(secret, counter: counterBytes(c));
-        expect(hotp.value(), codes[c], reason: 'counter: $c');
-      }
-    });
-
-    test('digits must be between 4 and 10', () {
-      for (int i = 0; i < 20; ++i) {
-        String cb() =>
-            HOTP(secret, digits: i, counter: counterBytes(0)).valueString();
-        if (i < 4 || i > 10) {
-          expect(cb, throwsArgumentError, reason: 'digits: $i');
-        } else {
-          expect(cb().length, equals(i), reason: 'digits: $i');
-        }
-      }
-    });
-
-    test('a 10-digit code keeps the whole 31-bit value', () {
-      // RFC 4226, Appendix D: counter 0 has the truncated value 1284755224.
-      final hotp = HOTP(secret, digits: 10, counter: counterBytes(0));
-      expect(hotp.valueString(), '1284755224');
-    });
-
+  group('HOTP properties', () {
     test('uri', () {
       final hotp = HOTP(
         secret,
@@ -83,6 +52,40 @@ void main() {
         'otpauth://hotp/a%3Ab%20c%20%C3%A9'
         '?secret=74&algorithm=SHA1&digits=6&counter=18446744073709551616',
       );
+    });
+  });
+
+  group('HOTP known answers', () {
+    // RFC 4226, Appendix D: secret "12345678901234567890", HMAC-SHA-1.
+    test('RFC 4226 test values', () {
+      const codes = [
+        755224, 287082, 359152, 969429, 338314, //
+        254676, 287922, 162583, 399871, 520489,
+      ];
+      for (int c = 0; c < codes.length; ++c) {
+        final hotp = HOTP(secret, counter: counterBytes(c));
+        expect(hotp.value(), codes[c], reason: 'counter: $c');
+      }
+    });
+
+    test('a 10-digit code keeps the whole 31-bit value', () {
+      // RFC 4226, Appendix D: counter 0 has the truncated value 1284755224.
+      final hotp = HOTP(secret, digits: 10, counter: counterBytes(0));
+      expect(hotp.valueString(), '1284755224');
+    });
+  });
+
+  group('HOTP rejection', () {
+    test('digits must be between 4 and 10', () {
+      for (int i = 0; i < 20; ++i) {
+        String cb() =>
+            HOTP(secret, digits: i, counter: counterBytes(0)).valueString();
+        if (i < 4 || i > 10) {
+          expect(cb, throwsArgumentError, reason: 'digits: $i');
+        } else {
+          expect(cb().length, equals(i), reason: 'digits: $i');
+        }
+      }
     });
   });
 }

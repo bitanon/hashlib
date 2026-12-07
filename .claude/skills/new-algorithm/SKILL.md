@@ -133,17 +133,21 @@ as the `testing` skill describes:
 - `final tests = { input: expectedHex }` covering: empty string, single
   char, short strings, and lengths at blockLength−1 / blockLength /
   blockLength+1, plus one long input.
-- Groups: known cases, streaming (`<name>.bind(stream).first`), argument
-  validation (`throwsArgumentError` loops over invalid key/salt/seed lengths
-  0..99 where applicable), `reset()` reuse.
+- Groups, named after the algorithm (`'SHA-256 known answers'`): known
+  answers; paths agree (streaming `<name>.bind(stream).first`, `reset()`
+  reuse, `expectInputTypesAgree((b) => <name>.convert(b).hex())`);
+  rejection (`throwsArgumentError` loops over invalid key/salt/seed lengths
+  0..99 where applicable). A vector table longer than a screen goes in
+  `test/fixtures/<name>_vectors.dart`.
 - If crypto / pointycastle / hash implements it:
-  `test/compare/compare_<name>_test.dart` tagged
+  `test/compare/<name>_test.dart` tagged
   `@Tags(['vm-only'])` on a `library;` directive, comparing over
-  random inputs of lengths 0–99 (copy `compare_md5_test.dart`).
+  random inputs of lengths 0–99 (copy `test/compare/md5_test.dart`).
 - If 64-bit twins exist: the KAT map runs on all platforms (do NOT tag it
   vm-only unless it needs dart:io) — that is exactly what proves the \_32bit
   variant. Run `dart test -p node test/<name>_test.dart` and confirm the
-  tests executed rather than skipped.
+  tests executed rather than skipped. A twin check that compares `_32bit`
+  with `_64bit` on the VM goes in `test/platform/<name>_32bit_test.dart`.
 
 ## Phase 4 — Benchmark, integration, README, CHANGELOG
 

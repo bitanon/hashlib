@@ -8,6 +8,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 // Vector sources:
 // - RFC 6986 section 10 (examples 1 and 2), copied as printed. The RFC writes
 //   each value as one big number, most significant byte first, which is the
@@ -114,35 +116,55 @@ Future<String> _streamed(BlockHashBase algo, String input) {
 }
 
 void main() {
-  group('Streebog-512', () {
-    test('name', () {
+  group('Streebog properties', () {
+    test('Streebog-512: name', () {
       expect(streebog512.name, 'Streebog-512');
     });
 
-    test('RFC 6986 examples', () {
+    test('Streebog-256: name', () {
+      expect(streebog256.name, 'Streebog-256');
+    });
+  });
+
+  group('Streebog known answers', () {
+    test('Streebog-512: RFC 6986 examples', () {
       rfc512.forEach((input, output) {
         expect(streebog512.convert(input).bytes, output);
       });
     });
 
-    test('with known cases', () {
+    test('Streebog-512: with known cases', () {
       tests512.forEach((input, output) {
         expect(streebog512sum(input), output, reason: 'length ${input.length}');
       });
     });
 
-    test('with stream', () async {
+    test('Streebog-256: RFC 6986 examples', () {
+      rfc256.forEach((input, output) {
+        expect(streebog256.convert(input).bytes, output);
+      });
+    });
+
+    test('Streebog-256: with known cases', () {
+      tests256.forEach((input, output) {
+        expect(streebog256sum(input), output, reason: 'length ${input.length}');
+      });
+    });
+  });
+
+  group('Streebog paths agree', () {
+    test('Streebog-512: with stream', () async {
       for (final entry in tests512.entries) {
         expect(await _streamed(streebog512, entry.key), entry.value);
       }
     });
 
-    test('as a List<int> that is not a Uint8List', () {
+    test('Streebog-512: as a List<int> that is not a Uint8List', () {
       final input = List<int>.of(m2);
       expect(streebog512.convert(input).bytes, rfc512[m2]);
     });
 
-    test('reset restores the initial state', () {
+    test('Streebog-512: reset restores the initial state', () {
       final sink = streebog512.createSink();
       sink.add(m1);
       final first = sink.digest().bytes;
@@ -151,36 +173,18 @@ void main() {
       expect(sink.digest().bytes, first);
       expect(first, rfc512[m1]);
     });
-  });
 
-  group('Streebog-256', () {
-    test('name', () {
-      expect(streebog256.name, 'Streebog-256');
-    });
-
-    test('RFC 6986 examples', () {
-      rfc256.forEach((input, output) {
-        expect(streebog256.convert(input).bytes, output);
-      });
-    });
-
-    test('with known cases', () {
-      tests256.forEach((input, output) {
-        expect(streebog256sum(input), output, reason: 'length ${input.length}');
-      });
-    });
-
-    test('with stream', () async {
+    test('Streebog-256: with stream', () async {
       for (final entry in tests256.entries) {
         expect(await _streamed(streebog256, entry.key), entry.value);
       }
     });
 
-    test('uppercase hex', () {
+    test('Streebog-256: uppercase hex', () {
       expect(streebog256sum('abc', null, true), tests256['abc']!.toUpperCase());
     });
 
-    test('reset restores the initial state', () {
+    test('Streebog-256: reset restores the initial state', () {
       final sink = streebog256.createSink();
       sink.add(m2);
       final first = sink.digest().bytes;
@@ -189,15 +193,25 @@ void main() {
       expect(sink.digest().bytes, first);
       expect(first, rfc256[m2]);
     });
+
+    test('input types agree: streebog512.convert(b).hex()', () {
+      expectInputTypesAgree((b) => streebog512.convert(b).hex());
+    });
+
+    test('input types agree: streebog256.convert(b).hex()', () {
+      expectInputTypesAgree((b) => streebog256.convert(b).hex());
+    });
   });
 
-  test('StreebogHash rejects digest lengths other than 32 and 64', () {
-    for (int i = 0; i <= 100; i++) {
-      if (i == 32 || i == 64) {
-        expect(StreebogHash(i).hashLength, i);
-      } else {
-        expect(() => StreebogHash(i), throwsArgumentError, reason: '$i');
+  group('Streebog rejection', () {
+    test('StreebogHash rejects digest lengths other than 32 and 64', () {
+      for (int i = 0; i <= 100; i++) {
+        if (i == 32 || i == 64) {
+          expect(StreebogHash(i).hashLength, i);
+        } else {
+          expect(() => StreebogHash(i), throwsArgumentError, reason: '$i');
+        }
       }
-    }
+    });
   });
 }

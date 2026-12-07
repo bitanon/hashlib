@@ -17,7 +17,7 @@ import 'package:hashlib/src/algorithms/xxh64/xxh64_64bit.dart' as n64;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
 
-import 'xxh3_test.dart' as xxh3_vectors;
+import '../xxh3_test.dart' as xxh3_vectors;
 
 // The 32-bit implementations (`*_32bit.dart`) are what the web runs. They
 // only use 32-bit operations, so they also run on the VM, where they can be
@@ -29,7 +29,7 @@ String _hex(BlockHashSink sink, List<int> data) {
 }
 
 List<String> _readLines(String filename) {
-  final file = File(Directory('test/fixures/$filename').absolute.path);
+  final file = File(Directory('test/fixtures/$filename').absolute.path);
   return file.readAsStringSync().split(RegExp(r'(\r)?\n'));
 }
 

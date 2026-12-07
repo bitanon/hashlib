@@ -7,6 +7,8 @@ import 'dart:math';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 final tests = {
   "": "1ab21d8355cfa17f8e61194831e81a8f22bec8c728fefb747ed035eb5082aa2b",
   "a": "623476ac18f65a2909e43c7fec61b49c7e764a91a18ccb82f1917a29c86c5e88",
@@ -37,7 +39,7 @@ final tests = {
 };
 
 void main() {
-  group('SM3 test', () {
+  group('SM3 known answers', () {
     test('with empty string', () {
       expect(sm3sum(""), tests[""]);
     });
@@ -72,7 +74,9 @@ void main() {
         expect(sm3sum(key), value);
       });
     });
+  });
 
+  group('SM3 paths agree', () {
     test('with stream', () async {
       for (final entry in tests.entries) {
         final stream = Stream.fromIterable(
@@ -82,6 +86,10 @@ void main() {
         final result = await sm3.bind(stream).first;
         expect(result.hex(), entry.value);
       }
+    });
+
+    test('input types agree: sm3.convert(b).hex()', () {
+      expectInputTypesAgree((b) => sm3.convert(b).hex());
     });
   });
 }

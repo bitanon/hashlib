@@ -6,6 +6,8 @@ import 'dart:math';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 final tests = {
   "": "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c"
       "0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b",
@@ -40,7 +42,7 @@ final tests = {
 };
 
 void main() {
-  group('SHA384 test', () {
+  group('SHA-384 known answers', () {
     test('with empty string', () {
       expect(sha384sum(""), tests[""]);
     });
@@ -64,7 +66,9 @@ void main() {
         expect(sha384sum(key), value);
       });
     });
+  });
 
+  group('SHA-384 paths agree', () {
     test('with stream', () async {
       for (final entry in tests.entries) {
         final stream = Stream.fromIterable(
@@ -74,6 +78,10 @@ void main() {
         final result = await sha384.bind(stream).first;
         expect(result.hex(), entry.value);
       }
+    });
+
+    test('input types agree: sha384.convert(b).hex()', () {
+      expectInputTypesAgree((b) => sha384.convert(b).hex());
     });
   });
 }
