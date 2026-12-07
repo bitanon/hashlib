@@ -146,7 +146,7 @@ Then register it everywhere:
 
 ## Phase 4 — Benchmark, integration, README, CHANGELOG
 
-- **Benchmark:** follow the `add-benchmark` skill (`benchmark/<name>.dart`
+- **Benchmark:** follow the `benchmark` skill, part A (`benchmark/<name>.dart`
   plus its group in `benchmark/benchmark.dart`). Do NOT regenerate
   BENCHMARK.md.
 - `README.md`: add a row to the matching table under

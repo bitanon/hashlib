@@ -48,21 +48,23 @@ before the task):
 
 | Skill           | Use when                                                                              |
 | --------------- | ------------------------------------------------------------------------------------- |
-| `preflight`     | before any commit or "is this ready?": every CI gate, the 32-bit twin check, coverage |
+| `preflight` (shared: [`dart-libs:preflight`](https://github.com/bitanon/agent-skills/blob/main/skills/preflight/SKILL.md)) | before any commit or "is this ready?": every CI gate, the 32-bit twin check, coverage |
+| `bug-fix` (shared: [`dart-libs:bug-fix`](https://github.com/bitanon/agent-skills/blob/main/skills/bug-fix/SKILL.md)) | any bug, wrong output or crash: repro, regression test that fails before, root cause, siblings |
+| `prove-correctness` (shared: [`dart-libs:prove-correctness`](https://github.com/bitanon/agent-skills/blob/main/skills/prove-correctness/SKILL.md)) | a new algorithm, a refactor, an audit or "is this correct?": cited vectors, differential, paths, platforms, mutations |
 | `new-algorithm` | adding a hash, checksum, MAC or KDF: every touch point                                |
 | `optimize` (shared: [`dart-libs:optimize`](https://github.com/bitanon/agent-skills/blob/main/skills/optimize/SKILL.md)) | before optimizing a hot path; record new measurements in it |
-| `benchmark`     | any speed-motivated change: before/after numbers + identical output                   |
-| `add-benchmark` | adding `benchmark/<algo>.dart` and its group in `benchmark.dart`                      |
-| `release`       | version, CHANGELOG, tag, publish, then the cipherlib bump                             |
-| `integration`   | any public API change: call it from `test_integration/`, check API coverage           |
+| `benchmark` (shared: [`dart-libs:benchmark`](https://github.com/bitanon/agent-skills/blob/main/skills/benchmark/SKILL.md)) | any speed-motivated change: before/after numbers + identical output; adding a benchmark |
+| `release` (shared: [`dart-libs:release`](https://github.com/bitanon/agent-skills/blob/main/skills/release/SKILL.md)) | version, CHANGELOG, tag, publish, then the cipherlib bump                             |
+| `commit-and-changelog` (shared: [`dart-libs:commit-and-changelog`](https://github.com/bitanon/agent-skills/blob/main/skills/commit-and-changelog/SKILL.md)) | a change is done: split it into commits, CHANGELOG entry under `# _next_`, propose the titles |
+| `integration` (shared: [`dart-libs:integration`](https://github.com/bitanon/agent-skills/blob/main/skills/integration/SKILL.md)) | any public API change: call it from `test_integration/`, check API coverage           |
 
 Shared skills live in [bitanon/agent-skills](https://github.com/bitanon/agent-skills).
 Claude Code loads them as the `dart-libs` plugin (enabled in
 `.claude/settings.json`; once per clone run
 `claude plugin install dart-libs@bitanon --scope project`). Other agents read
 `skills/<name>/SKILL.md` there, or in a sibling checkout at `../agent-skills`.
-Each shared skill reads this repository's notes, such as
-`.claude/optimize-notes.md`.
+Each shared skill reads this repository's notes in
+`.claude/<skill>-notes.md`, such as `.claude/optimize-notes.md`.
 
 ## Layout
 
@@ -155,13 +157,11 @@ If a task requires breaking one, the task is wrong: stop and say so.
   when crypto/pointycastle/hash implements the algorithm. Tags: `vm-only`
   (dart:io, fixtures, heavy fuzz), `node-only`; million-'a' vectors are
   `skip: true`. Duplicate test names fail; per-test timeout is 1m.
-- **Commits:** imperative, capitalized, no trailing period, identifiers in
-  backticks, issue refs as `#NN`. **PRs:** no bot footer.
-- **CHANGELOG.md:** newest first, `# X.Y.Z` (H1, no "v", no date), `-`
-  bullets, imperative, backticked identifiers, sub-bullets indented 2 spaces,
-  breaking changes as `- [**Breaking Changes**]:` with a sub-list; user-visible
-  changes only. Unreleased changes go under `# _next_` (create it if missing);
-  never edit a released section. The top section becomes the release notes.
+- **Commits and CHANGELOG.md:** through the `commit-and-changelog` skill,
+  which sets the shape; repository specifics in
+  `.claude/commit-and-changelog-notes.md`. Unreleased
+  changes go under `# _next_`; never edit a released section. The top
+  section becomes the release notes. **PRs:** no bot footer.
 - **README:** new algorithms get a row in the `## 🧬 Supported algorithms`
   tables (`Algorithm | Available methods | Source`). `example/hashlib_example.dart`
   mirrors the README usage section; keep them in sync.
@@ -185,12 +185,8 @@ If a task requires breaking one, the task is wrong: stop and say so.
 - **Every change:** the `preflight` skill is all green; no new `// ignore:`,
   runtime dependency or SDK change; headers on new files; no unrequested change
   to `BENCHMARK.md`, `.github/workflows/` or the `pubspec.yaml` version.
-- **Bug fix:** a regression test that fails before the fix (say how you
-  checked), a CHANGELOG entry if user-visible, and a cited vector if the hash
-  output was wrong. Check "fails before" in a separate copy
-  (`git worktree add ../hashlib-baseline HEAD`, copy the new test in, run it,
-  `git worktree remove`), never by `git stash`, `checkout` or `restore` in
-  the working tree: the owner edits and stages files while you work.
+- **Bug fix:** every step of the `bug-fix` skill (notes in
+  `.claude/bug-fix-notes.md`).
 - **New algorithm:** every step of the `new-algorithm` skill.
 - **Performance:** before/after numbers from the same machine (`benchmark`
   skill), byte-identical output, BENCHMARK.md untouched; no measured gain →
