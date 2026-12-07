@@ -1,0 +1,31 @@
+# Optimize: notes for hashlib
+
+Read with the shared `optimize` skill, whose sections these notes refer to
+(<https://github.com/bitanon/agent-skills/blob/main/skills/optimize/SKILL.md>,
+or `../agent-skills/skills/optimize/SKILL.md`). These notes win where the
+two disagree.
+
+- **Measure** with the `benchmark` skill: `benchmark/<algo>.dart` at 2 MB,
+  1 KB and 10 B; one suite group quickly with
+  `dart run benchmark/benchmark.dart --quick --filter=SHA-256`.
+- **Twins:** a `_64bit` file runs on the VM only; its `_32bit` twin runs on
+  dart2js **and** dart2wasm (the dispatchers pick it on
+  `dart.library.js_interop`). Shared files run everywhere. A twin test runs
+  `_32bit` against `_64bit` on the VM: `sha512_32bit_test.dart`,
+  `keccak_32bit_test.dart`, `xxh_32bit_test.dart`,
+  `poly1305_32bit_test.dart`, `crc64_32bit_test.dart`. Run vectors on every
+  platform as `test/xxh_web_test.dart` does.
+- **Sinks:** `BlockHashSink` keeps reusable `sbuffer` and `qbuffer` views,
+  aligned for word reads; never read `bdata` in `$update`. Shared files guard
+  the `setRange` input copy with `!_isJS &&` (it loses on dart2js).
+- **Web multiply:** copy `_mul32`/`_mulLow32` from `lib/src/core/uint64.dart`
+  (`_mul32` leaves the high half in a top-level `_mulHigh` instead of
+  allocating a pair), and use the `Uint64` register class for 64-bit state.
+- **KDFs are bound by their hash:** PBKDF2-HMAC-SHA256 does 2 compressions
+  per iteration, so its floor is set by SHA-256. Restoring the saved HMAC
+  states (`ChainingStateSink`) instead of rehashing the padded keys took
+  100k iterations from 286 to 157 ms. Benchmark KDFs at the `*Security`
+  presets.
+- **Proof:** each algorithm's vector tests, its `test/compare/` differential
+  test, and the twin test for a `_32bit` change; coverage with
+  `sh scripts/coverage.sh` then `dart run tool/check_coverage.dart`.

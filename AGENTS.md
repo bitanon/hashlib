@@ -50,11 +50,19 @@ before the task):
 | --------------- | ------------------------------------------------------------------------------------- |
 | `preflight`     | before any commit or "is this ready?": every CI gate, the 32-bit twin check, coverage |
 | `new-algorithm` | adding a hash, checksum, MAC or KDF: every touch point                                |
-| `optimize`      | before optimizing a hot path; record new measurements in it                           |
+| `optimize` (shared: [`dart-libs:optimize`](https://github.com/bitanon/agent-skills/blob/main/skills/optimize/SKILL.md)) | before optimizing a hot path; record new measurements in it |
 | `benchmark`     | any speed-motivated change: before/after numbers + identical output                   |
 | `add-benchmark` | adding `benchmark/<algo>.dart` and its group in `benchmark.dart`                      |
 | `release`       | version, CHANGELOG, tag, publish, then the cipherlib bump                             |
 | `integration`   | any public API change: call it from `test_integration/`, check API coverage           |
+
+Shared skills live in [bitanon/agent-skills](https://github.com/bitanon/agent-skills).
+Claude Code loads them as the `dart-libs` plugin (enabled in
+`.claude/settings.json`; once per clone run
+`claude plugin install dart-libs@bitanon --scope project`). Other agents read
+`skills/<name>/SKILL.md` there, or in a sibling checkout at `../agent-skills`.
+Each shared skill reads this repository's notes, such as
+`.claude/optimize-notes.md`.
 
 ## Layout
 

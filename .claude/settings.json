@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "dart-libs@bitanon": true
+  },
+  "extraKnownMarketplaces": {
+    "bitanon": {
+      "source": {
+        "source": "github",
+        "repo": "bitanon/agent-skills"
+      },
+      "autoUpdate": true
+    }
+  }
+}
