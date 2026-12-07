@@ -125,7 +125,8 @@ Then register it everywhere:
 
 ## Phase 3 — Tests
 
-`test/<name>_test.dart`, modeled on `test/sha256_test.dart`:
+`test/<name>_test.dart`, modeled on `test/sha256_test.dart`, written and run
+as the `testing` skill describes:
 
 - Header comment citing the vector source (RFC section / NIST CAVP file /
   reference-repo path / generation command).
@@ -156,8 +157,9 @@ Then register it everywhere:
 - **Integration:** follow the `integration` skill: call the new instance,
   its `<name>sum` and every option from `test_integration/`, add it to
   `src/hashes/registry.dart`, and run `dart run tool/check_integration_api.dart`.
-- `CHANGELOG.md`: a bullet under `# _next_` (create it if missing), e.g.
-  `` - New hash algorithm: `<name>` #<issue> ``. Never create a `# X.Y.Z`
+- `CHANGELOG.md`: a bullet under ✨ **New** in `# _next_`, as the
+  `commit-and-changelog` skill describes, e.g.
+  `` Add the `<name>` hash algorithm #<issue>. ``. Never create a `# X.Y.Z`
   heading or touch the `pubspec.yaml` version; releases are the maintainer's
   call.
 

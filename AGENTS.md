@@ -48,20 +48,20 @@ before the task):
 
 | Skill           | Use when                                                                              |
 | --------------- | ------------------------------------------------------------------------------------- |
-| `preflight` (shared: [`dart-libs:preflight`](https://github.com/bitanon/agent-skills/blob/main/skills/preflight/SKILL.md)) | before any commit or "is this ready?": every CI gate, the 32-bit twin check, coverage |
-| `bug-fix` (shared: [`dart-libs:bug-fix`](https://github.com/bitanon/agent-skills/blob/main/skills/bug-fix/SKILL.md)) | any bug, wrong output or crash: repro, regression test that fails before, root cause, siblings |
-| `prove-correctness` (shared: [`dart-libs:prove-correctness`](https://github.com/bitanon/agent-skills/blob/main/skills/prove-correctness/SKILL.md)) | a new algorithm, a refactor, an audit or "is this correct?": cited vectors, differential, paths, platforms, mutations |
+| `preflight` (shared: [`bitanon:preflight`](https://github.com/bitanon/agent-skills/blob/main/skills/preflight/SKILL.md)) | before any commit or "is this ready?": every CI gate, the 32-bit twin check, coverage |
+| `bug-fix` (shared: [`bitanon:bug-fix`](https://github.com/bitanon/agent-skills/blob/main/skills/bug-fix/SKILL.md)) | any bug, wrong output or crash: repro, regression test that fails before, root cause, siblings |
+| `testing` (shared: [`bitanon:testing`](https://github.com/bitanon/agent-skills/blob/main/skills/testing/SKILL.md)) | writing or fixing tests, every platform, closing coverage; a new algorithm, a large refactor, an audit or "is this correct?" |
 | `new-algorithm` | adding a hash, checksum, MAC or KDF: every touch point                                |
-| `optimize` (shared: [`dart-libs:optimize`](https://github.com/bitanon/agent-skills/blob/main/skills/optimize/SKILL.md)) | before optimizing a hot path; record new measurements in it |
-| `benchmark` (shared: [`dart-libs:benchmark`](https://github.com/bitanon/agent-skills/blob/main/skills/benchmark/SKILL.md)) | any speed-motivated change: before/after numbers + identical output; adding a benchmark |
-| `release` (shared: [`dart-libs:release`](https://github.com/bitanon/agent-skills/blob/main/skills/release/SKILL.md)) | version, CHANGELOG, tag, publish, then the cipherlib bump                             |
-| `commit-and-changelog` (shared: [`dart-libs:commit-and-changelog`](https://github.com/bitanon/agent-skills/blob/main/skills/commit-and-changelog/SKILL.md)) | a change is done: split it into commits, CHANGELOG entry under `# _next_`, propose the titles |
-| `integration` (shared: [`dart-libs:integration`](https://github.com/bitanon/agent-skills/blob/main/skills/integration/SKILL.md)) | any public API change: call it from `test_integration/`, check API coverage           |
+| `optimize` (shared: [`bitanon:optimize`](https://github.com/bitanon/agent-skills/blob/main/skills/optimize/SKILL.md)) | before optimizing a hot path; record new measurements in it |
+| `benchmark` (shared: [`bitanon:benchmark`](https://github.com/bitanon/agent-skills/blob/main/skills/benchmark/SKILL.md)) | any speed-motivated change: before/after numbers + identical output; adding a benchmark |
+| `release` (shared: [`bitanon:release`](https://github.com/bitanon/agent-skills/blob/main/skills/release/SKILL.md)) | version, CHANGELOG, tag, publish, then the cipherlib bump                             |
+| `commit-and-changelog` (shared: [`bitanon:commit-and-changelog`](https://github.com/bitanon/agent-skills/blob/main/skills/commit-and-changelog/SKILL.md)) | a change is done: split it into commits, CHANGELOG entry under `# _next_`, propose the titles |
+| `integration` (shared: [`bitanon:integration`](https://github.com/bitanon/agent-skills/blob/main/skills/integration/SKILL.md)) | any public API change: call it from `test_integration/`, check API coverage           |
 
 Shared skills live in [bitanon/agent-skills](https://github.com/bitanon/agent-skills).
-Claude Code loads them as the `dart-libs` plugin (enabled in
+Claude Code loads them as the `bitanon` plugin (enabled in
 `.claude/settings.json`; once per clone run
-`claude plugin install dart-libs@bitanon --scope project`). Other agents read
+`claude plugin install bitanon@bitanon --scope project`). Other agents read
 `skills/<name>/SKILL.md` there, or in a sibling checkout at `../agent-skills`.
 Each shared skill reads this repository's notes in
 `.claude/<skill>-notes.md`, such as `.claude/optimize-notes.md`.
@@ -150,11 +150,9 @@ If a task requires breaking one, the task is wrong: stop and say so.
   member, sink fields and `$`-members included, needs dartdoc.
   `strict_top_level_inference` stays off until the floor is 3.7.
 - **Tests:** one `test/<algo>_test.dart` with a `final tests = {input: hex}`
-  map, then groups for vectors, streams and argument validation. **Every
-  vector cites its source** (RFC/FIPS/NIST CAVP/reference repo); if none
-  exists, generate it with an independent implementation and record the exact
-  command in a comment. Never invent vectors. Compare tests over lengths 0–99
-  when crypto/pointycastle/hash implements the algorithm. Tags: `vm-only`
+  map, then groups for vectors, streams and argument validation, written
+  and run as the `testing` skill describes (references and where each test
+  lives: `.claude/testing-notes.md`). Tags: `vm-only`
   (dart:io, fixtures, heavy fuzz), `node-only`; million-'a' vectors are
   `skip: true`. Duplicate test names fail; per-test timeout is 1m.
 - **Commits and CHANGELOG.md:** through the `commit-and-changelog` skill,
@@ -173,8 +171,6 @@ If a task requires breaking one, the task is wrong: stop and say so.
   machines (named in the footer `scripts/benchmark.sh`/`.bat` write), which
   also re-embed it in README between `<!-- file: BENCHMARK.md -->` and
   `<!-- end BENCHMARK.md -->`. Never commit numbers from another machine.
-- **A failing test is a finding.** Don't skip, delete or loosen it, and change
-  an expected vector only with a cited source proving it wrong.
 - **No `print` or logging in `lib/`.** MAC/digest equality uses
   `verify()`/`isEqual`, never early-exit loops.
 - **CI workflows** change only when the task is about CI, never bundled with

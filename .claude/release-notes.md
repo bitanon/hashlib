@@ -7,10 +7,11 @@ two disagree.
 
 - **Branch:** `master`. Never touch the `v1` maintenance branch unless
   asked. **Package:** `hashlib`.
-- **Upstream:** convertlib. After bumping it, add
-  `` - Update `convertlib` dependency to A.B.C `` to the CHANGELOG.
+- **Upstream:** convertlib. After bumping it, add a 📦 **Dependencies**
+  bullet, `` Bump `convertlib` to `^A.B.C`. ``
 - **Version:** major also for a removed or renamed `$`-member or changed
   hash output; minor for a new algorithm, MAC or KDF.
 - **CHANGELOG style:** the `commit-and-changelog` skill.
-- **Downstream:** cipherlib (`../cipherlib`, branch `main`). Add a bullet
-  for the bump under its `# _next_`, in its emoji style.
+- **Downstream:** cipherlib (`../cipherlib`, branch `main`). Add a 📦
+  **Dependencies** bullet, `` Bump `hashlib` to `^X.Y.Z`. ``, under its
+  `# _next_`.

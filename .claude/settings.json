@@ -1,6 +1,6 @@
 {
   "enabledPlugins": {
-    "dart-libs@bitanon": true
+    "bitanon@bitanon": true
   },
   "extraKnownMarketplaces": {
     "bitanon": {
