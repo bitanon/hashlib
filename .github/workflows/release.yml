@@ -22,11 +22,31 @@ jobs:
             exit 1
           fi
 
-  test:
+  # A push run of test.yml that passed on this commit already covers the
+  # stable and oldest SDKs: then the release runs only what it adds, the beta
+  # SDK and pana.
+  tested:
     needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.check.outputs.passed }}
+    steps:
+      - name: Look for a passed test run on this commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COUNT=$(gh api "repos/${{ github.repository }}/actions/workflows/test.yml/runs?head_sha=${{ github.sha }}&status=success"             -q '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | length')
+          echo "passed=$([ "${COUNT:-0}" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: tested
     uses: ./.github/workflows/test.yml
     with:
       release: true
+      tested: ${{ needs.tested.outputs.passed == 'true' }}
 
   publish:
     if: github.repository == 'bitanon/hashlib'
