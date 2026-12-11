@@ -22,6 +22,50 @@ const int _maxKeySize = 0x3FFFFFF;
 const int _minAD = 1;
 const int _maxAD = 0x3FFFFFF;
 const int _defaultHashLength = 32;
+const int _defaultSaltSize = 64;
+
+/// The first problem with these Argon2 parameters, or `null` if there is
+/// none. [Argon2Context.new] throws it as an [ArgumentError], and
+/// [Argon2Context.fromEncoded] as a [FormatException].
+String? _checkParameters({
+  required int hashLength,
+  required int parallelism,
+  required int iterations,
+  required int memorySizeKB,
+  required int saltLength,
+}) {
+  if (hashLength < _minDigestSize) {
+    return 'The tag length must be at least $_minDigestSize';
+  }
+  if (hashLength > _maxDigestSize) {
+    return 'The tag length must be at most $_maxDigestSize';
+  }
+  if (parallelism < _minParallelism) {
+    return 'The parallelism must be at least $_minParallelism';
+  }
+  if (parallelism > _maxParallelism) {
+    return 'The parallelism must be at most $_maxParallelism';
+  }
+  if (iterations < _minIterations) {
+    return 'The iterations must be at least $_minIterations';
+  }
+  if (iterations > _maxIterations) {
+    return 'The iterations must be at most $_maxIterations';
+  }
+  if (memorySizeKB < (parallelism << 3)) {
+    return 'The memory size must be at least 8 * parallelism';
+  }
+  if (memorySizeKB > _maxMemory) {
+    return 'The memorySizeKB must be at most $_maxMemory';
+  }
+  if (saltLength < _minSaltSize) {
+    return 'The salt must be at least $_minSaltSize bytes long';
+  }
+  if (saltLength > _maxSaltSize) {
+    return 'The salt must be at most $_maxSaltSize bytes long';
+  }
+  return null;
+}
 
 /// The Argon2 types
 enum Argon2Type {
@@ -171,37 +215,17 @@ final class Argon2Context {
     Argon2Type type = Argon2Type.argon2id,
   }) {
     hashLength ??= _defaultHashLength;
-    if (hashLength < _minDigestSize) {
-      throw ArgumentError('The tag length must be at least $_minDigestSize');
+    final error = _checkParameters(
+      hashLength: hashLength,
+      parallelism: parallelism,
+      iterations: iterations,
+      memorySizeKB: memorySizeKB,
+      saltLength: salt?.length ?? _defaultSaltSize,
+    );
+    if (error != null) {
+      throw ArgumentError(error);
     }
-    if (hashLength > _maxDigestSize) {
-      throw ArgumentError('The tag length must be at most $_maxDigestSize');
-    }
-    if (parallelism < _minParallelism) {
-      throw ArgumentError('The parallelism must be at least $_minParallelism');
-    }
-    if (parallelism > _maxParallelism) {
-      throw ArgumentError('The parallelism must be at most $_maxParallelism');
-    }
-    if (iterations < _minIterations) {
-      throw ArgumentError('The iterations must be at least $_minIterations');
-    }
-    if (iterations > _maxIterations) {
-      throw ArgumentError('The iterations must be at most $_maxIterations');
-    }
-    if (memorySizeKB < (parallelism << 3)) {
-      throw ArgumentError('The memory size must be at least 8 * parallelism');
-    }
-    if (memorySizeKB > _maxMemory) {
-      throw ArgumentError('The memorySizeKB must be at most $_maxMemory');
-    }
-    salt ??= randomBytes(64);
-    if (salt.length < _minSaltSize) {
-      throw ArgumentError('The salt must be at least $_minSaltSize bytes long');
-    }
-    if (salt.length > _maxSaltSize) {
-      throw ArgumentError('The salt must be at most $_maxSaltSize bytes long');
-    }
+    salt ??= randomBytes(_defaultSaltSize);
     if (key != null) {
       if (key.length < _minKeySize) {
         throw ArgumentError('The key must be at least $_minKeySize bytes long');
@@ -253,7 +277,10 @@ final class Argon2Context {
   /// [maxParallelism]; `null` sets no limit.
   ///
   /// Throws:
-  /// - [FormatException] if `m`, `t` or `p` is above its limit.
+  /// - [FormatException] if [data] is not a valid Argon2 hash: an unknown
+  ///   type or version, a missing or invalid `m`, `t` or `p`, or a value
+  ///   out of range. Also if `m`, `t` or `p` is above its limit.
+  /// - [ArgumentError] if [key] or [personalization] is out of range.
   factory Argon2Context.fromEncoded(
     CryptData data, {
     List<int>? key,
@@ -262,29 +289,37 @@ final class Argon2Context {
     int? maxIterations,
     int? maxParallelism,
   }) {
-    var type = Argon2Type.fromName(data.id);
+    final type = Argon2Type.values.where((e) => e.name == data.id).firstOrNull;
+    if (type == null) {
+      throw FormatException('Unknown type');
+    }
     // A string without `$v=` is version 1.0, as in the reference decoder.
-    var version = data.version == null
-        ? Argon2Version.v10
-        : Argon2Version.fromValue(int.tryParse(data.version!) ?? 0);
+    final v = data.version == null ? 0x10 : int.tryParse(data.version!);
+    final version = Argon2Version.values.where((e) => e.value == v).firstOrNull;
+    if (version == null) {
+      throw FormatException('Unknown version');
+    }
     if (data.params == null) {
-      throw ArgumentError('No parameters');
+      throw FormatException('No parameters');
     }
     var m = data.params!['m'];
     if (m == null) {
-      throw ArgumentError('Missing parameter: m');
+      throw FormatException('Missing parameter: m');
     }
     var t = data.params!['t'];
     if (t == null) {
-      throw ArgumentError('Missing parameter: t');
+      throw FormatException('Missing parameter: t');
     }
     var p = data.params!['p'];
     if (p == null) {
-      throw ArgumentError('Missing parameter: p');
+      throw FormatException('Missing parameter: p');
     }
-    final memorySizeKB = int.parse(m);
-    final iterations = int.parse(t);
-    final parallelism = int.parse(p);
+    final memorySizeKB =
+        int.tryParse(m) ?? (throw FormatException('Invalid parameter: m'));
+    final iterations =
+        int.tryParse(t) ?? (throw FormatException('Invalid parameter: t'));
+    final parallelism =
+        int.tryParse(p) ?? (throw FormatException('Invalid parameter: p'));
     if (maxMemoryKB != null && memorySizeKB > maxMemoryKB) {
       throw FormatException('m=$memorySizeKB is above limit: $maxMemoryKB');
     }
@@ -294,14 +329,29 @@ final class Argon2Context {
     if (maxParallelism != null && parallelism > maxParallelism) {
       throw FormatException('p=$parallelism is above limit: $maxParallelism');
     }
+    final salt = data.saltBytes();
+    final hashLength = data.hashBytes()?.lengthInBytes;
+    // These values come from the encoded hash, so one out of range is a
+    // format error. The key and personalization are the caller's: the
+    // constructor throws an ArgumentError for them.
+    final error = _checkParameters(
+      hashLength: hashLength ?? _defaultHashLength,
+      parallelism: parallelism,
+      iterations: iterations,
+      memorySizeKB: memorySizeKB,
+      saltLength: salt?.length ?? _defaultSaltSize,
+    );
+    if (error != null) {
+      throw FormatException(error);
+    }
     return Argon2Context(
       type: type,
       version: version,
       iterations: iterations,
       parallelism: parallelism,
       memorySizeKB: memorySizeKB,
-      salt: data.saltBytes(),
-      hashLength: data.hashBytes()?.lengthInBytes,
+      salt: salt,
+      hashLength: hashLength,
       key: key,
       personalization: personalization,
     );

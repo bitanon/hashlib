@@ -59,6 +59,13 @@ final class BcryptHashDigest extends HashDigest {
   String encoded() => ctx.toEncoded(bytes);
 }
 
+// The problem with [cost], or null when it is valid.
+String? _checkCost(int cost) {
+  if (cost < 0) return 'The cost must be at least 0';
+  if (cost > 31) return 'The cost must be at most 31';
+  return null;
+}
+
 /// The configuration used by the [Bcrypt] algorithm
 final class BcryptContext {
   /// The BCrypt version
@@ -94,11 +101,9 @@ final class BcryptContext {
     BcryptVersion version = BcryptVersion.$2b,
   }) {
     // validate parameters
-    if (cost < 0) {
-      throw ArgumentError('The cost must be at least 0');
-    }
-    if (cost > 31) {
-      throw ArgumentError('The cost must be at most 31');
+    final error = _checkCost(cost);
+    if (error != null) {
+      throw ArgumentError(error);
     }
     salt ??= randomBytes(16);
     if (salt.length != 16) {
@@ -120,7 +125,8 @@ final class BcryptContext {
   /// make, pass [maxCost]; `null` sets no limit.
   ///
   /// Throws:
-  /// - [FormatException] if the cost is not a number or is above [maxCost].
+  /// - [FormatException] if the cost is not a number from 0 to 31, or is
+  ///   above [maxCost].
   factory BcryptContext.fromEncoded(CryptData data, {int? maxCost}) {
     var version = BcryptVersion.fromName(data.id);
     var cost = int.tryParse(data.salt ?? '0');
@@ -129,6 +135,10 @@ final class BcryptContext {
     }
     if (maxCost != null && cost > maxCost) {
       throw FormatException('cost=$cost is above limit: $maxCost');
+    }
+    final error = _checkCost(cost);
+    if (error != null) {
+      throw FormatException(error);
     }
     Uint8List? salt;
     var hash = data.hash;

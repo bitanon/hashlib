@@ -15,19 +15,23 @@ void main() {
       KeccakHash(stateSize: 99, paddingByte: 0);
       expect(
         () => KeccakHash(stateSize: -1, paddingByte: 0),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The state size must be between 0 and 99')),
       );
       expect(
         () => KeccakHash(stateSize: 100, paddingByte: 0),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The state size must be between 0 and 99')),
       );
       expect(
         () => KeccakHash(stateSize: 101, paddingByte: 0),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The state size must be between 0 and 99')),
       );
       expect(
         () => KeccakHash(stateSize: 150, paddingByte: 0),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The state size must be between 0 and 99')),
       );
     });
 

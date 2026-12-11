@@ -8,6 +8,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 import 'fixtures/bcrypt_vectors.dart';
 
 List<int> _password(int n) =>
@@ -150,13 +152,34 @@ void main() {
       final pw = toUtf8('password');
       final encoded = bcrypt(pw, bcryptSalt(nb: 4));
       expect(
-          () => bcryptVerify(encoded, pw, maxCost: 3), throwsFormatException);
-      expect(() => Bcrypt.fromEncoded(fromCrypt(encoded), maxCost: 3),
-          throwsFormatException);
+          () => bcryptVerify(encoded, pw, maxCost: 3),
+          throwsWith<FormatException>(
+              'FormatException: cost=4 is above limit: 3'));
+      expect(
+          () => Bcrypt.fromEncoded(fromCrypt(encoded), maxCost: 3),
+          throwsWith<FormatException>(
+              'FormatException: cost=4 is above limit: 3'));
       expect(bcryptVerify(encoded, pw, maxCost: 4), isTrue);
       // 2^31 rounds, refused at once
       final huge = encoded.replaceFirst(r'$04$', r'$31$');
-      expect(() => bcryptVerify(huge, pw, maxCost: 12), throwsFormatException);
+      expect(
+          () => bcryptVerify(huge, pw, maxCost: 12),
+          throwsWith<FormatException>(
+              'FormatException: cost=31 is above limit: 12'));
+    });
+
+    // Anything wrong with an encoded hash throws a FormatException, so one
+    // catch handles a corrupt or hostile stored hash.
+    test('a character outside the crypt alphabet throws FormatException', () {
+      final pw = toUtf8('password');
+      final bad = throwsWith<FormatException>(
+          'FormatException: Invalid hash: must be characters in [a-zA-Z0-9/+.-]');
+      expect(
+          () => bcryptVerify(
+              r'$2b$04$SQe9knOzepOVKoYXo9xTte!Yr6MBwVz4tpriJVe3PNgYufGIsgKcW',
+              pw),
+          bad);
+      expect(() => bcrypt(pw, r'$2b$04$SQe9knOzepOVKoY!o9xTte'), bad);
     });
 
     test("bcryptVerify throws FormatException on an incomplete hash", () {
@@ -168,7 +191,7 @@ void main() {
       for (final encoded in inputs) {
         expect(
           () => bcryptVerify(encoded, 'password'.codeUnits),
-          throwsFormatException,
+          throwsWith<FormatException>('FormatException: Invalid hash'),
           reason: encoded,
         );
       }
@@ -176,97 +199,85 @@ void main() {
 
     test("The cost must be at least 0", () {
       BcryptContext(cost: 0);
-      expect(() => BcryptContext(cost: -10), throwsArgumentError);
-      expect(() => BcryptContext(cost: -1), throwsArgumentError);
+      expect(
+          () => BcryptContext(cost: -10),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The cost must be at least 0'));
+      expect(
+          () => BcryptContext(cost: -1),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The cost must be at least 0'));
     });
 
     test("The cost must be at most 31", () {
       BcryptContext(cost: 31);
-      expect(() => BcryptContext(cost: 32), throwsArgumentError);
-      expect(() => BcryptContext(cost: 100), throwsArgumentError);
+      expect(
+          () => BcryptContext(cost: 32),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The cost must be at most 31'));
+      expect(
+          () => BcryptContext(cost: 100),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The cost must be at most 31'));
     });
 
     test("The salt must be exactly 16-bytes", () {
       BcryptContext(cost: 4, salt: List.filled(16, 0));
       expect(
         () => BcryptContext(cost: 4, salt: []),
-        throwsArgumentError,
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The salt must be exactly 16-bytes'),
       );
       expect(
         () => BcryptContext(cost: 4, salt: List.filled(15, 0)),
-        throwsArgumentError,
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The salt must be exactly 16-bytes'),
       );
       expect(
         () => BcryptContext(cost: 4, salt: List.filled(17, 0)),
-        throwsArgumentError,
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The salt must be exactly 16-bytes'),
       );
     });
 
     test("Bcrypt from encoded with invalid version", () {
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2c$05$bvIG6Nmid91Mu9RcmmWZfO")),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            'Invalid version',
-          ),
-        ),
+        throwsWith<FormatException>('FormatException: Invalid version'),
       );
     });
 
     test("Bcrypt from encoded with invalid cost", () {
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2x$bvIG6Nmid91Mu9RcmmWZfO")),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            'Invalid cost',
-          ),
-        ),
+        throwsWith<FormatException>('FormatException: Invalid cost'),
       );
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2y$32$bvIG6Nmid91Mu9RcmmWZfO")),
-        throwsA(
-          isA<ArgumentError>().having(
-            (e) => e.message,
-            'message',
-            'The cost must be at most 31',
-          ),
-        ),
+        throwsWith<FormatException>(
+            'FormatException: The cost must be at most 31'),
       );
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2y$-1$bvIG6Nmid91Mu9RcmmWZfO")),
-        throwsA(
-          isA<ArgumentError>().having(
-            (e) => e.message,
-            'message',
-            'The cost must be at least 0',
-          ),
-        ),
+        throwsWith<FormatException>(
+            'FormatException: The cost must be at least 0'),
       );
     });
 
     test("Bcrypt from encoded with invalid salt", () {
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2b$05$bvIG6Nmid91Mu9RcmmWZf0")),
-        throwsFormatException,
+        throwsWith<FormatException>(
+            'FormatException: Invalid length or non-zero trailing bits'),
       );
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2b$05$bvIG6Nmid91Mu9RcmmWZf")),
-        throwsA(
-          isA<FormatException>()
-              .having((e) => e.message, 'message', 'Invalid hash'),
-        ),
+        throwsWith<FormatException>('FormatException: Invalid hash'),
       );
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(
             r"$2b$05$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1")),
-        throwsA(
-          isA<FormatException>()
-              .having((e) => e.message, 'message', 'Invalid hash'),
-        ),
+        throwsWith<FormatException>('FormatException: Invalid hash'),
       );
       Bcrypt.fromEncoded(fromCrypt(
         r"$2a$06$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1s1",

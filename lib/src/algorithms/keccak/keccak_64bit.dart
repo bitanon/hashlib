@@ -94,7 +94,8 @@ class KeccakHash extends BlockHashSink {
     required this.stateSize,
     required this.paddingByte,
     int? outputSize, // equals to state size if not provided
-  })  : assert(stateSize >= 0 && stateSize < 100),
+  })  : assert(stateSize >= 0 && stateSize < 100,
+            'The state size must be between 0 and 99'),
         hashLength = outputSize ?? stateSize,
         super(
           200 - (stateSize << 1), // rate as blockLength

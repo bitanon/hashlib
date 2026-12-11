@@ -34,6 +34,13 @@ hashes of 512 MiB and more are correct on the web.
     `good`, `strong` and `owasp2` give 32 bytes, not 64, and `owasp`
     (SHA-1) 20, not 32. The new key is the start of the old one; pass
     `keyLength:` to keep the old length.
+  - `argon2Verify`, `bcryptVerify`, `bcrypt` and the `fromEncoded`
+    constructors throw a `FormatException`, not an `ArgumentError`, for
+    anything wrong in an encoded hash: a parameter out of range, a short
+    salt or tag, a missing hash, an unknown type, a bcrypt cost outside 0 to
+    31, or a character outside the crypt alphabet. One `on FormatException`
+    handles a corrupt or hostile stored hash. An argument you pass, such as
+    an Argon2 `key`, still throws an `ArgumentError`.
 - ✨ **New**
   - `argon2Verify` and `Argon2.fromEncoded` take optional `maxMemoryKB`,
     `maxIterations` and `maxParallelism`, and `bcryptVerify` and
@@ -70,7 +77,7 @@ hashes of 512 MiB and more are correct on the web.
     their values. Prefer `argon2id`, and verify only hashes from your own
     store: an encoded hash sets the memory and time spent.
 - 📦 **Dependencies**
-  - Bump `convertlib` to `^4.1.0`.
+  - Bump `convertlib` to `^4.1.1`.
 
 # 4.0.0
 

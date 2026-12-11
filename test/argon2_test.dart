@@ -7,6 +7,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
   const vectors = {
     'argon2d v19 65':
@@ -62,6 +64,19 @@ void main() {
     });
   });
   group('Argon2 properties', () {
+    // RFC 9106, section 3.1: the type names and the version values.
+    test('Argon2Type.fromName and Argon2Version.fromValue', () {
+      expect(Argon2Type.fromName('argon2d'), Argon2Type.argon2d);
+      expect(Argon2Type.fromName('argon2i'), Argon2Type.argon2i);
+      expect(Argon2Type.fromName('argon2id'), Argon2Type.argon2id);
+      expect(Argon2Version.fromValue(0x10), Argon2Version.v10);
+      expect(Argon2Version.fromValue(0x13), Argon2Version.v13);
+      expect(() => Argon2Type.fromName('argon2x'),
+          throwsWith<ArgumentError>('Invalid argument(s): Unknown type'));
+      expect(() => Argon2Version.fromValue(0x12),
+          throwsWith<ArgumentError>('Invalid argument(s): Unknown version'));
+    });
+
     test("name", () {
       expect(
         Argon2(
@@ -241,7 +256,11 @@ void main() {
     test("argon2Verify without the hash", () {
       final password = "password".codeUnits;
       final encoded = r"$argon2id$v=19$m=128,t=1,p=4$c29tZSBzYWx0";
-      expect(() => argon2Verify(encoded, password), throwsArgumentError);
+      expect(
+        () => argon2Verify(encoded, password),
+        throwsWith<FormatException>(
+            'FormatException: No password hash in the encoded string'),
+      );
     });
 
     test("argon2Verify with password", () {
@@ -432,15 +451,27 @@ void main() {
       final encoded =
           argon2id(pw, toUtf8('some salt'), security: Argon2Security.test)
               .encoded();
-      final over = <bool Function()>[
-        () => argon2Verify(encoded, pw, maxMemoryKB: 31),
-        () => argon2Verify(encoded, pw, maxIterations: 2),
-        () => argon2Verify(encoded, pw, maxParallelism: 3),
-        () => Argon2.fromEncoded(fromCrypt(encoded), maxMemoryKB: 31)
-            .verify(Uint8List(32), pw),
+      final over = <(bool Function(), String)>[
+        (
+          () => argon2Verify(encoded, pw, maxMemoryKB: 31),
+          'm=32 is above limit: 31',
+        ),
+        (
+          () => argon2Verify(encoded, pw, maxIterations: 2),
+          't=3 is above limit: 2',
+        ),
+        (
+          () => argon2Verify(encoded, pw, maxParallelism: 3),
+          'p=4 is above limit: 3',
+        ),
+        (
+          () => Argon2.fromEncoded(fromCrypt(encoded), maxMemoryKB: 31)
+              .verify(Uint8List(32), pw),
+          'm=32 is above limit: 31',
+        ),
       ];
-      for (final call in over) {
-        expect(call, throwsFormatException);
+      for (final (call, message) in over) {
+        expect(call, throwsWith<FormatException>('FormatException: $message'));
       }
       expect(
           argon2Verify(encoded, pw,
@@ -449,8 +480,10 @@ void main() {
       // 4 GiB, refused at once
       const huge = r'$argon2id$v=19$m=4194304,t=1,p=1$c29tZSBzYWx0$'
           r'u1eU6mZFG4/OOoTdAtM5SQ';
-      expect(() => argon2Verify(huge, pw, maxMemoryKB: 1 << 16),
-          throwsFormatException);
+      expect(
+          () => argon2Verify(huge, pw, maxMemoryKB: 1 << 16),
+          throwsWith<FormatException>(
+              'FormatException: m=4194304 is above limit: 65536'));
     });
 
     // Tests for invalid parameters
@@ -462,8 +495,8 @@ void main() {
           memorySizeKB: 8192,
           hashLength: 3,
         ),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The tag length must be at least 4')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The tag length must be at least 4'),
       );
     });
 
@@ -475,8 +508,8 @@ void main() {
           memorySizeKB: 8192,
           hashLength: 0x3FFFFFF + 1,
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The tag length must be at most 67108863')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The tag length must be at most 67108863'),
       );
     });
 
@@ -487,8 +520,8 @@ void main() {
           parallelism: 0,
           memorySizeKB: 8192,
         ),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The parallelism must be at least 1')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The parallelism must be at least 1'),
       );
     });
 
@@ -499,8 +532,8 @@ void main() {
           parallelism: 0x7FFF + 1,
           memorySizeKB: 8192,
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The parallelism must be at most 32767')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The parallelism must be at most 32767'),
       );
     });
 
@@ -511,8 +544,8 @@ void main() {
           parallelism: 2,
           memorySizeKB: 8192,
         ),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The iterations must be at least 1')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The iterations must be at least 1'),
       );
     });
 
@@ -523,8 +556,8 @@ void main() {
           parallelism: 2,
           memorySizeKB: 8192,
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The iterations must be at most 67108863')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The iterations must be at most 67108863'),
       );
     });
 
@@ -535,8 +568,8 @@ void main() {
           parallelism: 2,
           memorySizeKB: 15,
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The memory size must be at least 8 * parallelism')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The memory size must be at least 8 * parallelism'),
       );
     });
 
@@ -547,8 +580,8 @@ void main() {
           parallelism: 2,
           memorySizeKB: 0x3FFFFFF + 1,
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The memorySizeKB must be at most 67108863')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The memorySizeKB must be at most 67108863'),
       );
     });
 
@@ -560,8 +593,8 @@ void main() {
           memorySizeKB: 8192,
           salt: List<int>.generate(7, (i) => i),
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The salt must be at least 8 bytes long')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The salt must be at least 8 bytes long'),
       );
     });
 
@@ -573,8 +606,8 @@ void main() {
           memorySizeKB: 8192,
           salt: Uint8List(0x3FFFFFF + 1),
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The salt must be at most 67108863 bytes long')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The salt must be at most 67108863 bytes long'),
       );
     });
 
@@ -586,8 +619,8 @@ void main() {
           memorySizeKB: 8192,
           key: [],
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The key must be at least 1 bytes long')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The key must be at least 1 bytes long'),
       );
     });
 
@@ -599,8 +632,8 @@ void main() {
           memorySizeKB: 8192,
           key: Uint8List(0x3FFFFFF + 1),
         ),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The key must be at most 67108863 bytes long')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The key must be at most 67108863 bytes long'),
       );
     });
 
@@ -612,7 +645,8 @@ void main() {
           memorySizeKB: 8192,
           personalization: [],
         ),
-        throwsA(isA<ArgumentError>()),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The extra data must be at least 1 bytes'),
       );
     });
 
@@ -624,7 +658,49 @@ void main() {
           memorySizeKB: 8192,
           personalization: Uint8List(0x3FFFFFF + 1),
         ),
-        throwsArgumentError,
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The extra data must be at most 67108863'),
+      );
+    });
+
+    // Anything wrong with an encoded hash throws a FormatException, so one
+    // catch handles a corrupt or hostile stored hash.
+    test('argon2Verify: a bad encoded hash throws FormatException', () {
+      final pw = toUtf8('password');
+      const s = r'$c29tZSBzYWx0'; // "some salt"
+      const h = r'$CZOgzrCgoVUzMoR/dcUZyw';
+      final cases = {
+        '\$argon2id\$v=19\$m=7,t=3,p=1$s$h':
+            'The memory size must be at least 8 * parallelism',
+        '\$argon2id\$v=19\$m=32,t=0,p=1$s$h':
+            'The iterations must be at least 1',
+        '\$argon2id\$v=19\$m=32,t=3,p=0$s$h':
+            'The parallelism must be at least 1',
+        '\$argon2id\$v=19\$m=32,t=3,p=1\$c2FsdA$h':
+            'The salt must be at least 8 bytes long',
+        '\$argon2id\$v=19\$m=32,t=3,p=1$s\$AAAA':
+            'The tag length must be at least 4',
+        '\$argon2id\$v=19\$m=32,t=3,p=1$s\$CZOg!':
+            'Invalid hash: must be characters in [a-zA-Z0-9/+.-]',
+        '\$argon2id\$v=19\$m=x,t=3,p=1$s$h': 'Invalid parameter: m',
+        '\$argon2x\$v=19\$m=32,t=3,p=1$s$h': 'Unknown type',
+      };
+      cases.forEach((encoded, message) {
+        expect(
+          () => argon2Verify(encoded, pw),
+          throwsWith<FormatException>('FormatException: $message'),
+          reason: encoded,
+        );
+      });
+    });
+
+    test("the caller's key still throws ArgumentError", () {
+      final data = fromCrypt(
+          r'$argon2id$v=19$m=32,t=3,p=1$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
+      expect(
+        () => Argon2.fromEncoded(data, key: []),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The key must be at least 1 bytes long'),
       );
     });
 
@@ -633,8 +709,7 @@ void main() {
           r'$argon2x$v=19$m=8192,t=3,p=2$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'Unknown type')),
+        throwsWith<FormatException>('FormatException: Unknown type'),
       );
     });
 
@@ -643,8 +718,7 @@ void main() {
           r'$argon2i$v=99$m=8192,t=3,p=2$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'Unknown version')),
+        throwsWith<FormatException>('FormatException: Unknown version'),
       );
     });
 
@@ -653,8 +727,7 @@ void main() {
           fromCrypt(r'$argon2i$v=19$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'No parameters')),
+        throwsWith<FormatException>('FormatException: No parameters'),
       );
     });
 
@@ -663,8 +736,7 @@ void main() {
           r'$argon2i$v=19$t=3,p=2$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'Missing parameter: m')),
+        throwsWith<FormatException>('FormatException: Missing parameter: m'),
       );
     });
 
@@ -673,8 +745,7 @@ void main() {
           r'$argon2i$v=19$m=8192,p=2$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'Missing parameter: t')),
+        throwsWith<FormatException>('FormatException: Missing parameter: t'),
       );
     });
 
@@ -683,8 +754,7 @@ void main() {
           r'$argon2i$v=19$m=8192,t=3$c29tZSBzYWx0$CZOgzrCgoVUzMoR/dcUZyw');
       expect(
         () => Argon2Context.fromEncoded(cryptData),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', 'Missing parameter: p')),
+        throwsWith<FormatException>('FormatException: Missing parameter: p'),
       );
     });
   });

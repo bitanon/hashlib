@@ -20,7 +20,8 @@ const _defaultSecurity = Argon2Security.good;
 /// as the values your own hashes use; `null` sets no limit.
 ///
 /// Throws:
-/// - [FormatException] if `m`, `t` or `p` is above its limit.
+/// - [FormatException] if [encoded] is not a complete Argon2 hash with
+///   valid parameters, or if `m`, `t` or `p` is above its limit.
 bool argon2Verify(
   String encoded,
   List<int> password, {
@@ -31,7 +32,7 @@ bool argon2Verify(
   var data = fromCrypt(encoded);
   var hash = data.hashBytes();
   if (hash == null) {
-    throw ArgumentError('No password hash in the encoded string');
+    throw FormatException('No password hash in the encoded string');
   }
   var instance = Argon2.fromEncoded(
     data,

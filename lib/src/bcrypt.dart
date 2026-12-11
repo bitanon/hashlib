@@ -74,6 +74,9 @@ String bcryptSalt({
 ///
 /// **Note**: Complete encoded string is also accepted, e.g.:
 ///   `$2b$04$SQe9knOzepOVKoYXo9xTteNYr6MBwVz4tpriJVe3PNgYufGIsgKcW`
+///
+/// Throws:
+/// - [FormatException] if [salt] is not a valid encoded bcrypt salt.
 String bcrypt(List<int> password, [String? salt]) =>
     Bcrypt.fromEncoded(fromCrypt(salt ?? bcryptSalt()))
         .convert(password)
@@ -90,8 +93,9 @@ String bcrypt(List<int> password, [String? salt]) =>
 ///
 /// Throws:
 /// - [FormatException] if [encoded] is not a complete bcrypt hash: the part
-///   after the cost must be 53 characters, the salt and the hash. Also if
-///   the cost is above [maxCost].
+///   after the cost must be 53 characters, the salt and the hash, all in the
+///   crypt alphabet, and the cost from 0 to 31. Also if the cost is above
+///   [maxCost].
 bool bcryptVerify(String encoded, List<int> plain, {int? maxCost}) {
   var data = fromCrypt(encoded);
   var hash = data.hash;

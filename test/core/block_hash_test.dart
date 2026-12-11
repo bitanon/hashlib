@@ -32,15 +32,18 @@ void main() {
     test('Invalid block size', () {
       expect(
         () => TestBlockHashSink(0),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The block length must be at least 1')),
       );
       expect(
         () => TestBlockHashSink(-1),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The block length must be at least 1')),
       );
       expect(
         () => TestBlockHashSink(-10),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The block length must be at least 1')),
       );
     });
 
@@ -48,11 +51,13 @@ void main() {
       TestBlockHashSink(1, 0);
       expect(
         () => TestBlockHashSink(10, -1),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The buffer length must not be negative')),
       );
       expect(
         () => TestBlockHashSink(10, -100),
-        throwsA(isA<AssertionError>()),
+        throwsWith<AssertionError>(
+            contains('The buffer length must not be negative')),
       );
     });
 

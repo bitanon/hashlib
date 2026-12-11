@@ -41,7 +41,9 @@ abstract class BlockHashSink extends HashDigestSink {
   /// - [blockLength] is the length of each block in each [$update] call.
   /// - [bufferLength] is the buffer length where blocks are stored temporarily
   BlockHashSink(this.blockLength, {int? bufferLength})
-      : assert(blockLength > 0 && (bufferLength ?? 0) >= 0),
+      : assert(blockLength > 0, 'The block length must be at least 1'),
+        assert(
+            (bufferLength ?? 0) >= 0, 'The buffer length must not be negative'),
         buffer = Uint8List(bufferLength ?? blockLength);
 
   @override
