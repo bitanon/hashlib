@@ -202,6 +202,27 @@ void main() {
         expect(sink.digest().hex(), hex, reason: '$length');
       });
     });
+
+    // RFC 7693 adds a key block only when the key length kk is above 0, so
+    // an empty key is no key. Expected: Python hashlib.blake2b(m, key=b'').
+    test('an empty key is the same as no key', () {
+      const abc =
+          "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d1"
+          "7d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923";
+      expect(blake2b512.mac.by([]).string('abc').hex(), abc);
+      expect(
+          blake2b512.mac.by([]).string('').hex(),
+          "786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419"
+          "d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce");
+      expect(blake2b256.mac.by([]).string('abc').hex(),
+          "bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319");
+      final sink = Blake2bHash(64, key: [])..add([0x61, 0x62, 0x63]);
+      expect(sink.digest().hex(), abc);
+      sink
+        ..reset()
+        ..add([0x61, 0x62, 0x63]);
+      expect(sink.digest().hex(), abc);
+    });
   });
 
   group('BLAKE2b paths agree', () {

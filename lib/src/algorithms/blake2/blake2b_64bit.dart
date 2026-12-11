@@ -144,8 +144,9 @@ final class Blake2bHash extends BlockHashSink implements MACSinkBase {
     state[5] = _s5;
     state[6] = _s6;
     state[7] = _s7;
-    // If the key is present, the first block is the key padded with zeroes
-    if (key != null) {
+    // If the key is present, the first block is the key padded with zeroes.
+    // An empty key (kk = 0) adds no block, as in RFC 7693.
+    if (key != null && key!.isNotEmpty) {
       int i;
       for (i = 0; i < key!.length; ++i) {
         buffer[i] = key![i];

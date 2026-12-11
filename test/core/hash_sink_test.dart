@@ -99,4 +99,39 @@ void main() {
       expect(() => hashBase.cast(), throwsUnsupportedError);
     });
   });
+
+  group('HashDigestSink.add range', () {
+    final data = List<int>.generate(100, (i) => i);
+    final algos = <HashBase>[
+      md5,
+      sha256,
+      sha512,
+      sha3_256,
+      blake2b512,
+      blake2s256,
+      blake3,
+      crc32,
+      adler32,
+      xxh32,
+      xxh64,
+      xxh3,
+      rapidhash,
+    ];
+    for (final algo in algos) {
+      // An end before the start used to lower the message length, so the
+      // digest came out wrong without an error.
+      test('${algo.name}: an invalid range throws and changes nothing', () {
+        final sink = algo.createSink()..add(data, 0, 10);
+        for (final (start, end) in [(-1, 5), (5, 4), (0, 101), (101, null)]) {
+          expect(() => sink.add(data, start, end), throwsRangeError,
+              reason: '$start, $end');
+        }
+        sink
+          ..add(data, 100)
+          ..add(data, 5, 5)
+          ..add(data, 10);
+        expect(sink.digest().hex(), algo.convert(data).hex());
+      });
+    }
+  });
 }

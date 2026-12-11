@@ -30,15 +30,17 @@ abstract class HashDigestSink implements Sink<List<int>> {
     _digest = null;
   }
 
-  /// Adds [data] to the message-digest.
+  /// Adds [data] to the message-digest: only the bytes from [start] up to,
+  /// but not including, [end] when they are given.
   ///
-  /// Throws [StateError], if it is called after closing the digest.
+  /// Throws a [StateError] if it is called after closing the digest, and a
+  /// [RangeError] if [start] and [end] are not a valid range of [data].
   @override
   void add(List<int> data, [int start = 0, int? end]) {
     if (_digest != null) {
       throw StateError('The message-digest is already closed');
     }
-    $process(data, start, end ?? data.length);
+    $process(data, start, RangeError.checkValidRange(start, end, data.length));
   }
 
   /// Processes a chunk of input data

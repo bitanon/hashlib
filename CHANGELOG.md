@@ -53,6 +53,13 @@ agree on every platform, and `convertlib` 4.1.0.
     returned wrong hashes for input of 512 MiB (2^29 bytes) or more, and
     BLAKE2s and BLAKE2b for 4 GiB or more: the message length lost its
     bits above 32. The VM and wasm were not affected, and no speed changed.
+  - BLAKE2b and BLAKE2s with an empty key (`blake2b512.mac.by([])`,
+    `Blake2bHash(64, key: [])`) give the unkeyed hash, as RFC 7693 says.
+    Before, they hashed an extra block of zeros.
+  - A sink's `add(data, start, end)` throws a `RangeError` for a range
+    outside `data`, before it changes anything. Before, an `end` below
+    `start` gave a wrong digest without an error, and an `end` past the data
+    threw only after part of it was hashed.
 - 📝 **Documentation**
   - Only `RNG.secure`, the default of every random helper, is
     cryptographically secure: `RNG`, `HashlibRandom`, the helpers and the
