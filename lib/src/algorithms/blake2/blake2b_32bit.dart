@@ -327,7 +327,7 @@ final class Blake2bHash extends BlockHashSink implements MACSinkBase {
     }
 
     _var[_w12] ^= messageLength & _mask32;
-    _var[_w12 + 1] ^= (messageLength >>> 32) & _mask32;
+    _var[_w12 + 1] ^= messageLength ~/ 0x100000000;
 
     if (last) {
       _var[_w14] ^= _mask32;

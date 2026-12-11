@@ -1,3 +1,17 @@
+# _next_
+
+Correct hashes of 512 MiB and more on the web, and `convertlib` 4.1.0.
+
+- 🐛 **Fixes**
+  - On the web (dart2js), MD4, MD5, SHA-1, SHA-224, SHA-256, SHA-384,
+    SHA-512, SHA-512/224, SHA-512/256, RIPEMD-128/160/256/320 and SM3
+    returned wrong hashes for input of 512 MiB (2^29 bytes) or more, and
+    BLAKE2s and BLAKE2b for 4 GiB or more: the message length lost its
+    bits above 32. `BlockHashSink.messageLengthInBits` was wrong there too.
+    The VM and wasm were not affected, and no speed changed.
+- 📦 **Dependencies**
+  - Bump `convertlib` to `^4.1.0`.
+
 # 4.0.0
 
 ![Dart 3.0](https://img.shields.io/badge/dart-%3e%3d%203.0-39f?logo=dart)

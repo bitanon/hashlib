@@ -228,7 +228,7 @@ final class Blake2sHash extends BlockHashSink implements MACSinkBase {
     w10 = _seed[2];
     w11 = _seed[3];
     w12 = _seed[4] ^ (messageLength & _mask32);
-    w13 = _seed[5] ^ (messageLength >>> 32);
+    w13 = _seed[5] ^ (messageLength ~/ 0x100000000);
     w14 = _seed[6];
     w15 = _seed[7];
 

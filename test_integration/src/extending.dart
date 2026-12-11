@@ -104,7 +104,6 @@ Future<void> extending() async {
             sink.blockLength,
             sink.pos,
             sink.messageLength,
-            sink.messageLengthInBits,
             sink.buffer.length,
             sink.sbuffer.length,
             sink.bdata.lengthInBytes

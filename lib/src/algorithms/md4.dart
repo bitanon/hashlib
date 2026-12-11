@@ -146,8 +146,8 @@ final class MD4Hash extends BlockHashSink implements ChainingStateSink {
     }
 
     // Append original message length in bits to message
-    bdata.setUint32(56, messageLengthInBits, Endian.little);
-    bdata.setUint32(60, messageLengthInBits >>> 32, Endian.little);
+    bdata.setUint32(56, (messageLength & 0x1FFFFFFF) << 3, Endian.little);
+    bdata.setUint32(60, messageLength ~/ 0x20000000, Endian.little);
 
     // Update with the final block
     $update();

@@ -294,6 +294,28 @@ void main() {
       expect(blake2s224.mac.byString('secret').string('abc').hex(),
           "d19a652b914f52e1437a5273d74aee9aba8921bbde5656ebddc8ffa8");
     });
+
+    // The byte counter of the last block is 64 bits (RFC 7693, section 3.2):
+    // from 2^32 bytes its high word is not zero, which dart2js once dropped.
+    // The expected digests come from an RFC 7693 model in Python, checked
+    // against Python's hashlib.blake2s, with `abc` as the last block. The
+    // sink only reads `messageLength`, so a large one is set, not hashed.
+    test('blake2s256 test: abc as the last block of a long message', () {
+      const digests = {
+        0x100000003: // 2^32 + 3
+            '6784f5ed7ff7615f7e8504c34843287bc1caa1ae8688d7c15ab6dc0dfa02b274',
+        0x10000000003: // 2^40 + 3
+            'cea5f268e7a16deaef399629277904c4e4b5a3be151c7ef56eb2556736954b8f',
+        0x1FFFFFFFFFFFFF: // 2^53 - 1
+            '81eda4b74bbf7a1015be0b40a39d978432dc112f48bbf9dbfd9d9e8a54063fb6',
+      };
+      digests.forEach((length, hex) {
+        final sink = blake2s256.createSink();
+        sink.add([0x61, 0x62, 0x63]);
+        sink.messageLength = length;
+        expect(sink.digest().hex(), hex, reason: '$length');
+      });
+    });
   });
 
   group('BLAKE2s paths agree', () {

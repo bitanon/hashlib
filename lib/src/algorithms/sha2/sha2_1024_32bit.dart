@@ -235,15 +235,16 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
     }
 
     // Append original message length in bits to message
-    int n = messageLengthInBits;
-    buffer[120] = n >>> 56;
-    buffer[121] = n >>> 48;
-    buffer[122] = n >>> 40;
-    buffer[123] = n >>> 32;
-    buffer[124] = n >>> 24;
-    buffer[125] = n >>> 16;
-    buffer[126] = n >>> 8;
-    buffer[127] = n;
+    int hi = messageLength ~/ 0x20000000;
+    int lo = (messageLength & 0x1FFFFFFF) << 3;
+    buffer[120] = hi >>> 24;
+    buffer[121] = hi >>> 16;
+    buffer[122] = hi >>> 8;
+    buffer[123] = hi;
+    buffer[124] = lo >>> 24;
+    buffer[125] = lo >>> 16;
+    buffer[126] = lo >>> 8;
+    buffer[127] = lo;
 
     // Update with the final block
     $update(buffer);

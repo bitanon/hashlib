@@ -257,8 +257,9 @@ final class MD5Hash extends BlockHashSink implements ChainingStateSink {
   @override
   Uint8List $finalize() {
     final buffer = this.buffer;
-    int n = messageLengthInBits;
-    int p = pos;
+    int hi = messageLength ~/ 0x20000000;
+    int lo = (messageLength & 0x1FFFFFFF) << 3;
+    int n, p = pos;
 
     // Adding the signature byte
     buffer[p++] = 0x80;
@@ -275,14 +276,14 @@ final class MD5Hash extends BlockHashSink implements ChainingStateSink {
     pos = 56;
 
     // Append original message length in bits to message (little-endian)
-    buffer[56] = n;
-    buffer[57] = n >>> 8;
-    buffer[58] = n >>> 16;
-    buffer[59] = n >>> 24;
-    buffer[60] = n >>> 32;
-    buffer[61] = n >>> 40;
-    buffer[62] = n >>> 48;
-    buffer[63] = n >>> 56;
+    buffer[56] = lo;
+    buffer[57] = lo >>> 8;
+    buffer[58] = lo >>> 16;
+    buffer[59] = lo >>> 24;
+    buffer[60] = hi;
+    buffer[61] = hi >>> 8;
+    buffer[62] = hi >>> 16;
+    buffer[63] = hi >>> 24;
 
     // Update with the final block
     $update();

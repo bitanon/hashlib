@@ -177,6 +177,31 @@ void main() {
           "5dad40c5f4f12bde483498c651ce1f5e86e6f47454c953fb"
           "c953c74e34aba9541b689c2000e984c909278304af01c991");
     });
+
+    // The byte counter of the last block is 128 bits (RFC 7693, section 3.2):
+    // from 2^32 bytes its second 32-bit word is not zero, which dart2js once
+    // dropped. The expected digests come from an RFC 7693 model in Python,
+    // checked against Python's hashlib.blake2b, with `abc` as the last block.
+    // The sink only reads `messageLength`, so a large one is set, not hashed.
+    test('blake2b512 test: abc as the last block of a long message', () {
+      const digests = {
+        0x100000003: // 2^32 + 3
+            '67e125dc6f48cb0bd0908f05bbb1985ca0dd00c1ac67b6a735c63bf0fa6b7f50'
+                'e21e3ab1d208664f4d1bcdf67a6616e040f06a1887ca77993865619f8eaaf754',
+        0x10000000003: // 2^40 + 3
+            '1a7a2e18c0b0f164ff187b0e7bc8c516d434fbac0af42514fa8137ef0af35921'
+                '593a35d7896cbfd3283421305ddf9412d533b23dc742f26fecbf373ea6827585',
+        0x1FFFFFFFFFFFFF: // 2^53 - 1
+            '470dbdf6b326e92a496b9a2daf3a2700ca87f5d91b6bb7f846b8f5fda98824f7'
+                'f293323ef38a1804f503acce058a37ecf34e332c0ee910425ce51a8355381193',
+      };
+      digests.forEach((length, hex) {
+        final sink = blake2b512.createSink();
+        sink.add([0x61, 0x62, 0x63]);
+        sink.messageLength = length;
+        expect(sink.digest().hex(), hex, reason: '$length');
+      });
+    });
   });
 
   group('BLAKE2b paths agree', () {

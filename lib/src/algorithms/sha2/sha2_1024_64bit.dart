@@ -278,7 +278,7 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
   @override
   Uint8List $finalize() {
     final buffer = this.buffer;
-    int n = messageLengthInBits;
+    int n = messageLength << 3;
     int p = pos;
 
     // Adding the signature byte

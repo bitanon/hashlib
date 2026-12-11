@@ -319,8 +319,9 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
   @override
   Uint8List $finalize() {
     final buffer = this.buffer;
-    int n = messageLengthInBits;
-    int p = pos;
+    int hi = messageLength ~/ 0x20000000;
+    int lo = (messageLength & 0x1FFFFFFF) << 3;
+    int n, p = pos;
 
     // Adding the signature byte
     buffer[p++] = 0x80;
@@ -337,14 +338,14 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     pos = 56;
 
     // Append original message length in bits to message
-    buffer[56] = n >>> 56;
-    buffer[57] = n >>> 48;
-    buffer[58] = n >>> 40;
-    buffer[59] = n >>> 32;
-    buffer[60] = n >>> 24;
-    buffer[61] = n >>> 16;
-    buffer[62] = n >>> 8;
-    buffer[63] = n;
+    buffer[56] = hi >>> 24;
+    buffer[57] = hi >>> 16;
+    buffer[58] = hi >>> 8;
+    buffer[59] = hi;
+    buffer[60] = lo >>> 24;
+    buffer[61] = lo >>> 16;
+    buffer[62] = lo >>> 8;
+    buffer[63] = lo;
 
     // Update with the final block
     $update(buffer);

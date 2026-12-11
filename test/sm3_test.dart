@@ -74,6 +74,29 @@ void main() {
         expect(sm3sum(key), value);
       });
     });
+
+    // The final block ends with the message length in bits as a 64-bit
+    // number (GB/T 32905-2016, section 5.2): from 2^29 bytes it has more
+    // than 32 bits, which dart2js once dropped. The expected digests come
+    // from a GB/T 32905 model in Python, checked against Python's hashlib
+    // SM3, with `abc` as the last block. The sink only reads
+    // `messageLength`, so a large one is set instead of hashed.
+    test('with abc as the last block of a long message', () {
+      const digests = {
+        0x20000003: // 2^29 + 3
+            '9f023b065b66c5a7a3db6daf498b9949316c7089afad6243389d8879a029c16d',
+        0x10000000003: // 2^40 + 3
+            'd81004f3531fbdd29ea0b1de5efd1f85faaf94959a3cbbcef33e63a7e20056f9',
+        0x1FFFFFFFFFFFFF: // 2^53 - 1
+            'e7272ae28c65ed0c5eb6a43ef6137f202c35c174bebfbf4607e2f02de0429290',
+      };
+      digests.forEach((length, hex) {
+        final sink = sm3.createSink();
+        sink.add([0x61, 0x62, 0x63]);
+        sink.messageLength = length;
+        expect(sink.digest().hex(), hex, reason: '$length');
+      });
+    });
   });
 
   group('SM3 paths agree', () {

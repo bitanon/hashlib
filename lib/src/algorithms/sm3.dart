@@ -176,8 +176,8 @@ final class SM3Hash extends BlockHashSink implements ChainingStateSink {
     }
 
     // Append original message length in bits to message
-    bdata.setUint32(56, messageLengthInBits >>> 32, Endian.big);
-    bdata.setUint32(60, messageLengthInBits, Endian.big);
+    bdata.setUint32(56, messageLength ~/ 0x20000000, Endian.big);
+    bdata.setUint32(60, (messageLength & 0x1FFFFFFF) << 3, Endian.big);
 
     // Update with the final block
     $update();

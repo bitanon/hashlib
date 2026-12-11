@@ -31,9 +31,6 @@ abstract class BlockHashSink extends HashDigestSink {
   /// The [buffer] as ByteData
   late final ByteData bdata = buffer.buffer.asByteData();
 
-  /// Get the message length in bits
-  int get messageLengthInBits => messageLength << 3;
-
   /// Initialize a new sink for the block hash
   ///
   /// Parameters:
