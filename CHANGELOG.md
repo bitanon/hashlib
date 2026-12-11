@@ -14,7 +14,16 @@ agree on every platform, and `convertlib` 4.1.0.
     one, pass `s.codeUnits` as bytes. An unpaired surrogate throws a
     `FormatException`.
   - Remove `BlockHashSink.messageLengthInBits`; use `messageLength * 8`.
+  - `HOTP` and `TOTP` throw an `ArgumentError` for a hash whose digest is
+    shorter than 19 bytes (MD4, MD5, RIPEMD-128, xxHash, Rapidhash). Before,
+    about 3 codes in 16 threw a `RangeError`.
 - 🐛 **Fixes**
+  - `TOTP` throws an `ArgumentError` for a period under 1 millisecond.
+    Before, zero divided by zero, and a negative period gave negative
+    counters.
+  - On the web (dart2js), a `TOTP` period under about 0.4 seconds gave codes
+    for the wrong counter: past 2^32 periods since 1970, the counter lost its
+    high bytes.
   - A seeded `HashlibRandom` (`RNG.keccak`, `sha256`, `md5`, `xxh64`,
     `sm3`) gives the same numbers on the VM and the web: it now fills its
     state from `dart:math`'s `Random(seed)`. Before, seeds at or above 2^32
@@ -55,6 +64,8 @@ agree on every platform, and `convertlib` 4.1.0.
     minimums for digits and secrets.
   - `HashDigest.isEqual` compares with raw bytes or hex in constant time;
     `==` matches only another `HashDigest`.
+  - `HOTP` and `TOTP` give the RFC 4226 minimums for digits and secrets, and
+    `TOTP.verify` says how to refuse a replayed code (RFC 6238 section 5.2).
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.1.0`.
 

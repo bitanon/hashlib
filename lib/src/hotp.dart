@@ -32,6 +32,15 @@ int _modulusFor(int digits) {
   return _pow10[digits];
 }
 
+/// Returns [algo] if its digest has the 19 bytes the code is read from.
+BlockHashBase _checkLength(BlockHashBase algo) {
+  // The code takes 4 bytes from an offset of up to 15.
+  if (algo.createSink().hashLength < 19) {
+    throw ArgumentError('The hash must give at least 19 bytes: ${algo.name}');
+  }
+  return algo;
+}
+
 /// An HMAC-based One-Time Password (HOTP) algorithm implementation derived
 /// from [rfc4226].
 ///
@@ -58,13 +67,19 @@ class HOTP extends OTPAuth {
   /// - [digits] is the number of digits in the generated OTP, from 4 to 10
   ///   (default is 6).
   /// - [counter] is the counter value used in the HOTP algorithm (required).
-  /// - [algo] is the block hash algorithm to use (default is [sha1]).
+  /// - [algo] is the block hash algorithm to use (default is [sha1]). Its
+  ///   digest must have at least 19 bytes, as SHA-1, SHA-256 and SHA-512 do.
   /// - [label] is an optional string to identify the account or service the OTP
   ///   is associated with.
   /// - [issuer] is an optional string to specify the entity issuing the OTP.
   ///
+  /// RFC 4226 asks for at least 6 [digits] and a [secret] of at least 16
+  /// bytes (20 recommended). Shorter ones are accepted, as some services
+  /// issue them, but are easier to guess.
+  ///
   /// Throws:
-  /// - [ArgumentError] if [digits] is not between 4 and 10.
+  /// - [ArgumentError] if [digits] is not between 4 and 10, or the digest of
+  ///   [algo] is shorter than 19 bytes.
   HOTP(
     this.secret, {
     int digits = 6,
@@ -73,7 +88,7 @@ class HOTP extends OTPAuth {
     String? label,
     String? issuer,
   })  : _max = _modulusFor(digits),
-        algo = HMAC(algo).by(secret),
+        algo = HMAC(_checkLength(algo)).by(secret),
         super(
           digits,
           label: label,

@@ -8,7 +8,7 @@ Future<void> otp() async {
   section('One-time passwords');
   final secret = '12345678901234567890'.codeUnits;
 
-  for (final algo in <BlockHashBase>[sha1, sha256, sha512, md5]) {
+  for (final algo in <BlockHashBase>[sha1, sha256, sha512, ripemd160]) {
     for (final digits in [4, 6, 8, 10]) {
       final hotp = HOTP(secret,
           counter: Uint8List(8)..[7] = 9, algo: algo, digits: digits);
@@ -19,6 +19,10 @@ Future<void> otp() async {
       }
     }
   }
+  checkThrows<ArgumentError>('HOTP with MD5 (16-byte digest)',
+      () => HOTP(secret, counter: Uint8List(8), algo: md5));
+  checkThrows<ArgumentError>(
+      'TOTP period under 1 ms', () => TOTP(secret, period: Duration.zero));
   final hotp = HOTP(secret,
       counter: Uint8List(8), label: 'alice@example.com', issuer: 'ACME Co');
   run('HOTP uri', () => hotp.uri);

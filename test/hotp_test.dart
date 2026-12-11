@@ -76,6 +76,20 @@ void main() {
   });
 
   group('HOTP rejection', () {
+    test('a hash shorter than 19 bytes throws', () {
+      // The code reads 4 bytes from an offset of up to 15.
+      for (final algo in [md4, md5, ripemd128, xxh32, xxh64, xxh3, rapidhash]) {
+        expect(() => HOTP(secret, algo: algo, counter: counterBytes(0)),
+            throwsArgumentError,
+            reason: algo.name);
+      }
+      for (final algo in [sha1, ripemd160, sha256, sha512]) {
+        expect(HOTP(secret, algo: algo, counter: counterBytes(0)).value(),
+            isNonNegative,
+            reason: algo.name);
+      }
+    });
+
     test('digits must be between 4 and 10', () {
       for (int i = 0; i < 20; ++i) {
         String cb() =>

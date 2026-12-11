@@ -23,7 +23,7 @@ void main() {
   group('TOTP properties', () {
     test('algorithm name', () {
       expect(TOTP(secret).name, 'SHA1/HMAC');
-      expect(TOTP(secret, algo: md5).name, 'MD5/HMAC');
+      expect(TOTP(secret, algo: sha256).name, 'SHA-256/HMAC');
     });
 
     test('secret, label and issuer values', () {
@@ -169,6 +169,17 @@ void main() {
   });
 
   group('TOTP paths agree', () {
+    test('the counter is exact on every platform, past 2^32 periods', () {
+      // A 1 ms period gives about 1.7e12 periods since 1970: more than 32
+      // bits, which `>>>` on the web dropped.
+      final totp = TOTP(secret, period: const Duration(milliseconds: 1));
+      final before = totp.currentTime;
+      totp.value();
+      final after = totp.currentTime;
+      final t = totp.counter.fold<int>(0, (n, b) => n * 256 + b);
+      expect(t, inInclusiveRange(before, after));
+    });
+
     test('stream should emit OTPs periodically', () async {
       int ms = 80;
       var totp = TOTP(secret, period: Duration(milliseconds: ms));
@@ -201,6 +212,26 @@ void main() {
   });
 
   group('TOTP rejection', () {
+    test('a period under 1 millisecond throws', () {
+      for (final period in [
+        Duration.zero,
+        const Duration(microseconds: 999),
+        const Duration(seconds: -30),
+      ]) {
+        expect(() => TOTP(secret, period: period), throwsArgumentError,
+            reason: '$period');
+      }
+      expect(TOTP(secret, period: const Duration(milliseconds: 1)).value(),
+          isNonNegative);
+    });
+
+    test('a hash shorter than 19 bytes throws', () {
+      for (final algo in [md5, ripemd128, xxh64, xxh3]) {
+        expect(() => TOTP(secret, algo: algo), throwsArgumentError,
+            reason: algo.name);
+      }
+    });
+
     test('number of digits must be between 4 and 10', () {
       for (int i = 0; i < 20; ++i) {
         int cb() => TOTP(secret, digits: i).valueString().length;

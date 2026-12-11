@@ -7,6 +7,15 @@ import 'dart:typed_data';
 import 'package:hashlib/src/hotp.dart';
 import 'package:hashlib/src/sha1.dart';
 
+/// Returns [period] in milliseconds, if it is at least 1.
+@pragma('vm:prefer-inline')
+int _periodMillis(Duration period) {
+  if (period.inMilliseconds < 1) {
+    throw ArgumentError('The period must be at least 1 millisecond: $period');
+  }
+  return period.inMilliseconds;
+}
+
 /// A Time-based One-Time Password (TOTP) algorithm implementation derived
 /// from [rfc6238].
 ///
@@ -25,13 +34,16 @@ final class TOTP extends HOTP {
   /// - [digits] is the number of digits in the generated OTP, from 4 to 10
   ///   (default is 6).
   /// - [period] is duration in seconds an OTP is valid for (default is 30).
-  /// - [algo] is the block hash algorithm to use (default is [sha1]).
+  ///   Authenticator apps and [uri] count it in whole seconds.
+  /// - [algo] is the block hash algorithm to use (default is [sha1]). Its
+  ///   digest must have at least 19 bytes, as SHA-1, SHA-256 and SHA-512 do.
   /// - [label] is an optional string to identify the account or service the OTP
   ///   is associated with.
   /// - [issuer] is an optional string to specify the entity issuing the OTP.
   ///
   /// Throws:
-  /// - [ArgumentError] if [digits] is not between 4 and 10.
+  /// - [ArgumentError] if [digits] is not between 4 and 10, the digest of
+  ///   [algo] is shorter than 19 bytes, or [period] is under 1 millisecond.
   TOTP(
     super.secret, {
     super.algo = sha1,
@@ -39,7 +51,7 @@ final class TOTP extends HOTP {
     super.label,
     super.issuer,
     this.period = const Duration(seconds: 30),
-  })  : _periodMS = period.inMilliseconds,
+  })  : _periodMS = _periodMillis(period),
         super(counter: Uint8List(8)) {
     // setup stream controller
     Timer? timer;
@@ -93,6 +105,11 @@ final class TOTP extends HOTP {
   /// Parse a code typed as text with `int.parse`; leading zeros do not
   /// matter.
   ///
+  /// It accepts the same code again while it is in the window. RFC 6238
+  /// (section 5.2) requires a second use of an accepted code to fail: store
+  /// the last code each user signed in with, and reject it if it comes
+  /// again.
+  ///
   /// Throws:
   /// - [ArgumentError] if [window] is negative.
   bool verify(int code, {int window = 1}) {
@@ -110,9 +127,11 @@ final class TOTP extends HOTP {
   }
 
   /// Writes the period number [t] into [counter] as 8 big-endian bytes.
+  ///
+  /// It divides instead of shifting: on the web `>>>` keeps only 32 bits.
   @pragma('vm:prefer-inline')
   void _setCounter(int t) {
-    for (int i = 7; i >= 0; --i, t >>>= 8) {
+    for (int i = 7; i >= 0; --i, t ~/= 256) {
       counter[i] = t & 0xFF;
     }
   }
