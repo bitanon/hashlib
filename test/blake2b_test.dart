@@ -27,8 +27,10 @@ void main() {
       expect(blake2b256.mac.by([1]).name, 'BLAKE2b-256/MAC');
       expect(blake2b384.mac.by([1]).name, 'BLAKE2b-384/MAC');
       expect(blake2b512.mac.by([1]).name, 'BLAKE2b-512/MAC');
-      expect(blake2b512.mac.pbkdf2([2]).name, 'BLAKE2b-512/MAC/PBKDF2');
-      expect(blake2b512.hmac.pbkdf2([2]).name, 'BLAKE2b-512/HMAC/PBKDF2');
+      expect(blake2b512.mac.pbkdf2([2], iterations: 1).name,
+          'BLAKE2b-512/MAC/PBKDF2');
+      expect(blake2b512.hmac.pbkdf2([2], iterations: 1).name,
+          'BLAKE2b-512/HMAC/PBKDF2');
     });
   });
 

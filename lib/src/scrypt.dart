@@ -18,12 +18,16 @@ export 'algorithms/scrypt/security.dart' show ScryptSecurity;
 /// Parameters:
 /// - [password] : The password bytes to hash.
 /// - [salt] : A new random salt for each password, such as `randomBytes(16)`.
+/// - [N] : The CPU/memory cost parameter: a power of 2 from 2 to 2^23. OWASP
+///   asks for at least 2^17 with `r` = 8 and `p` = 1.
 /// - [r] : The block size parameter: each block is `128 * r` bytes.
-/// - [N] : The CPU/memory cost parameter: a power of 2 from 2 to 2^23.
+///   Default: 8.
 /// - [p] : The parallelization parameter. `r * p` must be below 2^25.
-/// - [dklen] : The intended output length in bytes, at least 1.
-/// - [security] : The default parameter source for [N], [r], [p] if they are
-///   not provided (default is [ScryptSecurity.good]).
+///   Default: 1.
+/// - [dklen] : The intended output length in bytes, at least 1. Default: 64.
+///
+/// For a preset, use [Scrypt.fromSecurity], such as with
+/// [ScryptSecurity.owasp].
 ///
 /// The parameters N, r, and p should be tuned according to the amount of
 /// memory and computing power available, as well as the desired level of
@@ -39,16 +43,15 @@ export 'algorithms/scrypt/security.dart' show ScryptSecurity;
 HashDigest scrypt(
   List<int> password,
   List<int> salt, {
-  int? N,
-  int? r,
-  int? p,
+  required int N,
+  int r = 8,
+  int p = 1,
   int dklen = 64,
-  ScryptSecurity security = ScryptSecurity.good,
 }) =>
     Scrypt(
       salt: salt,
-      cost: N ?? security.N,
-      blockSize: r ?? security.r,
-      parallelism: p ?? security.p,
+      cost: N,
+      blockSize: r,
+      parallelism: p,
       derivedKeyLength: dklen,
     ).convert(password);

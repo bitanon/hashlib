@@ -1,7 +1,7 @@
 # _next_
 
-Strings hash as UTF-8, HOTP, TOTP, Poly1305 and the fast hashes refuse unsafe
-use, and hashes of 512 MiB and more are correct on the web.
+Strings hash as UTF-8, the OTP, MAC and KDF APIs refuse unsafe use, and
+hashes of 512 MiB and more are correct on the web.
 
 - 💥 **Breaking Changes**
   - A `String` without an encoding is hashed as UTF-8, not `codeUnits`, in
@@ -22,6 +22,18 @@ use, and hashes of 512 MiB and more are correct on the web.
   - Remove `BlockHashSink.messageLengthInBits`: use `messageLength * 8`.
   - `Scrypt` and `scrypt` throw an `ArgumentError` for a cost (`N`) of 1:
     RFC 7914 requires more than 1.
+  - `pbkdf2` and `.pbkdf2` require the iterations, and `scrypt` requires `N`;
+    their `security:` is gone. Their output stores no parameters, so a call
+    that relied on the old default no longer compiles instead of silently
+    deriving another key. To keep the old output: `pbkdf2(pw, salt)` ->
+    `pbkdf2(pw, salt, 50000)`, `x.pbkdf2(salt)` ->
+    `x.pbkdf2(salt, iterations: 50000)`, `scrypt(pw, salt)` ->
+    `scrypt(pw, salt, N: 16384)`. For a preset, use `PBKDF2.fromSecurity` or
+    `Scrypt.fromSecurity`. Calls that gave them keep their output.
+  - The PBKDF2 presets derive one block of their hash, at half the cost:
+    `good`, `strong` and `owasp2` give 32 bytes, not 64, and `owasp`
+    (SHA-1) 20, not 32. The new key is the start of the old one; pass
+    `keyLength:` to keep the old length.
 - ✨ **New**
   - `argon2Verify` and `Argon2.fromEncoded` take optional `maxMemoryKB`,
     `maxIterations` and `maxParallelism`, and `bcryptVerify` and

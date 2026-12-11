@@ -1,6 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
@@ -8,12 +9,12 @@ void main() {
   group('PBKDF2 properties', () {
     test("name", () {
       final iv = "key".codeUnits;
-      expect(sha256.pbkdf2(iv).name, 'SHA-256/HMAC/PBKDF2');
-      expect(sha256.hmac.pbkdf2(iv).name, 'SHA-256/HMAC/PBKDF2');
-      expect(sha1.pbkdf2(iv).name, 'SHA1/HMAC/PBKDF2');
-      expect(sha1.hmac.pbkdf2(iv).name, 'SHA1/HMAC/PBKDF2');
-      expect(md5.pbkdf2(iv).name, 'MD5/HMAC/PBKDF2');
-      expect(md5.hmac.pbkdf2(iv).name, 'MD5/HMAC/PBKDF2');
+      expect(sha256.pbkdf2(iv, iterations: 1).name, 'SHA-256/HMAC/PBKDF2');
+      expect(sha256.hmac.pbkdf2(iv, iterations: 1).name, 'SHA-256/HMAC/PBKDF2');
+      expect(sha1.pbkdf2(iv, iterations: 1).name, 'SHA1/HMAC/PBKDF2');
+      expect(sha1.hmac.pbkdf2(iv, iterations: 1).name, 'SHA1/HMAC/PBKDF2');
+      expect(md5.pbkdf2(iv, iterations: 1).name, 'MD5/HMAC/PBKDF2');
+      expect(md5.hmac.pbkdf2(iv, iterations: 1).name, 'MD5/HMAC/PBKDF2');
     });
   });
 
@@ -29,6 +30,28 @@ void main() {
       var pw = 'password'.codeUnits;
       var out = PBKDF2.fromSecurity(PBKDF2Security.little).convert(pw);
       expect(out.length, PBKDF2Security.little.dklen);
+    });
+
+    // A preset derives one block of its hash: more would cost the defender
+    // another pass while an attacker needs only the first block. The
+    // iterations are overridden to 2 to keep the test fast. Expected:
+    // Python hashlib.pbkdf2_hmac(h, b'password', b'some salt', c, dklen).
+    test('presets derive one block of their hash', () {
+      final pw = toUtf8('password');
+      final salt = toUtf8('some salt');
+      String derive(PBKDF2Security s, [int? c]) =>
+          PBKDF2.fromSecurity(s, salt: salt, iterations: c).hex(pw);
+      expect(derive(PBKDF2Security.good),
+          'c0f4e913db07a5c9b4e2500f84a5e5bc2841df9bb1b0a9033017ee054eec14f2');
+      const sha256c2 =
+          '0a1d66ef45fe05f9e21102880ada5271e132b4e8fddf426cd333719dbd593e3d';
+      expect(derive(PBKDF2Security.strong, 2), sha256c2);
+      expect(derive(PBKDF2Security.owasp2, 2), sha256c2);
+      expect(derive(PBKDF2Security.owasp, 2),
+          '7087d8399e6d45738da28d4bff84d368c562d20c');
+      expect(PBKDF2Security.strong.c, 600000);
+      expect(PBKDF2Security.owasp2.c, 600000);
+      expect(PBKDF2Security.owasp.c, 1300000);
     });
 
     test("Default method: pbkdf2", () {

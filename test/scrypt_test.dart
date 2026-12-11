@@ -148,29 +148,14 @@ void main() {
       expect(hash.hex(), matcher);
     }, skip: true);
 
-    test('scrypt test: with security', () {
-      var hash = scrypt(
-        [],
-        [],
-        security: ScryptSecurity.test,
+    test('scrypt test: r and p default to 8 and 1', () {
+      // A call that gives N keeps the output it had when r and p came from
+      // ScryptSecurity.good (r = 8, p = 1).
+      expect(
+        scrypt([1], [2], N: 16).hex(),
+        Scrypt(salt: [2], cost: 16, blockSize: 8, parallelism: 1)
+            .convert([1]).hex(),
       );
-      var matcher =
-          '5517696d05d1df94fb42f067d9fcdb14d9effe8ac37500957e1b6f1d383ea029'
-          '61accf2409bba1ae87c94c6fc69f9b32393eea0b877eb7803c2f151a888acdb6';
-      expect(hash.hex(), matcher);
-    });
-
-    test('scrypt test: with security overrides', () {
-      var hash = scrypt(
-        [],
-        [],
-        security: ScryptSecurity.test,
-        r: 1,
-      );
-      var matcher =
-          '77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442'
-          'fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906';
-      expect(hash.hex(), matcher);
     });
 
     test('Scrypt Factory Tests: with security', () {

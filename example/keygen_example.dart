@@ -21,7 +21,9 @@ void main() {
 
   // Examples of scrypt key derivation
   final scryptLittle = ScryptSecurity.little;
-  print("[scrypt] => ${scrypt(pw, iv, security: scryptLittle, dklen: 24)}");
+  final scryptKdf =
+      Scrypt.fromSecurity(scryptLittle, salt: iv, derivedKeyLength: 24);
+  print("[scrypt] => ${scryptKdf.convert(pw)}");
   print('');
 
   // Examples of bcrypt key derivation
@@ -30,9 +32,11 @@ void main() {
   print('');
 
   // Examples of PBKDF2 key derivation
-  print("SHA256/HMAC/PBKDF2 => ${pbkdf2(pw, iv).hex()}");
-  print("BLAKE2b-256/HMAC/PBKDF2 => ${blake2b256.pbkdf2(iv).hex(pw)}");
-  print("BLAKE2b-256/MAC/PBKDF2 => ${blake2b256.mac.pbkdf2(iv).hex(pw)}");
+  print("SHA256/HMAC/PBKDF2 => ${pbkdf2(pw, iv, 600000, 32).hex()}");
+  print(
+      "BLAKE2b-256/HMAC/PBKDF2 => ${blake2b256.pbkdf2(iv, iterations: 100).hex(pw)}");
+  print(
+      "BLAKE2b-256/MAC/PBKDF2 => ${blake2b256.mac.pbkdf2(iv, iterations: 100).hex(pw)}");
   print("SHA1/HMAC/PBKDF2 => ${sha1.pbkdf2(iv, iterations: 100).hex(pw)}");
   print('');
 }

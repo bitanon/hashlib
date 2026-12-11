@@ -99,20 +99,22 @@ void main() {
       });
     });
 
-    test('pbkdf2() top-level default parameters', () {
-      // pbkdf2() is HMAC/SHA-256 with PBKDF2Security.good: c=50000, dklen=64.
+    test('pbkdf2() is HMAC/SHA-256 with a 64-byte key by default', () {
+      // A call that gives the iterations keeps the output it had when the
+      // iterations had a default.
       final password = randomBytes(10);
       final salt = randomBytes(16);
-      final out1 = pbkdf2(password, salt).hex();
+      final out1 = pbkdf2(password, salt, 1000).hex();
       final out2 = _pointyCastle(
         pc_sha256.SHA256Digest(),
         64,
         password,
         salt,
-        50000,
+        1000,
         64,
       );
       expect(out1, equals(out2));
+      expect(sha256.pbkdf2(salt, iterations: 1000).hex(password), out1);
     });
   });
 }

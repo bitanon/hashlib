@@ -256,8 +256,7 @@ void pbkdf2Api() {
 
 void scryptApi() {
   run('scrypt', () => scrypt(pw, iv, N: 16, r: 1, p: 1, dklen: 32).hex());
-  run('scrypt security',
-      () => scrypt(pw, iv, security: ScryptSecurity.test).hex());
+  run('scrypt r and p defaults', () => scrypt(pw, iv, N: 16).hex());
   kdfApi(
       'Scrypt',
       Scrypt(

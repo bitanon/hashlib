@@ -12,6 +12,10 @@ import 'package:hashlib/src/sha512.dart';
 import 'pbkdf2.dart';
 
 /// This contains some recommended parameters for [PBKDF2] algorithm.
+///
+/// Each preset derives one block of its hash, such as 32 bytes for SHA-256:
+/// every further block would cost the defender another pass of the
+/// iterations, while an attacker needs only the first.
 final class PBKDF2Security {
   /// A descriptive name for this security profile.
   final String name;
@@ -67,40 +71,42 @@ final class PBKDF2Security {
 
   /// Provides good security.
   ///
-  /// It uses SHA-256/HMAC algorithm with 50,000 iterations.
+  /// It uses SHA-256/HMAC algorithm with 50,000 iterations and a 32-byte key.
   ///
   /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
   /// [owasp2].**
   ///
   /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const good =
-      PBKDF2Security('good', mac: hmac_sha256, c: 50000, dklen: 64);
+      PBKDF2Security('good', mac: hmac_sha256, c: 50000, dklen: 32);
 
   /// Provides strong security. It uses similar parameters as [owasp2].
   ///
-  /// It uses SHA-256/HMAC algorithm with 600,000 iterations.
+  /// It uses SHA-256/HMAC algorithm with 600,000 iterations and a 32-byte
+  /// key.
   static const strong =
-      PBKDF2Security('strong', mac: HMAC(sha256), c: 600000, dklen: 64);
+      PBKDF2Security('strong', mac: HMAC(sha256), c: 600000, dklen: 32);
 
   /// Provides strong security recommended by [OWASP][link].
   ///
-  /// It uses SHA1/HMAC algorithm with 1,300,000 iterations.
+  /// It uses SHA1/HMAC algorithm with 1,300,000 iterations and a 20-byte key.
   ///
   /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const owasp =
-      PBKDF2Security('owasp1', mac: HMAC(sha1), c: 1300000, dklen: 32);
+      PBKDF2Security('owasp1', mac: HMAC(sha1), c: 1300000, dklen: 20);
 
   /// Provides strong security recommended by [OWASP][link].
   ///
-  /// It uses SHA-256/HMAC algorithm with 600,000 iterations.
+  /// It uses SHA-256/HMAC algorithm with 600,000 iterations and a 32-byte
+  /// key.
   ///
   /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const owasp2 =
-      PBKDF2Security('owasp2', mac: HMAC(sha256), c: 600000, dklen: 64);
+      PBKDF2Security('owasp2', mac: HMAC(sha256), c: 600000, dklen: 32);
 
   /// Provides strong security recommended by [OWASP][link].
   ///
-  /// It uses SHA-512/HMAC algorithm with 210,000 iterations.
+  /// It uses SHA-512/HMAC algorithm with 210,000 iterations and a 64-byte key.
   ///
   /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const owasp3 =
