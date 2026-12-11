@@ -49,11 +49,10 @@ toolbox that runs everywhere Dart does.
 ## 📦 Install
 
 ```yaml
-dependencies:
-  hashlib: ^4.1.0
+dart pub add hashlib
 ```
 
-or run `dart pub add hashlib`. A single import exposes every algorithm:
+A single import allows access to every algorithm:
 
 ```dart
 import 'package:hashlib/hashlib.dart';

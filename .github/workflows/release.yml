@@ -99,3 +99,37 @@ jobs:
           body_path: RELEASE_NOTES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Starts a bitanon.dev build, so the release shows on the site within
+  # minutes. Without the SITE_DISPATCH_TOKEN secret it only warns, and the
+  # site's own scheduled check picks the release up later. It never fails the
+  # release.
+  site:
+    needs: [publish, changelog]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions: {}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      # The site reads the version from this API.
+      - name: Wait until pub.dev lists the version
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          for _ in $(seq 30); do
+            if curl -fsS https://pub.dev/api/packages/hashlib |
+              jq -e --arg v "$VERSION" 'any(.versions[]; .version == $v)' > /dev/null; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::warning::pub.dev does not list $VERSION after 10 minutes; rebuilding the site anyway"
+
+      - name: Rebuild bitanon.dev
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::SITE_DISPATCH_TOKEN is not set; the site picks up this release at its next scheduled check"
+            exit 0
+          fi
+          gh api -X POST repos/bitanon/bitanon.github.io/actions/workflows/deploy.yml/dispatches -f ref=main
