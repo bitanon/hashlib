@@ -3,7 +3,7 @@
 Operating manual for AI coding agents in this repository (applies repo-wide).
 
 `hashlib`: pure-Dart hash functions, checksums, MACs, KDFs, OTPs and RNG/UUID,
-published to pub.dev by Sudipto Chandra (`bitanon/hashlib`, branch `master`; the
+published to pub.dev by Sudipto Chandra (`bitanon/hashlib`, branch `main`; the
 `v1` branch holds Dart 2.14 backports: never touch it unless asked).
 Priorities: **correctness against official test vectors**, then **raw
 performance**; both beat elegance.

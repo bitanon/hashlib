@@ -5,7 +5,7 @@ Read with the shared `release` skill
 or `../agent-skills/skills/release/SKILL.md`). These notes win where the
 two disagree.
 
-- **Branch:** `master`. Never touch the `v1` maintenance branch unless
+- **Branch:** `main`. Never touch the `v1` maintenance branch unless
   asked. **Package:** `hashlib`.
 - **Upstream:** convertlib. After bumping it, add a 📦 **Dependencies**
   bullet, `` Bump `convertlib` to `^A.B.C`. ``

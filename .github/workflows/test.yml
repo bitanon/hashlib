@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - lib/**
       - test/**
@@ -34,7 +34,7 @@ on:
       - analysis_options.yaml
       - .github/workflows/test.yml
   pull_request:
-    branches: [master]
+    branches: [main]
     paths:
       - lib/**
       - test/**
