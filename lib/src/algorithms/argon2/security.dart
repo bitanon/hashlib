@@ -47,7 +47,7 @@ final class Argon2Security {
 
   /// Provides a very low security. Use it for test purposes.
   ///
-  /// It uses 32KB of memory, 2 lanes, and 2 iterations.
+  /// It uses 32KB of memory, 4 lanes, and 3 iterations.
   ///
   /// **WARNING: Not recommended for general use.**
   static const test = Argon2Security('test', m: 1 << 5, p: 4, t: 3);
@@ -55,12 +55,22 @@ final class Argon2Security {
   /// Provides low security but faster. Suitable for low-end devices.
   ///
   /// It uses 1MB of memory, 8 lanes, and 2 iterations.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const little = Argon2Security('little', m: 1 << 10, p: 8, t: 2);
 
   /// Provides moderate security. Suitable for modern mobile devices.
   ///
-  /// It uses 8MB of memory, 4 lanes, and 3 iterations.
+  /// It uses 8MB of memory, 4 lanes, and 2 iterations.
   /// This is 10x slower than the [little] one.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const moderate = Argon2Security('moderate', m: 1 << 13, p: 4, t: 2);
 
   /// Provides good security. Second recommended option by [RFC-9106][rfc].
@@ -111,7 +121,7 @@ final class Argon2Security {
   /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const owasp4 = Argon2Security('owasp4', m: 9216, t: 4, p: 1);
 
-  /// Second recommendation from [OWASP][link].
+  /// Fifth recommendation from [OWASP][link].
   ///
   /// It uses 7MB of memory, 1 lane, and 5 iterations.
   ///

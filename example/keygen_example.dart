@@ -3,6 +3,8 @@ import 'package:hashlib/hashlib.dart';
 
 void main() {
   final key = "password";
+  // Demo only: a fixed salt keeps the output the same on every run. For
+  // real passwords, make a new random salt for each one: randomBytes(16).
   final salt = "some salt";
   print("key => $key");
   print("salt => $salt");

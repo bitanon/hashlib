@@ -16,12 +16,12 @@ export 'algorithms/scrypt/security.dart' show ScryptSecurity;
 /// tune the parameters according to their specific needs.
 ///
 /// Parameters:
-/// - [password] : The passphrase string to hash.
-/// - [salt] : An uniquely and randomly generated string.
-/// - [r] : The size of a single block in bytes.
-/// - [N] : The CPU/Memory cost parameter as a power of 2. 1 < [N] < 2^32
-/// - [p] : The parallelization paramete. [p] <= (2^32 - 1) / (128 * [r])
-/// - [dklen] : The intended output length in bytes. [dklen] <= 2^32 - 1
+/// - [password] : The password bytes to hash.
+/// - [salt] : A new random salt for each password, such as `randomBytes(16)`.
+/// - [r] : The block size parameter: each block is `128 * r` bytes.
+/// - [N] : The CPU/memory cost parameter: a power of 2 up to 2^23.
+/// - [p] : The parallelization parameter. `r * p` must be below 2^25.
+/// - [dklen] : The intended output length in bytes, at least 1.
 /// - [security] : The default parameter source for [N], [r], [p] if they are
 ///   not provided (default is [ScryptSecurity.good]).
 ///

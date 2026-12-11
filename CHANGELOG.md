@@ -83,6 +83,19 @@ agree on every platform, and `convertlib` 4.1.0.
   - The Poly1305 docs and the README say a key must sign only one message.
   - `BlockHashBase` is for cryptographic hashes: a custom non-cryptographic
     hash extends `HashBase`, so it gets no `.hmac`, `.pbkdf2` or `.hkdf`.
+  - The KDF presets below the OWASP minimums say so: Argon2 and bcrypt
+    `little` and `moderate`, scrypt `moderate` and `good`, and PBKDF2
+    `moderate` and `good`. scrypt `good` is no longer called the RFC 7914
+    default: RFC 7914 sets none.
+  - Preset docs match their values: Argon2 `test` (4 lanes, 3 iterations),
+    `moderate` (2 iterations) and `owasp5` (the fifth), and scrypt `strong`
+    (block size 8). The scrypt cost is a power of 2 up to 2^23, `r * p` is
+    below 2^25, and a block is `128 * r` bytes.
+  - The `Argon2` example compiles, with an OWASP preset and a random salt.
+    `argon2d` and `argon2i` point to `argon2id`, and the examples say their
+    fixed salt is for the demo only.
+  - `argon2Verify`, `bcryptVerify` and the README say to verify only hashes
+    from your own store: an encoded hash sets the memory and time spent.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.1.0`.
 

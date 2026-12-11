@@ -57,12 +57,22 @@ final class PBKDF2Security {
   /// Provides moderate security.
   ///
   /// It uses SHA-256/HMAC algorithm with 3,000 iterations.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp2].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const moderate =
       PBKDF2Security('moderate', mac: hmac_sha256, c: 3000, dklen: 32);
 
   /// Provides good security.
   ///
   /// It uses SHA-256/HMAC algorithm with 50,000 iterations.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp2].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const good =
       PBKDF2Security('good', mac: hmac_sha256, c: 50000, dklen: 64);
 

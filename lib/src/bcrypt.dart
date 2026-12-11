@@ -84,6 +84,9 @@ String bcrypt(List<int> password, [String? salt]) =>
 /// The encoded hash may look like this:
 /// `$2b$04$SQe9knOzepOVKoYXo9xTteNYr6MBwVz4tpriJVe3PNgYufGIsgKcW`
 ///
+/// Pass only a hash from your own store: its cost sets the time this call
+/// spends, so a hash from elsewhere can ask for minutes.
+///
 /// Throws:
 /// - [FormatException] if [encoded] is not a complete bcrypt hash: the part
 ///   after the cost must be 53 characters, the salt and the hash.

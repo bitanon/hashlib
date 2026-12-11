@@ -17,6 +17,8 @@ void main() {
   print("Result: m=${result.m} t=${result.t} p=${result.p}");
 
   watch.reset();
+  // Demo only: a fixed salt is fine for timing. For real passwords, make a
+  // new random salt for each one: randomBytes(16).
   argon2i(
     toUtf8("password"),
     toUtf8("some salt"),

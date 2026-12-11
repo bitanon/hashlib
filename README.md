@@ -364,6 +364,11 @@ pick the strongest your latency budget allows, e.g.
 `argon2id(toUtf8(password), salt, security: Argon2Security.good)`. For
 `bcrypt`, pass a salt with a preset:
 `bcrypt(toUtf8(password), bcryptSalt(security: BcryptSecurity.good))`.
+The presets below the OWASP minimums say so in their docs: `little` and
+`moderate`, and `good` for scrypt and PBKDF2.
+
+Verify only hashes from your own store: the parameters inside an encoded
+hash set the memory and time that `argon2Verify` and `bcryptVerify` spend.
 
 ### Authenticate a message with a key (HMAC)
 

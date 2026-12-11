@@ -17,22 +17,23 @@ export 'security.dart';
 /// 2015 [Password Hashing Contest][phc], and the best password hashing / key
 /// derivation algorithm known to date.
 ///
-/// Example of password hashing using Argon2:
+/// Example of password hashing using Argon2id with an [OWASP][owasp]
+/// preset (19 MiB of memory, 2 iterations, 1 lane):
 ///
 /// ```dart
-/// final salt = utf.encode("some salt")
-/// final password = utf8.encode('password');
 /// final argon2 = Argon2(
-///   version: Argon2Version.v13,
 ///   type: Argon2Type.argon2id,
-///   hashLength: 32,
+///   memorySizeKB: 19456,
 ///   iterations: 2,
-///   parallelism: 8,
-///   memorySizeKB: 1 << 18,
-///   salt: salt,
+///   parallelism: 1,
+///   hashLength: 32,
+///   salt: randomBytes(16), // a new salt for each password
 /// );
-/// final digest = argon2.encode(password);
+/// final encoded = argon2.encode(toUtf8(password)); // store this string
+/// final ok = argon2Verify(encoded, toUtf8(attempt));
 /// ```
+///
+/// [owasp]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 ///
 /// [phc]: https://www.password-hashing.net/
 /// [wiki]: https://en.wikipedia.org/wiki/Argon2

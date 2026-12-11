@@ -13,6 +13,9 @@ const _defaultSecurity = Argon2Security.good;
 ///
 /// The encoded hash may look like this:
 /// `$argon2i$v=19$m=16,t=2,p=1$c29tZSBzYWx0$u1eU6mZFG4/OOoTdAtM5SQ`
+///
+/// Pass only a hash from your own store: its parameters set the memory and
+/// time this call spends, so a hash from elsewhere can ask for gigabytes.
 bool argon2Verify(String encoded, List<int> password) {
   var data = fromCrypt(encoded);
   var hash = data.hashBytes();
@@ -24,6 +27,10 @@ bool argon2Verify(String encoded, List<int> password) {
 }
 
 /// Encode a password using default Argon2d algorithm
+///
+/// Prefer [argon2id] for passwords, as RFC 9106 does: Argon2d reads memory
+/// at addresses that depend on the password, which can leak it through
+/// timing.
 ///
 /// Parameters:
 /// - [password] is the raw password to be encoded
@@ -53,6 +60,9 @@ Argon2HashDigest argon2d(
 
 /// Encode a password using default Argon2i algorithm
 ///
+/// Prefer [argon2id] for passwords, as RFC 9106 does: Argon2i is more open
+/// to time-memory trade-off attacks, which crack it with less memory.
+///
 /// Parameters:
 /// - [password] is the raw password to be encoded
 /// - [salt] should be at least 8 bytes long. 16 bytes is recommended.
@@ -60,8 +70,6 @@ Argon2HashDigest argon2d(
 /// - [hashLength] is the number of output bytes
 /// - [key] is an optional key bytes to use
 /// - [personalization] is optional additional data bytes
-///
-///
 Argon2HashDigest argon2i(
   List<int> password,
   List<int> salt, {

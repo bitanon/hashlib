@@ -12,13 +12,13 @@ final class ScryptSecurity {
   /// A descriptive name for this security profile.
   final String name;
 
-  /// The size of a single block in bytes
+  /// The block size parameter: each block is `128 * r` bytes.
   final int r;
 
-  /// The CPU/Memory cost parameter as a power of 2. 1 < [N] < 2^32
+  /// The CPU/memory cost parameter: a power of 2 up to 2^23.
   final int N;
 
-  /// The parallelization parameter. [p] <= (2^32 - 1) / (128 * [r])
+  /// The parallelization parameter. `r * p` must be below 2^25.
   final int p;
 
   /// Creates a custom [ScryptSecurity] profile.
@@ -26,7 +26,7 @@ final class ScryptSecurity {
   /// Parameters:
   /// - [name] is a descriptive name for this profile.
   /// - [N] is the CPU/Memory cost parameter (a power of 2).
-  /// - [r] is the block size in bytes.
+  /// - [r] is the block size parameter: each block is `128 * r` bytes.
   /// - [p] is the parallelization parameter.
   const ScryptSecurity(
     this.name, {
@@ -52,18 +52,27 @@ final class ScryptSecurity {
   /// Provides moderate security.
   ///
   /// It uses cost of 2^10, block size of 8 and parallelism of 3.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const moderate = ScryptSecurity('moderate', N: 1 << 10, r: 8, p: 3);
 
-  /// Provides good security. The default parameters from [RFC-7914][rfc]
+  /// Provides good security.
   ///
-  /// It uses cost of 2^14, block size of 8 and parallelism of 1.
+  /// It uses cost of 2^14, block size of 8 and parallelism of 1: a fifth of
+  /// the work of [owasp4], which has the same cost and parallelism of 5.
   ///
-  /// [rfc]: https://www.ietf.org/rfc/rfc7914.html
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const good = ScryptSecurity('good', N: 1 << 14, r: 8, p: 1);
 
   /// Provides strong security.
   ///
-  /// It uses cost of 2^18, block size of 16 and parallelism of 2.
+  /// It uses cost of 2^18, block size of 8 and parallelism of 2.
   static const strong = ScryptSecurity('strong', N: 1 << 18, r: 8, p: 2);
 
   /// Provides strong security recommended by [OWASP][link].

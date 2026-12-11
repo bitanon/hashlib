@@ -31,11 +31,21 @@ final class BcryptSecurity {
   /// Provides low security but faster. Suitable for low-end devices.
   ///
   /// It uses 2^5 = 32 rounds for encryption.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const little = BcryptSecurity('little', nb: 5);
 
   /// Provides moderate security. Suitable for modern mobile devices.
   ///
   /// It uses 2^8 = 256 rounds for encryption.
+  ///
+  /// **WARNING: Below the [OWASP][link] minimum for passwords; prefer
+  /// [owasp].**
+  ///
+  /// [link]: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   static const moderate = BcryptSecurity('moderate', nb: 8);
 
   /// Provides good security.
