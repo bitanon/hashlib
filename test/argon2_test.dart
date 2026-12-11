@@ -424,6 +424,35 @@ void main() {
   });
 
   group('Argon2 rejection', () {
+    // A stored hash sets the memory and time a verify spends; the limits
+    // refuse one that asks for more, before any memory is allocated.
+    test('argon2Verify limits refuse a hash that asks for more', () {
+      final pw = toUtf8('password');
+      // m=32, t=3, p=4
+      final encoded =
+          argon2id(pw, toUtf8('some salt'), security: Argon2Security.test)
+              .encoded();
+      final over = <bool Function()>[
+        () => argon2Verify(encoded, pw, maxMemoryKB: 31),
+        () => argon2Verify(encoded, pw, maxIterations: 2),
+        () => argon2Verify(encoded, pw, maxParallelism: 3),
+        () => Argon2.fromEncoded(fromCrypt(encoded), maxMemoryKB: 31)
+            .verify(Uint8List(32), pw),
+      ];
+      for (final call in over) {
+        expect(call, throwsFormatException);
+      }
+      expect(
+          argon2Verify(encoded, pw,
+              maxMemoryKB: 32, maxIterations: 3, maxParallelism: 4),
+          isTrue);
+      // 4 GiB, refused at once
+      const huge = r'$argon2id$v=19$m=4194304,t=1,p=1$c29tZSBzYWx0$'
+          r'u1eU6mZFG4/OOoTdAtM5SQ';
+      expect(() => argon2Verify(huge, pw, maxMemoryKB: 1 << 16),
+          throwsFormatException);
+    });
+
     // Tests for invalid parameters
     test('Throws if hashLength is too small', () {
       expect(

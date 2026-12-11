@@ -15,7 +15,7 @@ final class ScryptSecurity {
   /// The block size parameter: each block is `128 * r` bytes.
   final int r;
 
-  /// The CPU/memory cost parameter: a power of 2 up to 2^23.
+  /// The CPU/memory cost parameter: a power of 2 from 2 to 2^23.
   final int N;
 
   /// The parallelization parameter. `r * p` must be below 2^25.

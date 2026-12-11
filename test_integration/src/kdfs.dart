@@ -131,6 +131,19 @@ void argon2() {
       Argon2Version.v13);
   checkThrows<ArgumentError>(
       'Argon2Type.fromName bad', () => Argon2Type.fromName('argon3'));
+  check(
+      'argon2Verify limits',
+      argon2Verify(encoded, pw,
+          maxMemoryKB: test.m, maxIterations: test.t, maxParallelism: test.p),
+      true);
+  checkThrows<FormatException>('argon2Verify over maxMemoryKB',
+      () => argon2Verify(encoded, pw, maxMemoryKB: test.m - 1));
+  checkThrows<FormatException>('Argon2.fromEncoded over maxIterations',
+      () => Argon2.fromEncoded(fromCrypt(encoded), maxIterations: test.t - 1));
+  checkThrows<FormatException>(
+      'Argon2Context.fromEncoded over maxParallelism',
+      () => Argon2Context.fromEncoded(fromCrypt(encoded),
+          maxParallelism: test.p - 1));
 }
 
 void bcryptApi() {
@@ -186,6 +199,14 @@ void bcryptApi() {
       BcryptVersion.$2y);
   checkThrows<FormatException>(
       'bcryptVerify bad hash', () => bcryptVerify(r'$2b$04$short', pw));
+  final low = bcrypt(pw, bcryptSalt(nb: 4));
+  check('bcryptVerify maxCost', bcryptVerify(low, pw, maxCost: 4), true);
+  checkThrows<FormatException>(
+      'bcryptVerify over maxCost', () => bcryptVerify(low, pw, maxCost: 3));
+  checkThrows<FormatException>('Bcrypt.fromEncoded over maxCost',
+      () => Bcrypt.fromEncoded(fromCrypt(low), maxCost: 3));
+  checkThrows<FormatException>('BcryptContext.fromEncoded over maxCost',
+      () => BcryptContext.fromEncoded(fromCrypt(low), maxCost: 3));
 }
 
 void pbkdf2Api() {
@@ -279,6 +300,7 @@ void scryptApi() {
     const s = ScryptSecurity('custom', N: 8, r: 1, p: 1);
     return Scrypt.fromSecurity(s, salt: iv).hex(pw);
   });
+  checkThrows<ArgumentError>('Scrypt cost 1', () => Scrypt(cost: 1));
 }
 
 void hkdfApi() {

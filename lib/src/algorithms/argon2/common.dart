@@ -247,10 +247,20 @@ final class Argon2Context {
   ///
   /// If the string has no `$v=` part, the version is 1.0 (`0x10`), as in the
   /// Argon2 reference implementation.
+  ///
+  /// The encoded parameters set the memory and time spent. To bound them for
+  /// a hash you did not make, pass [maxMemoryKB], [maxIterations] or
+  /// [maxParallelism]; `null` sets no limit.
+  ///
+  /// Throws:
+  /// - [FormatException] if `m`, `t` or `p` is above its limit.
   factory Argon2Context.fromEncoded(
     CryptData data, {
     List<int>? key,
     List<int>? personalization,
+    int? maxMemoryKB,
+    int? maxIterations,
+    int? maxParallelism,
   }) {
     var type = Argon2Type.fromName(data.id);
     // A string without `$v=` is version 1.0, as in the reference decoder.
@@ -272,12 +282,24 @@ final class Argon2Context {
     if (p == null) {
       throw ArgumentError('Missing parameter: p');
     }
+    final memorySizeKB = int.parse(m);
+    final iterations = int.parse(t);
+    final parallelism = int.parse(p);
+    if (maxMemoryKB != null && memorySizeKB > maxMemoryKB) {
+      throw FormatException('m=$memorySizeKB is above limit: $maxMemoryKB');
+    }
+    if (maxIterations != null && iterations > maxIterations) {
+      throw FormatException('t=$iterations is above limit: $maxIterations');
+    }
+    if (maxParallelism != null && parallelism > maxParallelism) {
+      throw FormatException('p=$parallelism is above limit: $maxParallelism');
+    }
     return Argon2Context(
       type: type,
       version: version,
-      iterations: int.parse(t),
-      parallelism: int.parse(p),
-      memorySizeKB: int.parse(m),
+      iterations: iterations,
+      parallelism: parallelism,
+      memorySizeKB: memorySizeKB,
       salt: data.saltBytes(),
       hashLength: data.hashBytes()?.lengthInBytes,
       key: key,

@@ -1,101 +1,62 @@
 # _next_
 
-Correct hashes of 512 MiB and more on the web, seeded random generators that
-agree on every platform, and `convertlib` 4.1.0.
+Strings hash as UTF-8, HOTP, TOTP, Poly1305 and the fast hashes refuse unsafe
+use, and hashes of 512 MiB and more are correct on the web.
 
 - 💥 **Breaking Changes**
-  - A `String` given without an encoding is UTF-8, not `String.codeUnits`:
-    in `string`, `stringStream`, `byString`, every `*sum` and `*code`
-    helper, and the `string` of Argon2, bcrypt, scrypt, PBKDF2 and HKDF.
-    `codeUnits` kept only the low byte of each UTF-16 unit, so different
-    strings, keys and passwords collided (`'ł'` hashed as `'B'`). ASCII
-    strings give the same output as before; others change, so a stored hash
-    or tag of a non-ASCII string made the old way no longer matches: to check
-    one, pass `s.codeUnits` as bytes. An unpaired surrogate throws a
+  - A `String` without an encoding is hashed as UTF-8, not `codeUnits`, in
+    every `string`, `byString`, `stringStream`, `*sum` and `*code` helper
+    and KDF. `codeUnits` kept only the low byte of each unit (`'ł'` hashed
+    as `'B'`). ASCII output is unchanged; to verify an old non-ASCII hash,
+    pass `s.codeUnits` as bytes. An unpaired surrogate throws a
     `FormatException`.
-  - Remove `BlockHashSink.messageLengthInBits`; use `messageLength * 8`.
-  - `HOTP` and `TOTP` throw an `ArgumentError` for a hash whose digest is
-    shorter than 19 bytes (MD4, MD5, RIPEMD-128). Before, about 3 codes in
-    16 threw a `RangeError`.
+  - `HOTP` and `TOTP` throw an `ArgumentError` for a digest under 19 bytes
+    (MD4, MD5, RIPEMD-128), which threw a `RangeError` for about 3 codes in
+    16, and for a `TOTP` period under 1 millisecond.
   - `XXHash32`, `XXHash64`, `XXH3`, `XXH128` and `Rapidhash` extend
-    `HashBase`, not `BlockHashBase`. They lose `.hmac`, `.pbkdf2` and
-    `.hkdf`, and `HMAC`, `HOTP` and `TOTP` no longer take them. They are not
-    cryptographic, so a key does not make them a MAC or a KDF.
+    `HashBase`, not `BlockHashBase`: they lose `.hmac`, `.pbkdf2` and
+    `.hkdf`, and `HMAC`, `HOTP` and `TOTP` no longer take them. A custom
+    non-cryptographic hash should extend `HashBase` too.
   - Poly1305 takes only a 32-byte key, and `poly1305.pair` requires its
-    `secret`. A 16-byte key has no `s`, so it is not a MAC: one tag gives
-    away `r`, and `r` gives a tag for any message.
+    `secret`: a 16-byte key has no `s`, so one tag gives away `r`.
+  - Remove `BlockHashSink.messageLengthInBits`: use `messageLength * 8`.
+  - `Scrypt` and `scrypt` throw an `ArgumentError` for a cost (`N`) of 1:
+    RFC 7914 requires more than 1.
+- ✨ **New**
+  - `argon2Verify` and `Argon2.fromEncoded` take optional `maxMemoryKB`,
+    `maxIterations` and `maxParallelism`, and `bcryptVerify` and
+    `Bcrypt.fromEncoded` take `maxCost`. A stored hash that asks for more
+    throws a `FormatException` before any work.
 - 🐛 **Fixes**
-  - `TOTP` throws an `ArgumentError` for a period under 1 millisecond.
-    Before, zero divided by zero, and a negative period gave negative
-    counters.
-  - On the web (dart2js), a `TOTP` period under about 0.4 seconds gave codes
-    for the wrong counter: past 2^32 periods since 1970, the counter lost its
-    high bytes.
-  - A seeded `HashlibRandom` (`RNG.keccak`, `sha256`, `md5`, `xxh64`,
-    `sm3`) gives the same numbers on the VM and the web: it now fills its
-    state from `dart:math`'s `Random(seed)`. Before, seeds at or above 2^32
-    or below 0 gave other numbers on the web. The numbers for a seed change
-    on every platform. A seed still adds no entropy: these generators stay
-    not cryptographically secure.
-  - An unseeded `RNG.keccak`, `sha256`, `md5`, `xxh64` or `sm3` fills its
-    whole starting state from `RNG.secure` (64 to 1600 bits), not from a
-    32-bit seed.
-  - An unseeded `RNG.system` is `dart:math`'s unseeded `Random`, no longer
-    seeded from `RNG.secure`.
-  - `fillRandom` and `HashlibRandom.fill` could overwrite up to 3 bytes
-    before `start` when filling to the end of a buffer whose length is not
-    a multiple of 4.
-  - `fillRandom`, `HashlibRandom.fill` and `fillNumbers` throw a
-    `RangeError` for a negative start or length, or a start past the end. A
-    length past the end still fills to the end.
-  - On the web (dart2js), MD4, MD5, SHA-1, SHA-224, SHA-256, SHA-384,
-    SHA-512, SHA-512/224, SHA-512/256, RIPEMD-128/160/256/320 and SM3
-    returned wrong hashes for input of 512 MiB (2^29 bytes) or more, and
-    BLAKE2s and BLAKE2b for 4 GiB or more: the message length lost its
-    bits above 32. The VM and wasm were not affected, and no speed changed.
-  - BLAKE2b and BLAKE2s with an empty key (`blake2b512.mac.by([])`,
-    `Blake2bHash(64, key: [])`) give the unkeyed hash, as RFC 7693 says.
-    Before, they hashed an extra block of zeros.
+  - On the web (dart2js), hashes of 512 MiB and more were wrong for MD4,
+    MD5, SHA-1, SHA-2, RIPEMD and SM3 (4 GiB and more for BLAKE2), and a
+    `TOTP` period under about 0.4 seconds gave wrong codes. The VM and wasm
+    were right.
+  - A seeded `HashlibRandom` gives the same numbers on every platform, from
+    `dart:math`'s `Random(seed)`; the numbers for a seed change. Unseeded,
+    it fills its whole state from `RNG.secure`, and `RNG.system` is the
+    unseeded `Random`.
+  - `fillRandom` and `HashlibRandom.fill` no longer overwrite up to 3 bytes
+    before `start`. They and `fillNumbers` throw a `RangeError` for a
+    negative start or length, or a start past the end.
   - A sink's `add(data, start, end)` throws a `RangeError` for a range
-    outside `data`, before it changes anything. Before, an `end` below
-    `start` gave a wrong digest without an error, and an `end` past the data
-    threw only after part of it was hashed.
+    outside `data`, before changing anything. An `end` below `start` gave a
+    wrong digest without an error.
+  - BLAKE2b and BLAKE2s with an empty key give the unkeyed hash, as RFC
+    7693 says, instead of hashing an extra block of zeros.
 - 📝 **Documentation**
   - Only `RNG.secure`, the default of every random helper, is
-    cryptographically secure: `RNG`, `HashlibRandom`, the helpers and the
-    README now say so, and why each other generator is predictable.
-  - `fillNumbers` counts `start` and `length` in elements, not in bytes as
-    its documentation said.
-  - `randomString` with no options includes control characters such as NUL,
-    CR and LF; the README token example uses letters and digits.
-  - A UUID is an ID, not a secret: the README and `uuid` point to
-    `randomBytes` for tokens, keys and salts.
-  - The README password recipe and the examples pass passwords as UTF-8
-    bytes (`toUtf8`), not `codeUnits`. A `bcrypt` preset goes through
-    `bcryptSalt`: `bcrypt` itself takes no `security:`.
-  - The README TOTP recipe makes its secret with `randomBytes(20)`, and says
-    how to refuse a replayed code (RFC 6238 section 5.2) and the RFC 4226
-    minimums for digits and secrets.
-  - `HashDigest.isEqual` compares with raw bytes or hex in constant time;
-    `==` matches only another `HashDigest`.
-  - `HOTP` and `TOTP` give the RFC 4226 minimums for digits and secrets, and
-    `TOTP.verify` says how to refuse a replayed code (RFC 6238 section 5.2).
-  - The Poly1305 docs and the README say a key must sign only one message.
-  - `BlockHashBase` is for cryptographic hashes: a custom non-cryptographic
-    hash extends `HashBase`, so it gets no `.hmac`, `.pbkdf2` or `.hkdf`.
-  - The KDF presets below the OWASP minimums say so: Argon2 and bcrypt
-    `little` and `moderate`, scrypt `moderate` and `good`, and PBKDF2
-    `moderate` and `good`. scrypt `good` is no longer called the RFC 7914
-    default: RFC 7914 sets none.
-  - Preset docs match their values: Argon2 `test` (4 lanes, 3 iterations),
-    `moderate` (2 iterations) and `owasp5` (the fifth), and scrypt `strong`
-    (block size 8). The scrypt cost is a power of 2 up to 2^23, `r * p` is
-    below 2^25, and a block is `128 * r` bytes.
-  - The `Argon2` example compiles, with an OWASP preset and a random salt.
-    `argon2d` and `argon2i` point to `argon2id`, and the examples say their
-    fixed salt is for the demo only.
-  - `argon2Verify`, `bcryptVerify` and the README say to verify only hashes
-    from your own store: an encoded hash sets the memory and time spent.
+    cryptographically secure; the docs say why each other generator is
+    predictable. `fillNumbers` counts in elements, `randomString` with no
+    options includes control characters, and a UUID is an ID, not a secret.
+  - The README recipes pass passwords as `toUtf8` bytes, give a `bcrypt`
+    preset through `bcryptSalt`, make a TOTP secret with `randomBytes(20)`,
+    and compare digests with `isEqual`.
+  - `HOTP` and `TOTP` give the RFC 4226 minimums and how to refuse a
+    replayed code (RFC 6238 section 5.2). A Poly1305 key signs one message.
+  - KDF presets below the OWASP minimums say so, and preset docs match
+    their values. Prefer `argon2id`, and verify only hashes from your own
+    store: an encoded hash sets the memory and time spent.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.1.0`.
 

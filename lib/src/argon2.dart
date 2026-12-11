@@ -15,14 +15,30 @@ const _defaultSecurity = Argon2Security.good;
 /// `$argon2i$v=19$m=16,t=2,p=1$c29tZSBzYWx0$u1eU6mZFG4/OOoTdAtM5SQ`
 ///
 /// Pass only a hash from your own store: its parameters set the memory and
-/// time this call spends, so a hash from elsewhere can ask for gigabytes.
-bool argon2Verify(String encoded, List<int> password) {
+/// time this call spends, so a hash from elsewhere can ask for gigabytes. To
+/// bound them, pass [maxMemoryKB], [maxIterations] or [maxParallelism], such
+/// as the values your own hashes use; `null` sets no limit.
+///
+/// Throws:
+/// - [FormatException] if `m`, `t` or `p` is above its limit.
+bool argon2Verify(
+  String encoded,
+  List<int> password, {
+  int? maxMemoryKB,
+  int? maxIterations,
+  int? maxParallelism,
+}) {
   var data = fromCrypt(encoded);
   var hash = data.hashBytes();
   if (hash == null) {
     throw ArgumentError('No password hash in the encoded string');
   }
-  var instance = Argon2.fromEncoded(data);
+  var instance = Argon2.fromEncoded(
+    data,
+    maxMemoryKB: maxMemoryKB,
+    maxIterations: maxIterations,
+    maxParallelism: maxParallelism,
+  );
   return instance.verify(hash, password);
 }
 

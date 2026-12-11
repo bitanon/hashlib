@@ -209,12 +209,16 @@ void main() {
   });
 
   group('scrypt rejection', () {
-    test('Scrypt Factory Tests: throws if cost is less than 1', () {
-      expect(
-        () => Scrypt(cost: 0),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The cost must be at least 1')),
-      );
+    // RFC 7914 section 2: N must be larger than 1.
+    test('Scrypt Factory Tests: throws if cost is less than 2', () {
+      for (final cost in [-1, 0, 1]) {
+        expect(
+          () => Scrypt(cost: cost),
+          throwsA(isA<ArgumentError>().having(
+              (e) => e.message, 'message', 'The cost must be at least 2')),
+          reason: '$cost',
+        );
+      }
     });
 
     test('Scrypt Factory Tests: throws if cost is greater than 2^24', () {

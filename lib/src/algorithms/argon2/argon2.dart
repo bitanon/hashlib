@@ -147,15 +147,28 @@ final class Argon2 extends KeyDerivatorBase {
   ///
   /// The encoded string may look like this:
   /// `$argon2i$v=19$m=16,t=2,p=1$c29tZSBzYWx0$u1eU6mZFG4/OOoTdAtM5SQ`
+  ///
+  /// The encoded parameters set the memory and time spent. To bound them for
+  /// a hash you did not make, pass [maxMemoryKB], [maxIterations] or
+  /// [maxParallelism]; `null` sets no limit.
+  ///
+  /// Throws:
+  /// - [FormatException] if `m`, `t` or `p` is above its limit.
   factory Argon2.fromEncoded(
     CryptData data, {
     List<int>? key,
     List<int>? personalization,
+    int? maxMemoryKB,
+    int? maxIterations,
+    int? maxParallelism,
   }) {
     var ctx = Argon2Context.fromEncoded(
       data,
       key: key,
       personalization: personalization,
+      maxMemoryKB: maxMemoryKB,
+      maxIterations: maxIterations,
+      maxParallelism: maxParallelism,
     );
     return Argon2._(ctx);
   }

@@ -56,7 +56,7 @@ final class Scrypt extends KeyDerivatorBase {
   /// Creates an [Scrypt] instance with a sink for MAC generation.
   ///
   /// Throws:
-  /// - [ArgumentError] if [cost] is not a power of 2 from 1 to 2^23, if
+  /// - [ArgumentError] if [cost] is not a power of 2 from 2 to 2^23, if
   ///   [derivedKeyLength], [blockSize] or [parallelism] is below 1, or if
   ///   `blockSize * parallelism` is 2^25 or more.
   factory Scrypt({
@@ -67,8 +67,8 @@ final class Scrypt extends KeyDerivatorBase {
     int derivedKeyLength = 64,
   }) {
     // validate parameters
-    if (cost < 1) {
-      throw ArgumentError('The cost must be at least 1');
+    if (cost < 2) {
+      throw ArgumentError('The cost must be at least 2');
     }
     if (cost > 0xFFFFFF) {
       throw ArgumentError('The cost must be less than 2^24');

@@ -144,6 +144,21 @@ void main() {
   });
 
   group('bcrypt rejection', () {
+    // A stored hash sets the time a verify spends; maxCost refuses one that
+    // asks for more, before any rounds run.
+    test('bcryptVerify maxCost refuses a hash that asks for more', () {
+      final pw = toUtf8('password');
+      final encoded = bcrypt(pw, bcryptSalt(nb: 4));
+      expect(
+          () => bcryptVerify(encoded, pw, maxCost: 3), throwsFormatException);
+      expect(() => Bcrypt.fromEncoded(fromCrypt(encoded), maxCost: 3),
+          throwsFormatException);
+      expect(bcryptVerify(encoded, pw, maxCost: 4), isTrue);
+      // 2^31 rounds, refused at once
+      final huge = encoded.replaceFirst(r'$04$', r'$31$');
+      expect(() => bcryptVerify(huge, pw, maxCost: 12), throwsFormatException);
+    });
+
     test("bcryptVerify throws FormatException on an incomplete hash", () {
       const inputs = [
         r"$2b$04", // no salt or hash: null check failed

@@ -85,18 +85,20 @@ String bcrypt(List<int> password, [String? salt]) =>
 /// `$2b$04$SQe9knOzepOVKoYXo9xTteNYr6MBwVz4tpriJVe3PNgYufGIsgKcW`
 ///
 /// Pass only a hash from your own store: its cost sets the time this call
-/// spends, so a hash from elsewhere can ask for minutes.
+/// spends, so a hash from elsewhere can ask for hours. To bound it, pass
+/// [maxCost], such as the cost your own hashes use; `null` sets no limit.
 ///
 /// Throws:
 /// - [FormatException] if [encoded] is not a complete bcrypt hash: the part
-///   after the cost must be 53 characters, the salt and the hash.
-bool bcryptVerify(String encoded, List<int> plain) {
+///   after the cost must be 53 characters, the salt and the hash. Also if
+///   the cost is above [maxCost].
+bool bcryptVerify(String encoded, List<int> plain, {int? maxCost}) {
   var data = fromCrypt(encoded);
   var hash = data.hash;
   if (hash == null || hash.length != 53) {
     throw FormatException('Invalid hash');
   }
   var hashBytes = fromBase64(hash.substring(22), codec: Base64Codec.bcrypt);
-  var instance = Bcrypt.fromEncoded(data);
+  var instance = Bcrypt.fromEncoded(data, maxCost: maxCost);
   return instance.verify(hashBytes, plain);
 }

@@ -49,8 +49,14 @@ final class Bcrypt extends KeyDerivatorBase {
   }
 
   /// Creates an [Bcrypt] instance from encoded string.
-  factory Bcrypt.fromEncoded(CryptData data) {
-    var ctx = BcryptContext.fromEncoded(data);
+  ///
+  /// The encoded cost sets the time spent. To bound it for a hash you did not
+  /// make, pass [maxCost]; `null` sets no limit.
+  ///
+  /// Throws:
+  /// - [FormatException] if the cost is not a number or is above [maxCost].
+  factory Bcrypt.fromEncoded(CryptData data, {int? maxCost}) {
+    var ctx = BcryptContext.fromEncoded(data, maxCost: maxCost);
     return Bcrypt._(ctx);
   }
 

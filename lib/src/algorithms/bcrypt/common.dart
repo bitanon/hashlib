@@ -115,11 +115,20 @@ final class BcryptContext {
   ///
   /// The encoded string may look like this:
   /// `$2a$12$WApznUOJfkEGSmYRfnkrPOr466oFDCaj4b6HY3EXGvfxm43seyhgC`
-  factory BcryptContext.fromEncoded(CryptData data) {
+  ///
+  /// The encoded cost sets the time spent. To bound it for a hash you did not
+  /// make, pass [maxCost]; `null` sets no limit.
+  ///
+  /// Throws:
+  /// - [FormatException] if the cost is not a number or is above [maxCost].
+  factory BcryptContext.fromEncoded(CryptData data, {int? maxCost}) {
     var version = BcryptVersion.fromName(data.id);
     var cost = int.tryParse(data.salt ?? '0');
     if (cost == null) {
       throw FormatException('Invalid cost');
+    }
+    if (maxCost != null && cost > maxCost) {
+      throw FormatException('cost=$cost is above limit: $maxCost');
     }
     Uint8List? salt;
     var hash = data.hash;
