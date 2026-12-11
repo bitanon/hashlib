@@ -370,18 +370,36 @@ void main() {
         () {
       Blake2sHash(1);
       Blake2sHash(32);
-      expect(() => Blake2sHash(0), throwsArgumentError);
-      expect(() => Blake2sHash(33), throwsArgumentError);
-      expect(() => Blake2sHash(64), throwsArgumentError);
+      expect(
+          () => Blake2sHash(0),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The digest size must be between 1 and 32'));
+      expect(
+          () => Blake2sHash(33),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The digest size must be between 1 and 32'));
+      expect(
+          () => Blake2sHash(64),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The digest size must be between 1 and 32'));
     });
 
     test('Blake2sHash functionality test: The valid length of salt is 8 bytes ',
         () {
       Blake2sHash(16, salt: Uint8List(0));
       Blake2sHash(16, salt: Uint8List(8));
-      expect(() => Blake2sHash(16, salt: Uint8List(1)), throwsArgumentError);
-      expect(() => Blake2sHash(16, salt: Uint8List(9)), throwsArgumentError);
-      expect(() => Blake2sHash(16, salt: Uint8List(16)), throwsArgumentError);
+      expect(
+          () => Blake2sHash(16, salt: Uint8List(1)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of salt is 8 bytes'));
+      expect(
+          () => Blake2sHash(16, salt: Uint8List(9)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of salt is 8 bytes'));
+      expect(
+          () => Blake2sHash(16, salt: Uint8List(16)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of salt is 8 bytes'));
     });
 
     test(
@@ -389,9 +407,18 @@ void main() {
         () {
       Blake2sHash(16, aad: Uint8List(0));
       Blake2sHash(16, aad: Uint8List(8));
-      expect(() => Blake2sHash(16, aad: Uint8List(1)), throwsArgumentError);
-      expect(() => Blake2sHash(16, aad: Uint8List(9)), throwsArgumentError);
-      expect(() => Blake2sHash(16, aad: Uint8List(16)), throwsArgumentError);
+      expect(
+          () => Blake2sHash(16, aad: Uint8List(1)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of personalization is 8 bytes'));
+      expect(
+          () => Blake2sHash(16, aad: Uint8List(9)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of personalization is 8 bytes'));
+      expect(
+          () => Blake2sHash(16, aad: Uint8List(16)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of personalization is 8 bytes'));
     });
 
     test(
@@ -400,8 +427,14 @@ void main() {
       Blake2sHash(16, key: Uint8List(0));
       Blake2sHash(16, key: Uint8List(1));
       Blake2sHash(16, key: Uint8List(32));
-      expect(() => Blake2sHash(16, key: Uint8List(33)), throwsArgumentError);
-      expect(() => Blake2sHash(16, key: Uint8List(64)), throwsArgumentError);
+      expect(
+          () => Blake2sHash(16, key: Uint8List(33)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key should not be greater than 32 bytes'));
+      expect(
+          () => Blake2sHash(16, key: Uint8List(64)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key should not be greater than 32 bytes'));
     });
   });
 }

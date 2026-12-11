@@ -94,7 +94,10 @@ void main() {
       expect(sink.closed, isFalse);
       sink.close();
       expect(sink.closed, isTrue);
-      expect(() => sink.add([10]), throwsStateError);
+      expect(
+          () => sink.add([10]),
+          throwsWith<StateError>(
+              'Bad state: The message-digest is already closed'));
       sink.reset();
       expect(sink.closed, isFalse);
       sink.add([10, 20, 30]);

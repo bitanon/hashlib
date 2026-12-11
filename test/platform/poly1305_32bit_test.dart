@@ -11,6 +11,8 @@ import 'package:hashlib/src/algorithms/poly1305/poly1305_32bit.dart' as web;
 import 'package:hashlib/src/algorithms/poly1305/poly1305_64bit.dart' as native;
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 // The 32-bit Poly1305 implementation (`poly1305_32bit.dart`) is what the web
 // runs. It only uses arithmetic that is exact below 2^53, so it also runs on
 // the VM, where it can be compared directly against the 64-bit one.
@@ -54,7 +56,10 @@ void main() {
         if (i == 32) {
           web.Poly1305Sink(key);
         } else {
-          expect(() => web.Poly1305Sink(key), throwsArgumentError,
+          expect(
+              () => web.Poly1305Sink(key),
+              throwsWith<ArgumentError>(
+                  'Invalid argument(s): The key length must be 32 bytes'),
               reason: 'length: $i');
         }
       }

@@ -218,8 +218,10 @@ void main() {
   group('XXH3 rejection', () {
     test('The secret length must be at least 136', () {
       for (int i = 0; i < 136; ++i) {
-        expect(() => XXH3().withSecret(Uint8List(i)).convert([2]),
-            throwsArgumentError);
+        expect(
+            () => XXH3().withSecret(Uint8List(i)).convert([2]),
+            throwsWith<ArgumentError>(
+                'Invalid argument(s): The secret length must be at least 136'));
       }
     });
   });

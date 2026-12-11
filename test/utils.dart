@@ -42,3 +42,9 @@ void expectInputTypesAgree(
     });
   }
 }
+
+/// Matches a call that throws a [T] whose `toString()` matches [message], a
+/// [String] or a [Matcher]. Check the message, not only the type: another
+/// check that throws the same type would pass a type-only test.
+Matcher throwsWith<T>(Object message) =>
+    throwsA(isA<T>().having((e) => '$e', 'toString()', message));

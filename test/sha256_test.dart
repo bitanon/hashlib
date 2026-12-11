@@ -82,10 +82,19 @@ void main() {
 
   group('SHA-256 rejection', () {
     test('an unpaired surrogate throws instead of hashing as U+FFFD', () async {
-      expect(() => sha256.string('a\uD800b'), throwsFormatException);
-      expect(() => sha256sum('\uDC00'), throwsFormatException);
+      expect(
+          () => sha256.string('a\uD800b'),
+          throwsWith<FormatException>(
+              'FormatException: Invalid surrogate pair (55296, 98) at 2'));
+      expect(
+          () => sha256sum('\uDC00'),
+          throwsWith<FormatException>(
+              'FormatException: Unpaired low surrogate 56320 at 0'));
       final dangling = Stream.fromIterable(['a', '\uD83D']);
-      expect(sha256.stringStream(dangling), throwsFormatException);
+      expect(
+          sha256.stringStream(dangling),
+          throwsWith<FormatException>(
+              'FormatException: Unpaired high surrogate 55357 at 0'));
     });
   });
 

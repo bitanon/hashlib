@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 /// The counter as 8 big-endian bytes.
 Uint8List counterBytes(int c) {
   final out = Uint8List(8);
@@ -79,8 +81,10 @@ void main() {
     test('a hash shorter than 19 bytes throws', () {
       // The code reads 4 bytes from an offset of up to 15.
       for (final algo in [md4, md5, ripemd128]) {
-        expect(() => HOTP(secret, algo: algo, counter: counterBytes(0)),
-            throwsArgumentError,
+        expect(
+            () => HOTP(secret, algo: algo, counter: counterBytes(0)),
+            throwsWith<ArgumentError>(
+                'Invalid argument(s): The hash must give at least 19 bytes: ${algo.name}'),
             reason: algo.name);
       }
       for (final algo in [sha1, ripemd160, sha256, sha512]) {
@@ -95,7 +99,11 @@ void main() {
         String cb() =>
             HOTP(secret, digits: i, counter: counterBytes(0)).valueString();
         if (i < 4 || i > 10) {
-          expect(cb, throwsArgumentError, reason: 'digits: $i');
+          expect(
+              cb,
+              throwsWith<ArgumentError>(
+                  'Invalid argument(s): The digits must be between 4 and 10'),
+              reason: 'digits: $i');
         } else {
           expect(cb().length, equals(i), reason: 'digits: $i');
         }

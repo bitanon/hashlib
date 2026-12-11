@@ -267,7 +267,10 @@ void main() {
       }
       expect(sink.digest().hex(), equals(output));
       expect(sink.closed, isTrue);
-      expect(() => sink.add(msg), throwsStateError);
+      expect(
+          () => sink.add(msg),
+          throwsWith<StateError>(
+              'Bad state: The message-digest is already closed'));
       expect(sink.digest().hex(), equals(output));
       sink.reset();
       expect(sink.closed, isFalse);

@@ -143,7 +143,10 @@ void main() {
         if (i == 32) {
           blake3.mac.by(k).convert([1]);
         } else {
-          expect(() => blake3.mac.by(k).convert([1]), throwsArgumentError,
+          expect(
+              () => blake3.mac.by(k).convert([1]),
+              throwsWith<ArgumentError>(
+                  'Invalid argument (key): length must be 32 bytes: $i'),
               reason: 'key length: $i');
         }
       }
@@ -152,7 +155,10 @@ void main() {
     test('the output length must be at least 1', () {
       expect(blake3.of(1).convert([1]).bytes.length, 1);
       for (final n in [0, -1]) {
-        expect(() => blake3.of(n).convert([1]), throwsArgumentError);
+        expect(
+            () => blake3.of(n).convert([1]),
+            throwsWith<ArgumentError>(
+                'Invalid argument (outputLength): must be >= 1: $n'));
       }
     });
   });

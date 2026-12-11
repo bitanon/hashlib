@@ -12,6 +12,8 @@ import 'package:hashlib/src/algorithms/blake2/blake2b_64bit.dart' as native;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 // The 32-bit BLAKE2b implementation (`blake2b_32bit.dart`) is what the web
 // runs. It only uses 32-bit operations, so it also runs on the VM, where it
 // can be compared directly against the 64-bit implementation.
@@ -96,17 +98,29 @@ void main() {
     });
 
     test('rejects the parameters the 64-bit implementation rejects', () {
-      for (final create in <void Function()>[
-        () => web.Blake2bHash(0),
-        () => web.Blake2bHash(65),
-        () => web.Blake2bHash(32, key: List.filled(65, 1)),
-        () => web.Blake2bHash(32, salt: List.filled(15, 1)),
-        () => web.Blake2bHash(32, aad: List.filled(17, 1)),
+      for (final (create, message) in <(void Function(), String)>[
+        (() => web.Blake2bHash(0), 'The digest size must be between 1 and 64'),
+        (() => web.Blake2bHash(65), 'The digest size must be between 1 and 64'),
+        (
+          () => web.Blake2bHash(32, key: List.filled(65, 1)),
+          'The key should not be greater than 64 bytes',
+        ),
+        (
+          () => web.Blake2bHash(32, salt: List.filled(15, 1)),
+          'The valid length of salt is 16 bytes',
+        ),
+        (
+          () => web.Blake2bHash(32, aad: List.filled(17, 1)),
+          'The valid length of personalization is 16 bytes',
+        ),
       ]) {
-        expect(create, throwsArgumentError);
+        expect(
+            create, throwsWith<ArgumentError>('Invalid argument(s): $message'));
       }
-      expect(() => native.Blake2bHash(32, key: List.filled(65, 1)),
-          throwsArgumentError);
+      expect(
+          () => native.Blake2bHash(32, key: List.filled(65, 1)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key should not be greater than 64 bytes'));
     });
 
     test('reset restores the keyed initial state', () {

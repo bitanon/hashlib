@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 void main() {
   group('HashDigest', () {
     late Uint8List bytes;
@@ -73,16 +75,46 @@ void main() {
     });
 
     test('number does not accept invalid bit length', () {
-      expect(() => digest.number(-8), throwsArgumentError);
-      expect(() => digest.number(0), throwsArgumentError);
-      expect(() => digest.number(4), throwsArgumentError);
-      expect(() => digest.number(7), throwsArgumentError);
-      expect(() => digest.number(9), throwsArgumentError);
-      expect(() => digest.number(26), throwsArgumentError);
-      expect(() => digest.number(63), throwsArgumentError);
-      expect(() => digest.number(65), throwsArgumentError);
-      expect(() => digest.number(96), throwsArgumentError);
-      expect(() => digest.number(128), throwsArgumentError);
+      expect(
+          () => digest.number(-8),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(0),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(4),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(7),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(9),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(26),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(63),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(65),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(96),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
+      expect(
+          () => digest.number(128),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): Invalid bit length. It must be a number between 8 to 64 and a multiple of 8.'));
     });
 
     test('ascii returns correct ASCII representation', () {

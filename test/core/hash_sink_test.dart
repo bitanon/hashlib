@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 // Concrete implementation for testing purposes
 class TestHashDigestSink extends HashDigestSink {
   final List<int> _data = [];
@@ -96,7 +98,10 @@ void main() {
 
     test('cast throws error', () {
       final hashBase = TestHashBase();
-      expect(() => hashBase.cast(), throwsUnsupportedError);
+      expect(
+          () => hashBase.cast(),
+          throwsWith<UnsupportedError>(
+              'Unsupported operation: The transformer do not support casting'));
     });
   });
 
@@ -122,8 +127,18 @@ void main() {
       // digest came out wrong without an error.
       test('${algo.name}: an invalid range throws and changes nothing', () {
         final sink = algo.createSink()..add(data, 0, 10);
-        for (final (start, end) in [(-1, 5), (5, 4), (0, 101), (101, null)]) {
-          expect(() => sink.add(data, start, end), throwsRangeError,
+        for (final (start, end, message) in [
+          (-1, 5, '(start): Invalid value: Not in inclusive range 0..100: -1'),
+          (5, 4, '(end): Invalid value: Not in inclusive range 5..100: 4'),
+          (0, 101, '(end): Invalid value: Not in inclusive range 0..100: 101'),
+          (
+            101,
+            null,
+            '(start): Invalid value: Not in inclusive range 0..100: 101'
+          ),
+        ]) {
+          expect(() => sink.add(data, start, end),
+              throwsWith<RangeError>('RangeError $message'),
               reason: '$start, $end');
         }
         sink

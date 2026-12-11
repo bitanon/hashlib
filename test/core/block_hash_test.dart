@@ -3,6 +3,8 @@
 
 import 'dart:typed_data';
 import 'package:test/test.dart';
+
+import '../utils.dart';
 import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
@@ -89,7 +91,10 @@ void main() {
       final sink = TestBlockHashSink(16);
       sink.add([1, 2, 3, 4, 5]);
       sink.close();
-      expect(() => sink.add([6, 7, 8]), throwsA(isA<StateError>()));
+      expect(
+          () => sink.add([6, 7, 8]),
+          throwsWith<StateError>(
+              'Bad state: The message-digest is already closed'));
     });
 
     test('Buffer processing', () {

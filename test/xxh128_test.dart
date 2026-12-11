@@ -177,7 +177,10 @@ void main() {
     test('The secret length must be at least 136', () {
       for (int i = 0; i < 136; ++i) {
         var instance = xxh3_128.withSecret(Uint8List(i));
-        expect(() => instance.convert([2]), throwsArgumentError);
+        expect(
+            () => instance.convert([2]),
+            throwsWith<ArgumentError>(
+                'Invalid argument(s): The secret length must be at least 136'));
       }
     });
   });

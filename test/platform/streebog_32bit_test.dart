@@ -12,6 +12,8 @@ import 'package:hashlib/src/algorithms/streebog/streebog_64bit.dart' as native;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 // The 32-bit Streebog implementation (`streebog_32bit.dart`) is what the web
 // runs. It only uses 32-bit operations, so it also runs on the VM, where it
 // can be compared directly against the 64-bit implementation.
@@ -81,8 +83,14 @@ void main() {
 
     test('rejects the digest lengths the 64-bit implementation rejects', () {
       for (final n in [0, 31, 33, 48, 63, 65]) {
-        expect(() => web.StreebogHash(n), throwsArgumentError);
-        expect(() => native.StreebogHash(n), throwsArgumentError);
+        expect(
+            () => web.StreebogHash(n),
+            throwsWith<ArgumentError>(
+                'Invalid argument (hashLength): The digest length must be 32 or 64: $n'));
+        expect(
+            () => native.StreebogHash(n),
+            throwsWith<ArgumentError>(
+                'Invalid argument (hashLength): The digest length must be 32 or 64: $n'));
       }
     });
 

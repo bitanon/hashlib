@@ -5,6 +5,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 import 'fixtures/hkdf_vectors.dart';
 
 // Vectors: RFC 5869 Appendix A and Project Wycheproof. Sources and file
@@ -110,7 +112,8 @@ void main() {
         } else {
           expect(
             () => algo.hkdf(salt: salt, info: info, keyLength: size),
-            throwsArgumentError,
+            throwsWith<ArgumentError>('Invalid argument (keyLength): '
+                'must be between 1 and ${255 * algo.createSink().hashLength}: $size'),
           );
         }
       });
@@ -124,7 +127,10 @@ void main() {
         expect(algo.hkdf(keyLength: 1).convert([1]).bytes.length, 1);
         expect(algo.hkdf(keyLength: max).convert([1]).bytes.length, max);
         for (final bad in [0, -1, max + 1]) {
-          expect(() => algo.hkdf(keyLength: bad), throwsArgumentError,
+          expect(
+              () => algo.hkdf(keyLength: bad),
+              throwsWith<ArgumentError>(
+                  'Invalid argument (keyLength): must be between 1 and $max: $bad'),
               reason: '${algo.name} keyLength: $bad');
         }
       }

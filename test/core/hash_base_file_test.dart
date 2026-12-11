@@ -9,6 +9,8 @@ library;
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 class MockHashBase extends HashBase {
   @override
   final String name = "mock";
@@ -23,19 +25,26 @@ void main() {
   group('HashBaseFileSupport', () {
     test('UnsupportedError for asynchronous file operation', () {
       final mock = MockHashBase();
-      expect(() => mock.file('dummy_file.txt'), throwsUnsupportedError);
+      expect(
+          () => mock.file('dummy_file.txt'),
+          throwsWith<UnsupportedError>(
+              'Unsupported operation: Unavailable for this platform'));
     });
 
     test('throws UnsupportedError for synchronous file operation', () {
       final mock = MockHashBase();
-      expect(() => mock.fileSync('dummy_file.txt'), throwsUnsupportedError);
+      expect(
+          () => mock.fileSync('dummy_file.txt'),
+          throwsWith<UnsupportedError>(
+              'Unsupported operation: Unavailable for this platform'));
     });
 
     test('UnsupportedError for asynchronous file with parameters', () {
       final mock = MockHashBase();
       expect(
         () => mock.file('dummy_file.txt', 10, 100),
-        throwsUnsupportedError,
+        throwsWith<UnsupportedError>(
+            'Unsupported operation: Unavailable for this platform'),
       );
     });
 
@@ -44,7 +53,8 @@ void main() {
       expect(
         () => mock.fileSync('dummy_file.txt',
             start: 10, end: 100, bufferSize: 4096),
-        throwsA(isA<UnsupportedError>()),
+        throwsWith<UnsupportedError>(
+            'Unsupported operation: Unavailable for this platform'),
       );
     });
   });

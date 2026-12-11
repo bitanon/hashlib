@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart';
 import 'package:test/test.dart';
+
+import 'utils.dart';
 import 'package:hashlib/hashlib.dart';
 
 void main() {
@@ -158,7 +160,10 @@ void main() {
     });
 
     test('a negative window throws', () {
-      expect(() => at(0).verify(0, window: -1), throwsArgumentError);
+      expect(
+          () => at(0).verify(0, window: -1),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The window must not be negative'));
     });
 
     test('value is unchanged after verify', () {
@@ -218,7 +223,10 @@ void main() {
         const Duration(microseconds: 999),
         const Duration(seconds: -30),
       ]) {
-        expect(() => TOTP(secret, period: period), throwsArgumentError,
+        expect(
+            () => TOTP(secret, period: period),
+            throwsWith<ArgumentError>(
+                'Invalid argument(s): The period must be at least 1 millisecond: $period'),
             reason: '$period');
       }
       expect(TOTP(secret, period: const Duration(milliseconds: 1)).value(),
@@ -227,7 +235,10 @@ void main() {
 
     test('a hash shorter than 19 bytes throws', () {
       for (final algo in [md5, ripemd128]) {
-        expect(() => TOTP(secret, algo: algo), throwsArgumentError,
+        expect(
+            () => TOTP(secret, algo: algo),
+            throwsWith<ArgumentError>(
+                'Invalid argument(s): The hash must give at least 19 bytes: ${algo.name}'),
             reason: algo.name);
       }
     });
@@ -236,7 +247,11 @@ void main() {
       for (int i = 0; i < 20; ++i) {
         int cb() => TOTP(secret, digits: i).valueString().length;
         if (i < 4 || i > 10) {
-          expect(cb, throwsArgumentError, reason: 'digits: $i');
+          expect(
+              cb,
+              throwsWith<ArgumentError>(
+                  'Invalid argument(s): The digits must be between 4 and 10'),
+              reason: 'digits: $i');
         } else {
           expect(cb(), equals(i), reason: 'digits: $i');
         }

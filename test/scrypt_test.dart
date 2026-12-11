@@ -4,6 +4,8 @@
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
   group('scrypt known answers', () {
     test('scrypt test: with empty password and empty salt and r=1', () {
@@ -199,8 +201,8 @@ void main() {
       for (final cost in [-1, 0, 1]) {
         expect(
           () => Scrypt(cost: cost),
-          throwsA(isA<ArgumentError>().having(
-              (e) => e.message, 'message', 'The cost must be at least 2')),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The cost must be at least 2'),
           reason: '$cost',
         );
       }
@@ -209,40 +211,40 @@ void main() {
     test('Scrypt Factory Tests: throws if cost is greater than 2^24', () {
       expect(
         () => Scrypt(cost: 0x1000000),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The cost must be less than 2^24')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The cost must be less than 2^24'),
       );
     });
 
     test('Scrypt Factory Tests: throws if cost is not a power of 2', () {
       expect(
         () => Scrypt(cost: 5),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The cost must be a power of 2')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The cost must be a power of 2'),
       );
     });
 
     test('Scrypt Factory Tests: throws if derivedKeyLength is less than 1', () {
       expect(
         () => Scrypt(cost: 2, derivedKeyLength: 0),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The derivedKeyLength must be at least 1')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The derivedKeyLength must be at least 1'),
       );
     });
 
     test('Scrypt Factory Tests: throws if blockSize is less than 1', () {
       expect(
         () => Scrypt(cost: 2, blockSize: 0),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The blockSize must be at least 1')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The blockSize must be at least 1'),
       );
     });
 
     test('Scrypt Factory Tests: throws if parallelism is less than 1', () {
       expect(
         () => Scrypt(cost: 2, parallelism: 0),
-        throwsA(isA<ArgumentError>().having(
-            (e) => e.message, 'message', 'The parallelism must be at least 1')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The parallelism must be at least 1'),
       );
     });
 
@@ -250,8 +252,8 @@ void main() {
         () {
       expect(
         () => Scrypt(cost: 2, blockSize: 0x2000000, parallelism: 1),
-        throwsA(isA<ArgumentError>().having((e) => e.message, 'message',
-            'The blockSize * parallelism is too big')),
+        throwsWith<ArgumentError>(
+            'Invalid argument(s): The blockSize * parallelism is too big'),
       );
     });
   });

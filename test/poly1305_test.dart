@@ -7,6 +7,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 const cases = [
   // Raw Poly1305
   // onetimeauth.c from nacl-20110221
@@ -318,7 +320,10 @@ void main() {
       }
       expect(sink.digest().hex(), equals(output));
       expect(sink.closed, isTrue);
-      expect(() => sink.add(msg), throwsStateError);
+      expect(
+          () => sink.add(msg),
+          throwsWith<StateError>(
+              'Bad state: The message-digest is already closed'));
       expect(sink.digest().hex(), equals(output));
 
       sink.reset();
@@ -334,20 +339,30 @@ void main() {
   group('Poly1305 rejection', () {
     test('pair with invalid key length', () {
       var s = Uint8List(16);
-      expect(() => poly1305.pair([], s).convert([100]), throwsStateError);
-      expect(() => poly1305.pair([10], s).convert([100]), throwsStateError);
+      expect(() => poly1305.pair([], s).convert([100]),
+          throwsWith<StateError>('Bad state: The key length must be 16 bytes'));
+      expect(() => poly1305.pair([10], s).convert([100]),
+          throwsWith<StateError>('Bad state: The key length must be 16 bytes'));
       expect(() => poly1305.pair(Uint8List(32), s).convert([100]),
-          throwsStateError);
+          throwsWith<StateError>('Bad state: The key length must be 16 bytes'));
       expect(() => poly1305.pair(Uint8List(20), s).convert([100]),
-          throwsStateError);
+          throwsWith<StateError>('Bad state: The key length must be 16 bytes'));
     });
 
     test('pair with invalid secret length', () {
       var r = Uint8List(16);
-      expect(() => poly1305.pair(r, []).convert([100]), throwsStateError);
-      expect(() => poly1305.pair(r, [10]).convert([100]), throwsStateError);
-      expect(() => poly1305.pair(r, Uint8List(20)).convert([100]),
-          throwsStateError);
+      expect(
+          () => poly1305.pair(r, []).convert([100]),
+          throwsWith<StateError>(
+              'Bad state: The secret length must be 16 bytes'));
+      expect(
+          () => poly1305.pair(r, [10]).convert([100]),
+          throwsWith<StateError>(
+              'Bad state: The secret length must be 16 bytes'));
+      expect(
+          () => poly1305.pair(r, Uint8List(20)).convert([100]),
+          throwsWith<StateError>(
+              'Bad state: The secret length must be 16 bytes'));
     });
 
     test("The key length must be 32 bytes", () {
@@ -356,7 +371,10 @@ void main() {
         if (i == 32) {
           Poly1305Sink(key);
         } else {
-          expect(() => Poly1305Sink(key), throwsA(isA<ArgumentError>()));
+          expect(
+              () => Poly1305Sink(key),
+              throwsWith<ArgumentError>(
+                  'Invalid argument(s): The key length must be 32 bytes'));
         }
       }
     });
@@ -364,9 +382,18 @@ void main() {
     test('a 16-byte key without s throws, as it is not a MAC', () {
       // Without s, one tag gives away r, and r forges any other tag.
       final r = Uint8List(16);
-      expect(() => poly1305.by(r).convert([1]), throwsArgumentError);
-      expect(() => poly1305auth([1], r), throwsArgumentError);
-      expect(() => Poly1305(r).convert([1]), throwsArgumentError);
+      expect(
+          () => poly1305.by(r).convert([1]),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key length must be 32 bytes'));
+      expect(
+          () => poly1305auth([1], r),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key length must be 32 bytes'));
+      expect(
+          () => Poly1305(r).convert([1]),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key length must be 32 bytes'));
     });
   });
 }

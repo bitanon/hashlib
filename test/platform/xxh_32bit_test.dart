@@ -17,6 +17,8 @@ import 'package:hashlib/src/algorithms/xxh64/xxh64_64bit.dart' as n64;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
 
+import '../utils.dart';
+
 import '../xxh3_test.dart' as xxh3_vectors;
 
 // The 32-bit implementations (`*_32bit.dart`) are what the web runs. They
@@ -150,8 +152,14 @@ void main() {
 
     test('xxh3 and xxh128 reject a short secret', () {
       final secret = bytes(135);
-      expect(() => w3.XXH3Sink64bit.withSecret(secret), throwsArgumentError);
-      expect(() => w128.XXH3Sink128bit.withSecret(secret), throwsArgumentError);
+      expect(
+          () => w3.XXH3Sink64bit.withSecret(secret),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The secret length must be at least 136'));
+      expect(
+          () => w128.XXH3Sink128bit.withSecret(secret),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The secret length must be at least 136'));
     });
 
     test('reset restores the initial state', () {

@@ -11,6 +11,8 @@ import 'package:hashlib/random.dart';
 import 'package:hashlib/src/random/generators.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 const int _maxInt = 0xFFFFFFFF;
 
 @pragma('vm:entry-point')
@@ -564,8 +566,14 @@ void main() {
   group('Random rejection', () {
     test('a range of more than 2^32 values throws', () {
       final rand = HashlibRandom.secure();
-      expect(() => rand.nextBetween(0, _maxInt + 1), throwsArgumentError);
-      expect(() => rand.nextBetween(_maxInt, -1), throwsArgumentError);
+      expect(
+          () => rand.nextBetween(0, _maxInt + 1),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The range must span at most 2^32 values'));
+      expect(
+          () => rand.nextBetween(_maxInt, -1),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The range must span at most 2^32 values'));
     });
 
     test('random string throws StateError on empty whitelist', () {
@@ -574,33 +582,51 @@ void main() {
                 50,
                 whitelist: [],
               ),
-          throwsStateError);
+          throwsWith<StateError>('Bad state: Empty whitelist'));
       expect(
           () => randomString(
                 50,
                 whitelist: [1, 2, 3],
                 blacklist: [1, 2, 3],
               ),
-          throwsStateError);
+          throwsWith<StateError>('Bad state: Empty whitelist'));
       expect(
           () => randomString(
                 50,
                 numeric: true,
                 blacklist: '0123456789'.codeUnits,
               ),
-          throwsStateError);
+          throwsWith<StateError>('Bad state: Empty whitelist'));
     });
 
     test('fill throws for a negative start or length, or a start past the end',
         () {
       final buffer = Uint8List(8).buffer;
       final rand = HashlibRandom.secure();
-      expect(() => rand.fill(buffer, -1), throwsRangeError);
-      expect(() => rand.fill(buffer, -4), throwsRangeError);
-      expect(() => rand.fill(buffer, 9), throwsRangeError);
-      expect(() => rand.fill(buffer, 0, -1), throwsRangeError);
-      expect(() => fillRandom(buffer, start: 9), throwsRangeError);
-      expect(() => fillRandom(buffer, length: -1), throwsRangeError);
+      expect(
+          () => rand.fill(buffer, -1),
+          throwsWith<RangeError>(
+              'RangeError (offsetInBytes): Invalid value: Not in inclusive range 0..8: -1'));
+      expect(
+          () => rand.fill(buffer, -4),
+          throwsWith<RangeError>(
+              'RangeError (offsetInBytes): Invalid value: Not in inclusive range 0..8: -4'));
+      expect(
+          () => rand.fill(buffer, 9),
+          throwsWith<RangeError>(
+              'RangeError (offsetInBytes): Invalid value: Not in inclusive range 0..8: 9'));
+      expect(
+          () => rand.fill(buffer, 0, -1),
+          throwsWith<RangeError>(
+              'RangeError (lengthInBytes): Invalid value: Not greater than or equal to 0: -1'));
+      expect(
+          () => fillRandom(buffer, start: 9),
+          throwsWith<RangeError>(
+              'RangeError (offsetInBytes): Invalid value: Not in inclusive range 0..8: 9'));
+      expect(
+          () => fillRandom(buffer, length: -1),
+          throwsWith<RangeError>(
+              'RangeError (lengthInBytes): Invalid value: Not greater than or equal to 0: -1'));
       rand.fill(buffer, 8);
       rand.fill(buffer, 4, 100);
     });
@@ -609,16 +635,28 @@ void main() {
         'fillNumbers throws for a negative start or length, or a start past '
         'the end', () {
       final list = Uint32List(8);
-      expect(() => fillNumbers(list, start: -1), throwsRangeError);
-      expect(() => fillNumbers(list, start: -1, length: 0), throwsRangeError);
-      expect(() => fillNumbers(list, start: 9), throwsRangeError);
-      expect(() => fillNumbers(list, length: -1), throwsRangeError);
+      expect(
+          () => fillNumbers(list, start: -1),
+          throwsWith<RangeError>(
+              'RangeError (start): Invalid value: Not in inclusive range 0..8: -1'));
+      expect(
+          () => fillNumbers(list, start: -1, length: 0),
+          throwsWith<RangeError>(
+              'RangeError (start): Invalid value: Not in inclusive range 0..8: -1'));
+      expect(
+          () => fillNumbers(list, start: 9),
+          throwsWith<RangeError>(
+              'RangeError (start): Invalid value: Not in inclusive range 0..8: 9'));
+      expect(
+          () => fillNumbers(list, length: -1),
+          throwsWith<RangeError>(
+              'RangeError (length): Invalid value: Not greater than or equal to 0: -1'));
       fillNumbers(list, start: 8);
     });
 
     test('should throw StateError if whitelist is empty', () {
       expect(() => random.nextString(10, whitelist: []),
-          throwsA(isA<StateError>()));
+          throwsWith<StateError>('Bad state: Empty whitelist'));
     });
   });
 }

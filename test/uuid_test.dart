@@ -8,6 +8,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/src/uuid.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 @pragma('vm:entry-point')
 void runIsolate(dynamic inp) {
   final port = inp[0] as SendPort;
@@ -332,7 +334,8 @@ void main() {
         } else {
           expect(
             () => uuid.v8(nonce: nonce),
-            throwsArgumentError,
+            throwsWith<ArgumentError>(
+                'Invalid argument(s): Nonce length must be 16-byte'),
             reason: 'length: $i',
           );
         }

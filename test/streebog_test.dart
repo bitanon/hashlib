@@ -209,7 +209,11 @@ void main() {
         if (i == 32 || i == 64) {
           expect(StreebogHash(i).hashLength, i);
         } else {
-          expect(() => StreebogHash(i), throwsArgumentError, reason: '$i');
+          expect(
+              () => StreebogHash(i),
+              throwsWith<ArgumentError>(
+                  'Invalid argument (hashLength): The digest length must be 32 or 64: $i'),
+              reason: '$i');
         }
       }
     });

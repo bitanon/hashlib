@@ -5,6 +5,8 @@ import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
   group('PBKDF2 properties', () {
     test("name", () {
@@ -204,19 +206,40 @@ void main() {
 
   group('PBKDF2 rejection', () {
     test("The iterations must be at least 1", () {
-      expect(() => pbkdf2([9], [5], 0), throwsArgumentError);
-      expect(() => pbkdf2([9], [5], -1), throwsArgumentError);
+      expect(
+          () => pbkdf2([9], [5], 0),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The iterations must be at least 1'));
+      expect(
+          () => pbkdf2([9], [5], -1),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The iterations must be at least 1'));
     });
 
     test("The iterations must be less than 2^31", () {
-      expect(() => pbkdf2([9], [5], 0x80000000), throwsArgumentError);
-      expect(() => pbkdf2([9], [5], 0x8FFFFFFF), throwsArgumentError);
-      expect(() => pbkdf2([9], [5], 0xFFFFFFFF), throwsArgumentError);
+      expect(
+          () => pbkdf2([9], [5], 0x80000000),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The iterations must be less than 2^31'));
+      expect(
+          () => pbkdf2([9], [5], 0x8FFFFFFF),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The iterations must be less than 2^31'));
+      expect(
+          () => pbkdf2([9], [5], 0xFFFFFFFF),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The iterations must be less than 2^31'));
     });
 
     test("The keyLength must be at least 1", () {
-      expect(() => pbkdf2([9], [5], 10, 0), throwsArgumentError);
-      expect(() => pbkdf2([9], [5], 10, -1), throwsArgumentError);
+      expect(
+          () => pbkdf2([9], [5], 10, 0),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The keyLength must be at least 1'));
+      expect(
+          () => pbkdf2([9], [5], 10, -1),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The keyLength must be at least 1'));
     });
   });
 }

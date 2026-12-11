@@ -264,8 +264,14 @@ void main() {
         () {
       Blake2bHash(1);
       Blake2bHash(64);
-      expect(() => Blake2bHash(0), throwsArgumentError);
-      expect(() => Blake2bHash(65), throwsArgumentError);
+      expect(
+          () => Blake2bHash(0),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The digest size must be between 1 and 64'));
+      expect(
+          () => Blake2bHash(65),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The digest size must be between 1 and 64'));
     });
 
     test(
@@ -273,8 +279,14 @@ void main() {
         () {
       Blake2bHash(16, salt: Uint8List(0));
       Blake2bHash(16, salt: Uint8List(16));
-      expect(() => Blake2bHash(16, salt: Uint8List(1)), throwsArgumentError);
-      expect(() => Blake2bHash(16, salt: Uint8List(17)), throwsArgumentError);
+      expect(
+          () => Blake2bHash(16, salt: Uint8List(1)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of salt is 16 bytes'));
+      expect(
+          () => Blake2bHash(16, salt: Uint8List(17)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of salt is 16 bytes'));
     });
 
     test(
@@ -282,8 +294,14 @@ void main() {
         () {
       Blake2bHash(16, aad: Uint8List(0));
       Blake2bHash(16, aad: Uint8List(16));
-      expect(() => Blake2bHash(16, aad: Uint8List(1)), throwsArgumentError);
-      expect(() => Blake2bHash(16, aad: Uint8List(17)), throwsArgumentError);
+      expect(
+          () => Blake2bHash(16, aad: Uint8List(1)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of personalization is 16 bytes'));
+      expect(
+          () => Blake2bHash(16, aad: Uint8List(17)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The valid length of personalization is 16 bytes'));
     });
 
     test(
@@ -292,7 +310,10 @@ void main() {
       Blake2bHash(16, key: Uint8List(0));
       Blake2bHash(16, key: Uint8List(1));
       Blake2bHash(16, key: Uint8List(64));
-      expect(() => Blake2bHash(16, key: Uint8List(65)), throwsArgumentError);
+      expect(
+          () => Blake2bHash(16, key: Uint8List(65)),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The key should not be greater than 64 bytes'));
     });
   });
 }
