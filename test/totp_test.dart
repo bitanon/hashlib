@@ -226,7 +226,7 @@ void main() {
     });
 
     test('a hash shorter than 19 bytes throws', () {
-      for (final algo in [md5, ripemd128, xxh64, xxh3]) {
+      for (final algo in [md5, ripemd128]) {
         expect(() => TOTP(secret, algo: algo), throwsArgumentError,
             reason: algo.name);
       }

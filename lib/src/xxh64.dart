@@ -4,7 +4,7 @@
 import 'dart:convert';
 
 import 'package:hashlib/src/algorithms/xxh64/xxh64.dart';
-import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/hash_base.dart';
 
 /// An instance of [XXHash64] with seed = 0
 const XXHash64 xxh64 = XXHash64(0);
@@ -23,8 +23,10 @@ const XXHash64 xxh64 = XXHash64(0);
 /// same output but is slower than the native 64-bit one. A seed there must be
 /// within the 53-bit integer range of the platform.**
 ///
-/// **WARNING: It should not be used for cryptographic purposes.**
-final class XXHash64 extends BlockHashBase {
+/// **WARNING: It should not be used for cryptographic purposes.** It has no
+/// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
+/// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+final class XXHash64 extends HashBase<XXHash64Sink> {
   /// The 64-bit seed mixed into the hash.
   final int seed;
 

@@ -91,8 +91,8 @@ Three rules of thumb if you are new to this:
 
 - **Never store a password as a plain hash** — not even `sha256`. Use a KDF like
   `argon2id`; it is deliberately slow, which makes guessing passwords expensive.
-- **Checksums are not security.** `crc32`, `adler32`, and the xxHash family are
-  fast but trivial to forge. Use them against accidents, never against an
+- **Checksums are not security.** `crc32`, `adler32`, the xxHash family, and
+  `rapidhash` are fast but trivial to forge. Use them against accidents, never against an
   attacker.
 - **Unsure which cryptographic hash?** `sha256` is the safe universal default;
   `blake2b256` is faster. Avoid `md5` and `sha1` for anything security-related.
@@ -231,9 +231,11 @@ for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
 - **Legacy algorithms are for compatibility only.** MD2, MD4, MD5, and SHA-1
   are cryptographically broken; use them only for interop or non-security
   checksums, and prefer SHA-256, SHA-3, or BLAKE2 for new work.
-- **Non-cryptographic hashes.** CRC, Adler-32, and the xxHash family are fast
-  integrity and lookup hashes, not secure against adversaries — do not use them
-  where collision or preimage resistance matters.
+- **Non-cryptographic hashes.** CRC, Adler-32, the xxHash family, and Rapidhash
+  are fast integrity and lookup hashes, not secure against adversaries — do not
+  use them where collision or preimage resistance matters. They have no
+  `.hmac`, `.pbkdf2`, or `.hkdf`, and `HMAC`, `HOTP` and `TOTP` do not take
+  them: a key does not make them secure.
 - **Runtime timing.** Pure-Dart execution (JIT, AOT, dart2js) is not guaranteed
   to run in constant time; weigh the deployment environment before relying on it
   in side-channel-sensitive settings.

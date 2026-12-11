@@ -18,6 +18,15 @@ void main() {
       expect(sha1.hmac.byString(key).name, 'SHA1/HMAC');
       expect(sha256.hmac.byString(key).name, 'SHA-256/HMAC');
     });
+
+    // HMAC, PBKDF2 and HKDF take only a BlockHashBase, so a hash outside it
+    // has no `.hmac`, `.pbkdf2` or `.hkdf`, and `HMAC(xxh64)` does not compile.
+    test("a non-cryptographic hash is not a BlockHashBase", () {
+      final fast = <HashBase>[xxh32, xxh64, xxh3, xxh128, rapidhash];
+      for (final algo in fast) {
+        expect(algo, isNot(isA<BlockHashBase>()), reason: algo.name);
+      }
+    });
   });
 
   group('HMAC known answers', () {

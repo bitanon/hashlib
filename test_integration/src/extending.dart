@@ -9,6 +9,10 @@ import 'harness.dart';
 // that from outside the package, the way a user would.
 
 /// FNV-1a (32-bit), four bytes per block, as a user-defined block hash.
+///
+/// FNV-1a is not cryptographic, so a real one would extend `HashBase`. Here it
+/// stands in for a user's own cryptographic hash, to reach HMAC, PBKDF2 and
+/// HKDF through `BlockHashBase`.
 final class Fnv1aSink extends BlockHashSink implements ChainingStateSink {
   @override
   final Uint32List state = Uint32List(1);

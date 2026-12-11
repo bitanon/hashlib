@@ -34,7 +34,7 @@ void main() {
 
   group('xxHash streaming', () {
     final data = _input(4099);
-    for (final algo in [xxh64, xxh3, xxh128]) {
+    for (final algo in <HashBase>[xxh64, xxh3, xxh128]) {
       test('${algo.name} matches one-shot over uneven chunks', () {
         final sink = algo.createSink();
         for (int i = 0, n = 1; i < data.length; i += n, n = n * 3 % 257 + 1) {

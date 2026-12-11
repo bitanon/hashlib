@@ -5,7 +5,11 @@ import 'dart:typed_data';
 
 import 'package:hashlib/src/core/hash_base.dart';
 
-/// Base class used by block hash algorithms
+/// Base class of the cryptographic block hash algorithms.
+///
+/// A subclass gets `hmac`, `pbkdf2` and `hkdf`, and can be passed to `HMAC`,
+/// `HOTP` and `TOTP`. A non-cryptographic hash, such as xxHash or Rapidhash,
+/// extends [HashBase] instead, so it cannot be used as one of these.
 abstract class BlockHashBase<T extends BlockHashSink> extends HashBase<T> {
   /// Const constructor for subclasses and const algorithm instances.
   const BlockHashBase();

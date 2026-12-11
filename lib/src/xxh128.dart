@@ -4,7 +4,7 @@
 import 'dart:convert';
 
 import 'package:hashlib/src/algorithms/xxh3/xxh3_128.dart';
-import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/hash_base.dart';
 
 /// An instance of [XXH128] with seed = 0
 const XXH128 xxh128 = XXH128(seed: 0);
@@ -29,8 +29,10 @@ const XXH128 xxh3_128 = xxh128;
 /// same output but is slower than the native 64-bit one. A seed there must be
 /// within the 53-bit integer range of the platform.**
 ///
-/// **WARNING: It should not be used for cryptographic purposes.**
-final class XXH128 extends BlockHashBase {
+/// **WARNING: It should not be used for cryptographic purposes.** It has no
+/// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
+/// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+final class XXH128 extends HashBase<XXH3Sink128bit> {
   /// The 64-bit seed mixed into the hash. Ignored when a [secret] is given.
   final int seed;
 

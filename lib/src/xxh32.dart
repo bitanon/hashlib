@@ -4,7 +4,7 @@
 import 'dart:convert';
 
 import 'package:hashlib/src/algorithms/xxh32/xxh32.dart';
-import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/hash_base.dart';
 
 /// An instance of [XXHash32] with seed = 0
 const XXHash32 xxh32 = XXHash32(0);
@@ -19,8 +19,10 @@ const XXHash32 xxh32 = XXHash32(0);
 ///
 /// [wiki]: https://github.com/Cyan4973/xxHash/wiki/Collision-ratio-comparison
 ///
-/// **WARNING: It should not be used for cryptographic purposes.**
-final class XXHash32 extends BlockHashBase {
+/// **WARNING: It should not be used for cryptographic purposes.** It has no
+/// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
+/// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+final class XXHash32 extends HashBase<XXHash32Sink> {
   /// The 32-bit seed mixed into the hash.
   final int seed;
 
