@@ -10,6 +10,9 @@ export 'random/generators.dart' show RNG;
 export 'random/random.dart' show HashlibRandom;
 
 /// Generate a list of random 8-bit numbers of size [length]
+///
+/// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
+/// is cryptographically secure.
 @pragma('vm:prefer-inline')
 Uint8List randomBytes(
   int length, {
@@ -18,6 +21,9 @@ Uint8List randomBytes(
     HashlibRandom(generator).nextBytes(length);
 
 /// Generate a list of random 32-bit numbers of size [length]
+///
+/// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
+/// is cryptographically secure.
 @pragma('vm:prefer-inline')
 Uint32List randomNumbers(
   int length, {
@@ -27,7 +33,14 @@ Uint32List randomNumbers(
 
 /// Fills the [buffer] with random numbers.
 ///
-/// Both the [start] and [length] are in bytes.
+/// Both the [start] and [length] are in bytes. A [length] past the end fills
+/// to the end.
+///
+/// Throws [RangeError] if [start] is negative or past the end of the
+/// [buffer], or [length] is negative.
+///
+/// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
+/// is cryptographically secure.
 @pragma('vm:prefer-inline')
 void fillRandom(
   ByteBuffer buffer, {
@@ -39,13 +52,25 @@ void fillRandom(
 
 /// Fills the [list] with random 32-bit numbers.
 ///
-/// Both the [start] and [length] are in bytes.
+/// Both the [start] and [length] count elements of the [list], not bytes. A
+/// typed list of 8 or 16-bit elements keeps only the low bits of each number.
+/// A [length] past the end fills to the end.
+///
+/// Throws [RangeError] if [start] is negative or past the end of the [list],
+/// or [length] is negative.
+///
+/// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
+/// is cryptographically secure.
 void fillNumbers(
   List<int> list, {
   int start = 0,
   int? length,
   RNG generator = RNG.secure,
 }) {
+  RangeError.checkValueInInterval(start, 0, list.length, 'start');
+  if (length != null) {
+    RangeError.checkNotNegative(length, 'length');
+  }
   int n = length ?? list.length;
   if (n == 0) return;
   var rand = HashlibRandom(generator);
@@ -57,6 +82,9 @@ void fillNumbers(
 /// Generate a list of random ASCII string of size [length].
 ///
 /// Check the [HashlibRandom.nextString] documentation for more details.
+///
+/// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
+/// is cryptographically secure.
 @pragma('vm:prefer-inline')
 String randomString(
   int length, {

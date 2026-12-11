@@ -21,37 +21,65 @@ export 'generator_vm.dart'
     if (dart.library.js) 'generator_js.dart'
     if (dart.library.js_interop) 'generator_vm.dart';
 
-const int _mask32 = 0xFFFFFFFF;
 const int _pow32 = 0x100000000;
 
 /// A function that returns the next 32-bit random integer.
 typedef NextIntFunction = int Function();
 
 /// Available Random Number Generators
+///
+/// Only [RNG.secure] is cryptographically secure. Every other generator is
+/// deterministic, for tests and simulations: anyone who knows its seed, or
+/// sees enough of its output, can compute the rest. Never use them for keys,
+/// salts, nonces, tokens or passwords.
+///
+/// A seeded generator gives the same numbers on every platform. Unseeded,
+/// [RNG.system] starts from `dart:math`'s unseeded [Random], and the others
+/// from [RNG.secure].
 enum RNG {
-  /// The platform's cryptographically secure generator. It cannot be seeded:
-  /// a seed is ignored.
+  /// The platform's cryptographically secure generator.
+  ///
+  /// It cannot be seeded and a seed is ignored if given.
   secure,
 
   /// `dart:math`'s [Random], seeded with the seed or a random one.
+  ///
+  /// **Not cryptographically secure**: two outputs give away its whole 64-bit
+  /// state.
   system,
 
   /// Keccak-f\[1600\] permutations over a seeded state.
+  ///
+  /// **Not cryptographically secure**: its output is its whole state, so 200
+  /// bytes of output give away everything after them.
   keccak,
 
   /// SHA-256 over a seeded state.
+  ///
+  /// **Not cryptographically secure**: each 32-byte block of output is the
+  /// input of the next, so one block gives away everything after it.
   sha256,
 
   /// MD5 over a seeded state.
+  ///
+  /// **Not cryptographically secure**: each 16-byte block of output is the
+  /// input of the next, so one block gives away everything after it.
   md5,
 
   /// XXH64 over a seeded state.
+  ///
+  /// **Not cryptographically secure**: each 8-byte block of output is the
+  /// input of the next, so one block gives away everything after it.
   xxh64,
 
   /// SM3 over a seeded state.
+  ///
+  /// **Not cryptographically secure**: each 32-byte block of output is the
+  /// input of the next, so one block gives away everything after it.
   sm3;
 
   /// Gets the function returning the next 32-bit integer by this RNG
+  @pragma('vm:prefer-inline')
   NextIntFunction build([int? seed]) => switch (this) {
         RNG.keccak => _keccakGenerateor(seed),
         RNG.sha256 => _hashGenerator(SHA256Hash(), seed),
@@ -63,63 +91,39 @@ enum RNG {
       };
 }
 
-/// Expands the seed to fill the list
-void $seedList(TypedData data, int seed) {
-  var list = Uint32List.view(data.buffer);
-  var inp = [
-    seed & _mask32,
-    seed >>> 32,
-    list.length,
-    0xD5A79147,
-    0x14292967 + list.length,
-    0x59F111F1 ^ -seed.bitLength,
-    0x106AA070 + seed,
-    0x71374491 - seed,
-    0x06CA6351 ^ seed,
-    0x650A7354,
-    0xF40E3585,
-    0x766A0ABB ^ -seed,
-    0x81C2C92E,
-    0x92722C85,
-    0x748F82EE ^ -list.length,
-    0x78A5636F | -seed,
-  ];
-
-  int i, x;
-  for (i = 0; i < 16 && i < list.length; ++i) {
-    list[i] ^= inp[i];
-  }
-  for (x = seed; i < list.length; ++i) {
-    list[i] ^= x = (x >>> (i & 15)) ^ seed;
-    list[i] ^= list[i - 16];
-    list[i] ^= -list[i - 7];
-  }
-  var list8 = Uint8List.view(data.buffer);
-  for (i = list.lengthInBytes; i < list8.length; ++i) {
-    list8[i] ^= seed >>> (i & 31);
+/// Expands the seed to fill the list, or fills it from the secure generator
+/// without a seed.
+@pragma('vm:prefer-inline')
+void _seedList(Uint32List data, [int? seed]) {
+  final r = seed == null ? secureRandom() : Random(seed);
+  for (int i = 0; i < data.length; i++) {
+    data[i] = r.nextInt(_pow32);
   }
 }
 
 /// Returns a iterable of 32-bit integers backed by system's [Random].
+@pragma('vm:prefer-inline')
 NextIntFunction _secureGenerator() {
   final random = secureRandom();
   return () => random.nextInt(_pow32);
 }
 
 /// Returns a iterable of 32-bit integers backed by system's [Random].
+@pragma('vm:prefer-inline')
 NextIntFunction _systemGenerator([int? seed]) {
-  final random = Random(seed ?? $generateSeed());
+  final random = Random(seed);
   return () => random.nextInt(_pow32);
 }
 
 /// Returns a iterable of 32-bit integers generated from the [KeccakHash].
+@pragma('vm:prefer-inline')
 NextIntFunction _keccakGenerateor([int? seed]) {
-  int l, p;
-  var sink = KeccakHash(stateSize: 64, paddingByte: 0);
-  $seedList(sink.sbuffer, seed ?? $generateSeed());
-  p = l = sink.sbuffer.length;
+  final sink = KeccakHash(stateSize: 64, paddingByte: 0);
+  _seedList(sink.sbuffer, seed);
+  final n = sink.sbuffer.length;
+  int p = n; // to ensure seed does not go into output
   return () {
-    if (p == l) {
+    if (p == n) {
       p = 0;
       sink.$update();
     }
@@ -128,17 +132,18 @@ NextIntFunction _keccakGenerateor([int? seed]) {
 }
 
 /// Returns a iterable of 32-bit integers generated from the [sink].
+@pragma('vm:prefer-inline')
 NextIntFunction _hashGenerator(
   HashDigestSink sink, [
   int? seed,
 ]) {
-  int l, p;
-  var input = Uint8List(64);
-  var input32 = Uint32List(0);
-  $seedList(input, seed ?? $generateSeed());
-  l = p = sink.hashLength >>> 2;
+  final n = sink.hashLength >>> 2;
+  int p = n; // to ensure seed does not go into output
+  var input32 = Uint32List(n);
+  var input = Uint8List.view(input32.buffer);
+  _seedList(input32, seed);
   return () {
-    if (p == l) {
+    if (p == n) {
       p = 0;
       sink.reset();
       sink.add(input);

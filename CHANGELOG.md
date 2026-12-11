@@ -1,14 +1,43 @@
 # _next_
 
-Correct hashes of 512 MiB and more on the web, and `convertlib` 4.1.0.
+Correct hashes of 512 MiB and more on the web, seeded random generators that
+agree on every platform, and `convertlib` 4.1.0.
 
+- 💥 **Breaking Changes**
+  - Remove `BlockHashSink.messageLengthInBits`; use `messageLength * 8`.
 - 🐛 **Fixes**
+  - A seeded `HashlibRandom` (`RNG.keccak`, `sha256`, `md5`, `xxh64`,
+    `sm3`) gives the same numbers on the VM and the web: it now fills its
+    state from `dart:math`'s `Random(seed)`. Before, seeds at or above 2^32
+    or below 0 gave other numbers on the web. The numbers for a seed change
+    on every platform. A seed still adds no entropy: these generators stay
+    not cryptographically secure.
+  - An unseeded `RNG.keccak`, `sha256`, `md5`, `xxh64` or `sm3` fills its
+    whole starting state from `RNG.secure` (64 to 1600 bits), not from a
+    32-bit seed.
+  - An unseeded `RNG.system` is `dart:math`'s unseeded `Random`, no longer
+    seeded from `RNG.secure`.
+  - `fillRandom` and `HashlibRandom.fill` could overwrite up to 3 bytes
+    before `start` when filling to the end of a buffer whose length is not
+    a multiple of 4.
+  - `fillRandom`, `HashlibRandom.fill` and `fillNumbers` throw a
+    `RangeError` for a negative start or length, or a start past the end. A
+    length past the end still fills to the end.
   - On the web (dart2js), MD4, MD5, SHA-1, SHA-224, SHA-256, SHA-384,
     SHA-512, SHA-512/224, SHA-512/256, RIPEMD-128/160/256/320 and SM3
     returned wrong hashes for input of 512 MiB (2^29 bytes) or more, and
     BLAKE2s and BLAKE2b for 4 GiB or more: the message length lost its
-    bits above 32. `BlockHashSink.messageLengthInBits` was wrong there too.
-    The VM and wasm were not affected, and no speed changed.
+    bits above 32. The VM and wasm were not affected, and no speed changed.
+- 📝 **Documentation**
+  - Only `RNG.secure`, the default of every random helper, is
+    cryptographically secure: `RNG`, `HashlibRandom`, the helpers and the
+    README now say so, and why each other generator is predictable.
+  - `fillNumbers` counts `start` and `length` in elements, not in bytes as
+    its documentation said.
+  - `randomString` with no options includes control characters such as NUL,
+    CR and LF; the README token example uses letters and digits.
+  - A UUID is an ID, not a secret: the README and `uuid` point to
+    `randomBytes` for tokens, keys and salts.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.1.0`.
 

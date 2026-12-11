@@ -38,6 +38,3 @@ final class NodeRandom extends CryptoRandom implements Random {
 
 /// Returns a secure random generator in JS runtime
 Random secureRandom() => NodeRandom();
-
-/// Generates a random seed
-int $generateSeed() => secureRandom().nextInt(_pow32);

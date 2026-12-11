@@ -6,6 +6,7 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:hashlib/codecs.dart' show toHex;
 import 'package:hashlib/random.dart';
 import 'package:hashlib/src/random/generators.dart';
 import 'package:test/test.dart';
@@ -14,7 +15,7 @@ const int _maxInt = 0xFFFFFFFF;
 
 @pragma('vm:entry-point')
 void nextSeedIsolate(SendPort port) {
-  port.send($generateSeed());
+  port.send(HashlibRandom(RNG.system).nextInt());
 }
 
 var testRandom = HashlibRandom.custom(() => _maxInt);
@@ -141,6 +142,32 @@ void main() {
           expect(s, c, reason: 'fill($i, $c) : $data');
         }
       }
+    });
+
+    test('fill changes only the bytes from start, in any buffer length', () {
+      int n, i, c, j;
+      for (n = 0; n <= 9; ++n) {
+        for (i = 0; i <= n; ++i) {
+          for (c = 0; i + c <= n; ++c) {
+            for (final length in [c, null]) {
+              final end = length == null ? n : i + c;
+              final data = Uint8List(n);
+              testRandom.fill(data.buffer, i, length);
+              for (j = 0; j < n; ++j) {
+                expect(data[j], j >= i && j < end ? 0xFF : 0,
+                    reason: 'n=$n fill($i, $length) : $data');
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('fillNumbers counts elements, and a long length fills to the end', () {
+      final list = Uint32List(8);
+      fillNumbers(list, start: 4, length: 28);
+      expect(list.sublist(0, 4), everyElement(0));
+      expect(list.sublist(4), everyElement(isNonZero));
     });
 
     test('next between', () {
@@ -402,48 +429,37 @@ void main() {
       expect(result1, equals(result2));
     });
 
-    test('Test with a normal length list', () {
-      int seed = 123456789;
-      var data = Uint8List(64);
-      $seedList(data, seed);
-      expect(data, isNot(equals(Uint8List(64))));
-    });
-
-    test('Test with small list', () {
-      int seed = 123456789;
-      for (int i = 1; i < 8; ++i) {
-        var data = Uint8List(i);
-        $seedList(data, seed);
-        expect(data, isNot(equals(Uint8List(i))));
+    test('first block hashes the words of Random(seed) on every platform', () {
+      // Python: sha256 of the first 8 little-endian 32-bit words of
+      // dart:math's Random(seed), ported from the SDK's math_patch.dart
+      final vectors = {
+        100: 'fa30f710ed248f91281fa16697c8b3e9'
+            '545cd8473767a3f6a27b1c607d49cf4e',
+        0x1FFFFFFFFFFFFF: '27fd7ce0f8de04b19253f251f3c42fe2'
+            '345f86577decf0d6fec1e637cb12d380',
+        -1: '369d25e4c99356c62d6a4407815c34ce'
+            '03d4a85872897fd9a2966b3d99b7e253',
+        -0x1FFFFFFFFFFFFF: '074d40097a17656402630518b77b0531'
+            'bd971106dec328fa1800f438109c0dcc',
+      };
+      for (final e in vectors.entries) {
+        final rand = HashlibRandom(RNG.sha256, seed: e.key);
+        final block =
+            Uint32List.fromList(List.generate(8, (_) => rand.nextInt()));
+        expect(toHex(Uint8List.view(block.buffer)), e.value,
+            reason: 'seed: ${e.key}');
       }
     });
 
-    test('Test with uneven list', () {
-      int seed = 123456789;
-      for (int i = 1; i < 4; ++i) {
-        var data = Uint8List(64 + i);
-        $seedList(data, seed);
-        expect(data.skip(64), isNot(equals(Uint8List(i))));
+    test('same seed gives the same numbers, another seed others', () {
+      for (final rng in [RNG.keccak, RNG.sha256, RNG.md5, RNG.xxh64, RNG.sm3]) {
+        final a = HashlibRandom(rng, seed: 123456789);
+        final b = HashlibRandom(rng, seed: 123456789);
+        final c = HashlibRandom(rng, seed: 987654321);
+        final x = List.generate(64, (_) => a.nextInt());
+        expect(List.generate(64, (_) => b.nextInt()), x, reason: '$rng');
+        expect(List.generate(64, (_) => c.nextInt()), isNot(x), reason: '$rng');
       }
-    });
-
-    test('Test with same seed', () {
-      int seed = 123456789;
-      var data1 = Uint8List(255);
-      var data2 = Uint8List(255);
-      $seedList(data1, seed);
-      $seedList(data2, seed);
-      expect(data1, equals(data2));
-    });
-
-    test('Test with different seed', () {
-      int seed1 = 123456789;
-      int seed2 = 987654321;
-      var data1 = Uint8List(255);
-      var data2 = Uint8List(255);
-      $seedList(data1, seed1);
-      $seedList(data2, seed2);
-      expect(data1, isNot(equals(data2)));
     });
   });
 
@@ -453,7 +469,18 @@ void main() {
     });
     test('with seed', () {
       var rand = HashlibRandom(RNG.keccak, seed: 100);
-      expect(rand.nextInt(), 3662713900);
+      expect(rand.nextInt(), 399066507);
+    });
+    test('with seed permutes a state of Random(seed) words', () {
+      final rand = HashlibRandom(RNG.keccak, seed: 100);
+      final words =
+          Uint32List.fromList(List.generate(8, (_) => rand.nextInt()));
+      // Python: Keccak-f[1600] of the first 50 little-endian 32-bit words of
+      // dart:math's Random(100), first 32 bytes
+      expect(
+          toHex(Uint8List.view(words.buffer)),
+          '8b45c9175165265a7cca7c22cf623631'
+          '4ab2470998856c046cbf3df37443bc17');
     });
   });
 
@@ -463,7 +490,7 @@ void main() {
     });
     test('with seed', () {
       var rand = HashlibRandom(RNG.sha256, seed: 100);
-      expect(rand.nextInt(), 3624764737);
+      expect(rand.nextInt(), 284635386);
     });
   });
 
@@ -473,7 +500,7 @@ void main() {
     });
     test('with seed', () {
       var rand = HashlibRandom(RNG.sm3, seed: 100);
-      expect(rand.nextInt(), 874203019);
+      expect(rand.nextInt(), 103265243);
     });
   });
 
@@ -484,8 +511,8 @@ void main() {
     test('with seed uses MD5', () {
       var rand = HashlibRandom(RNG.md5, seed: 100);
       expect(List.generate(8, (_) => rand.nextInt()), [
-        3751378255, 705440650, 3375286317, 1275442305, //
-        1299496811, 2480242532, 3848473235, 2111441636,
+        4243898398, 2699387104, 3516119275, 3092007685, //
+        395917761, 2704221619, 2792892424, 3190681532,
       ]);
     });
   });
@@ -494,7 +521,7 @@ void main() {
     test('seed generator uniqueness with futures', () async {
       final seeds = await Future.wait(List.generate(
         1000,
-        (_) => Future.microtask($generateSeed),
+        (_) => Future.microtask(() => HashlibRandom(RNG.system).nextInt()),
       ));
       expect(seeds.toSet().length, 1000);
     });
@@ -562,6 +589,31 @@ void main() {
                 blacklist: '0123456789'.codeUnits,
               ),
           throwsStateError);
+    });
+
+    test('fill throws for a negative start or length, or a start past the end',
+        () {
+      final buffer = Uint8List(8).buffer;
+      final rand = HashlibRandom.secure();
+      expect(() => rand.fill(buffer, -1), throwsRangeError);
+      expect(() => rand.fill(buffer, -4), throwsRangeError);
+      expect(() => rand.fill(buffer, 9), throwsRangeError);
+      expect(() => rand.fill(buffer, 0, -1), throwsRangeError);
+      expect(() => fillRandom(buffer, start: 9), throwsRangeError);
+      expect(() => fillRandom(buffer, length: -1), throwsRangeError);
+      rand.fill(buffer, 8);
+      rand.fill(buffer, 4, 100);
+    });
+
+    test(
+        'fillNumbers throws for a negative start or length, or a start past '
+        'the end', () {
+      final list = Uint32List(8);
+      expect(() => fillNumbers(list, start: -1), throwsRangeError);
+      expect(() => fillNumbers(list, start: -1, length: 0), throwsRangeError);
+      expect(() => fillNumbers(list, start: 9), throwsRangeError);
+      expect(() => fillNumbers(list, length: -1), throwsRangeError);
+      fillNumbers(list, start: 8);
     });
 
     test('should throw StateError if whitelist is empty', () {

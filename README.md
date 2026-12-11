@@ -84,7 +84,8 @@ map:
 | Prove a message came from someone who knows a secret key | a **MAC**                            | `sha256.hmac`, `poly1305` |
 | Quickly catch accidental corruption (not attackers)      | a **checksum**                       | `crc32`, `adler32`        |
 | Generate 2FA / one-time login codes                      | an **OTP** generator                 | `TOTP`, `HOTP`            |
-| Generate unguessable tokens, IDs, or salts               | **secure random**                    | `randomBytes`, `uuid`     |
+| Generate unguessable tokens, keys, or salts              | **secure random**                    | `randomBytes`             |
+| Generate unique IDs (not secrets)                        | a **UUID**                           | `uuid.v4()`               |
 
 Three rules of thumb if you are new to this:
 
@@ -182,6 +183,10 @@ The `random` library provides random number generators through `HashlibRandom`
 (`secure`, `system`, `keccak`, `sha256`, `md5`, `xxh64`, `sm3`), plus helpers
 like `randomBytes`, `randomNumbers`, and `randomString`. UUID versions v1, v3,
 v4, v5, v6, v7, and v8 are available through `uuid`.
+
+Only `secure`, the default of every helper, is cryptographically secure. The
+other generators are deterministic, for tests and simulations: never use them
+for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
 
 <!-- Sources referenced in the tables above -->
 
@@ -390,8 +395,9 @@ import 'package:hashlib/random.dart';
 
 randomBytes(16);          // 16 cryptographically-secure bytes (great for a salt)
 toHex(randomBytes(16));   // the same, as a hex string
-randomString(32);         // a random text token
-uuid.v4();                // a random UUID (v1/v3/v5/v6/v7/v8 also available)
+// a random text token of letters and digits
+randomString(32, lower: true, upper: true, numeric: true);
+uuid.v4();                // a random ID, not a secret (v1/v3/v5/v6/v7/v8 too)
 ```
 
 <!-- file: BENCHMARK.md -->

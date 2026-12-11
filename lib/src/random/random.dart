@@ -23,7 +23,11 @@ const List<int> _punctuations = [
   58, 59, 60, 61, 62, 63, 64, 91, 92, 93, 94, 95, 96, 123, 124, 125, 126,
 ];
 
-/// Provides a generator for secure random values
+/// Random values from a [RNG] generator.
+///
+/// Only [HashlibRandom.secure], or [RNG.secure], is cryptographically
+/// secure. The other generators are for tests and simulations: never use them
+/// for keys, salts, nonces, tokens or passwords.
 final class HashlibRandom {
   final NextIntFunction _nextInt;
 
@@ -32,7 +36,8 @@ final class HashlibRandom {
 
   /// Creates an instance based on [generator] with optional [seed] value.
   ///
-  /// [RNG.secure] cannot be seeded: it ignores [seed].
+  /// Only [RNG.secure] is cryptographically secure, and it cannot be seeded:
+  /// it ignores [seed].
   factory HashlibRandom(RNG generator, {int? seed}) =>
       HashlibRandom.custom(generator.build(seed));
 
@@ -97,7 +102,18 @@ final class HashlibRandom {
   /// Paramters:
   /// - [offsetInBytes] the start offset in bytes for the fill operation.
   /// - [lengthInBytes] the total bytes to fill. If `null`, fills to the end.
+  ///
+  /// A [lengthInBytes] past the end fills to the end.
+  ///
+  /// Throws:
+  /// - [RangeError] if [offsetInBytes] is negative or past the end of the
+  ///   [buffer], or [lengthInBytes] is negative.
   void fill(ByteBuffer buffer, [int offsetInBytes = 0, int? lengthInBytes]) {
+    RangeError.checkValueInInterval(
+        offsetInBytes, 0, buffer.lengthInBytes, 'offsetInBytes');
+    if (lengthInBytes != null) {
+      RangeError.checkNotNegative(lengthInBytes, 'lengthInBytes');
+    }
     int i, n;
     i = offsetInBytes;
     n = lengthInBytes ?? buffer.lengthInBytes;
@@ -106,7 +122,7 @@ final class HashlibRandom {
     for (; n > 0 && i < list8.length && i & 3 != 0; i++, n--) {
       list8[i] = nextByte();
     }
-    if (n <= 0) return;
+    if (n <= 0 || i >= list8.length) return;
     var list32 = Uint32List.view(buffer);
     for (i >>>= 2; n >= 4 && i < list32.length; i++, n -= 4) {
       list32[i] = nextInt();
@@ -136,7 +152,9 @@ final class HashlibRandom {
   /// Generate the next random string of specific [length].
   ///
   /// If no parameter is provided, it will return a random string using
-  /// ASCII characters only (character code 0 to 127).
+  /// ASCII characters only (character code 0 to 127). That includes control
+  /// characters such as NUL, CR and LF: for a printable token, pass
+  /// `lower: true, upper: true, numeric: true`.
   ///
   /// If [whitelist] or [blacklist] are provided, they will get priority over
   /// other parameters. Otherwise, these two list will be generated from the

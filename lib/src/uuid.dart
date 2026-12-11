@@ -23,6 +23,11 @@ const _v8 = UUIDv8();
 /// contains implementations for different versions of UUIDs based on the
 /// specification from [RFC-9562][rfc].
 ///
+/// A UUID is an identifier, not a secret (RFC 9562, section 8): v3 and v5
+/// follow from their name, and v1, v6 and v7 put a timestamp next to fewer
+/// random bits than v4's 122. For a token, a session ID or a salt, use
+/// `randomBytes` instead.
+///
 /// [rfc]: https://www.ietf.org/rfc/rfc9562.html
 const uuid = _UUID();
 
