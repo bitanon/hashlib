@@ -23,7 +23,7 @@ void main() {
     test('random keys and messages', () {
       for (int k = 0; k < 300; k++) {
         final key = Uint8List.fromList(
-          List.generate(k.isEven ? 32 : 16, (_) => random.nextInt(256)),
+          List.generate(32, (_) => random.nextInt(256)),
         );
         for (final n in lengths) {
           final data = List<int>.generate(n, (_) => random.nextInt(256));
@@ -48,10 +48,10 @@ void main() {
       }
     });
 
-    test('the key length must be either 16 or 32 bytes', () {
+    test('the key length must be 32 bytes', () {
       for (int i = 0; i < 64; i++) {
         final key = Uint8List(i);
-        if (i == 16 || i == 32) {
+        if (i == 32) {
           web.Poly1305Sink(key);
         } else {
           expect(() => web.Poly1305Sink(key), throwsArgumentError,

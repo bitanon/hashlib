@@ -17,6 +17,9 @@ agree on every platform, and `convertlib` 4.1.0.
   - `HOTP` and `TOTP` throw an `ArgumentError` for a hash whose digest is
     shorter than 19 bytes (MD4, MD5, RIPEMD-128, xxHash, Rapidhash). Before,
     about 3 codes in 16 threw a `RangeError`.
+  - Poly1305 takes only a 32-byte key, and `poly1305.pair` requires its
+    `secret`. A 16-byte key has no `s`, so it is not a MAC: one tag gives
+    away `r`, and `r` gives a tag for any message.
 - 🐛 **Fixes**
   - `TOTP` throws an `ArgumentError` for a period under 1 millisecond.
     Before, zero divided by zero, and a negative period gave negative
@@ -66,6 +69,7 @@ agree on every platform, and `convertlib` 4.1.0.
     `==` matches only another `HashDigest`.
   - `HOTP` and `TOTP` give the RFC 4226 minimums for digits and secrets, and
     `TOTP.verify` says how to refuse a replayed code (RFC 6238 section 5.2).
+  - The Poly1305 docs and the README say a key must sign only one message.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.1.0`.
 

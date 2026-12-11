@@ -220,23 +220,16 @@ void main() {
       }
     });
 
-    test('pair with secret = null and 16 bit key', () {
-      var r = fromHex("85d6be7857556d337f4452fe42d506a8");
-      var m = "Cryptographic Forum Research Group".codeUnits;
-      var out1 = poly1305.pair(r).convert(m).hex();
-      var out2 = poly1305auth(m, r).hex();
-      expect(out1, equals(out2));
-    });
-
-    test('pair with secret = null and 32 bit key', () {
-      var r = fromHex(
+    test('pair(r, s) is the 32-byte key r followed by s', () {
+      var key = fromHex(
         "85d6be7857556d337f4452fe42d506a8"
         "0103808afb0db2fd4abff6af4149f51b",
       );
       var m = "Cryptographic Forum Research Group".codeUnits;
-      var out1 = poly1305.pair(r).convert(m).hex();
-      var out2 = poly1305auth(m, r).hex();
-      expect(out1, equals(out2));
+      var out1 = poly1305.pair(key.sublist(0, 16), key.sublist(16)).convert(m);
+      // RFC 8439 section 2.5.2
+      expect(out1.hex(), 'a8061dc1305136c6c22b8baf0c0127a9');
+      expect(poly1305auth(m, key).hex(), out1.hex());
     });
   });
 
@@ -357,15 +350,23 @@ void main() {
           throwsStateError);
     });
 
-    test("The key length must be either 16 or 32 bytes", () {
+    test("The key length must be 32 bytes", () {
       for (int i = 0; i < 64; ++i) {
         final key = Uint8List(i);
-        if (i == 16 || i == 32) {
+        if (i == 32) {
           Poly1305Sink(key);
         } else {
           expect(() => Poly1305Sink(key), throwsA(isA<ArgumentError>()));
         }
       }
+    });
+
+    test('a 16-byte key without s throws, as it is not a MAC', () {
+      // Without s, one tag gives away r, and r forges any other tag.
+      final r = Uint8List(16);
+      expect(() => poly1305.by(r).convert([1]), throwsArgumentError);
+      expect(() => poly1305auth([1], r), throwsArgumentError);
+      expect(() => Poly1305(r).convert([1]), throwsArgumentError);
     });
   });
 }

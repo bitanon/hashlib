@@ -224,6 +224,10 @@ for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
   another digest, raw bytes or a hex string in constant time; `==` matches
   only another `HashDigest`. Never compare hex strings or byte lists with `==`
   or a manual loop: the time it takes can leak where they differ.
+- **A Poly1305 key signs one message.** Poly1305 is a one-time authenticator:
+  two tags made with the same 32-byte key let anyone forge more. Derive a fresh
+  key per message, as ChaCha20-Poly1305 does, or use `sha256.hmac` for a key
+  you keep.
 - **Legacy algorithms are for compatibility only.** MD2, MD4, MD5, and SHA-1
   are cryptographically broken; use them only for interop or non-security
   checksums, and prefer SHA-256, SHA-3, or BLAKE2 for new work.

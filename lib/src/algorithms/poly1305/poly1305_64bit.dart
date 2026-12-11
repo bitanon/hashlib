@@ -53,10 +53,10 @@ final class Poly1305Sink extends BlockHashSink implements MACSinkBase {
   /// Creates a new instance to process 16-bytes blocks with 17-bytes buffer
   ///
   /// Parameters:
-  /// - [key] : The key-pair (`r`, `s`) - 16 or 32-bytes.
+  /// - [key] : The key-pair (`r`, `s`) - 32 bytes.
   Poly1305Sink(Uint8List key) : super(16, bufferLength: 17) {
-    if (key.length != 16 && key.length != 32) {
-      throw ArgumentError('The key length must be either 16 or 32 bytes');
+    if (key.length != 32) {
+      throw ArgumentError('The key length must be 32 bytes');
     }
 
     // r = key[15..0]
@@ -78,13 +78,11 @@ final class Poly1305Sink extends BlockHashSink implements MACSinkBase {
     _g3 = 5 * _r3;
     _g4 = 5 * _r4;
 
-    if (key.length == 32) {
-      // s = key[31..16]
-      _s0 = key[16] | (key[17] << 8) | (key[18] << 16) | (key[19] << 24);
-      _s1 = key[20] | (key[21] << 8) | (key[22] << 16) | (key[23] << 24);
-      _s2 = key[24] | (key[25] << 8) | (key[26] << 16) | (key[27] << 24);
-      _s3 = key[28] | (key[29] << 8) | (key[30] << 16) | (key[31] << 24);
-    }
+    // s = key[31..16]
+    _s0 = key[16] | (key[17] << 8) | (key[18] << 16) | (key[19] << 24);
+    _s1 = key[20] | (key[21] << 8) | (key[22] << 16) | (key[23] << 24);
+    _s2 = key[24] | (key[25] << 8) | (key[26] << 16) | (key[27] << 24);
+    _s3 = key[28] | (key[29] << 8) | (key[30] << 16) | (key[31] << 24);
   }
 
   @override
