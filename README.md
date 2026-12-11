@@ -50,7 +50,7 @@ toolbox that runs everywhere Dart does.
 
 ```yaml
 dependencies:
-  hashlib: ^4.0.0
+  hashlib: ^4.1.0
 ```
 
 or run `dart pub add hashlib`. A single import exposes every algorithm:

@@ -2,7 +2,7 @@ name: hashlib
 description: Secure hash functions, checksum generators, and key derivation algorithms optimized for Dart.
 homepage: https://bitanon.dev/hashlib/
 repository: https://github.com/bitanon/hashlib
-version: 4.0.0
+version: 4.1.0
 
 environment:
   sdk: ^3.0.0
