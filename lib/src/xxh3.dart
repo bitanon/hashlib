@@ -67,7 +67,7 @@ final class XXH3 extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 int xxh3code(String input, [Encoding? encoding]) {
   return xxh3.string(input, encoding).number();
 }
@@ -76,7 +76,7 @@ int xxh3code(String input, [Encoding? encoding]) {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 String xxh3sum(String input, [Encoding? encoding]) {
   return xxh3.string(input, encoding).hex();
 }

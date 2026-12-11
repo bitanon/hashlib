@@ -48,6 +48,11 @@ void main() {
   });
 
   group('CRC-32 known answers', () {
+    test('a string is UTF-8 by default', () {
+      // Python: zlib.crc32('ł'.encode())
+      expect(crc32code('ł'), 0xf4e2d3f8);
+    });
+
     test("name for defined polynomial", () {
       expect(CRC32(CRC32Params.aixm).name, 'CRC-32/AIXM');
     });

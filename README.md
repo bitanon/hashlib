@@ -220,9 +220,10 @@ for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
 - **Hash passwords with a KDF, not a bare hash.** Store `argon2id` (or `scrypt`
   / `bcrypt`) output with an appropriate `security` preset — never a plain
   `sha256` of a password — and check it with `argon2Verify` / `bcryptVerify`.
-- **Compare digests in constant time.** Use `HashDigest.isEqual` when verifying
-  MACs and digests instead of `==` or a manual byte loop, to avoid leaking
-  information through timing.
+- **Compare digests in constant time.** `HashDigest.isEqual` compares with
+  another digest, raw bytes or a hex string in constant time; `==` matches
+  only another `HashDigest`. Never compare hex strings or byte lists with `==`
+  or a manual loop: the time it takes can leak where they differ.
 - **Legacy algorithms are for compatibility only.** MD2, MD4, MD5, and SHA-1
   are cryptographically broken; use them only for interop or non-security
   checksums, and prefer SHA-256, SHA-3, or BLAKE2 for new work.
@@ -326,29 +327,37 @@ encoded result. To check a login, verify against that string — nothing is ever
 decrypted:
 
 ```dart
+import 'package:hashlib/codecs.dart'; // for toUtf8
 import 'package:hashlib/hashlib.dart';
 import 'package:hashlib/random.dart'; // for randomBytes
 
 // Sign-up: hash and store.
 final salt = randomBytes(16);
-final stored = argon2id(password.codeUnits, salt).encoded();
+final stored = argon2id(toUtf8(password), salt).encoded();
 // stored => "$argon2id$v=19$m=65536,t=3,p=4$..."  safe to save in your database
 
 // Login: check the password against the stored hash.
-final ok = argon2Verify(stored, password.codeUnits); // true / false
+final ok = argon2Verify(stored, toUtf8(password)); // true / false
 ```
 
-`bcrypt` works the same way and generates its own salt:
+Pass the password as UTF-8 bytes, as other systems do. `password.codeUnits`
+keeps only the low byte of each character, so `'ł'` and `'B'` would be the
+same password.
+
+`bcrypt` works the same way and generates its own salt. It reads only the
+first 72 bytes of the password:
 
 ```dart
-final stored = bcrypt(password.codeUnits);
-final ok = bcryptVerify(stored, password.codeUnits);
+final stored = bcrypt(toUtf8(password));
+final ok = bcryptVerify(stored, toUtf8(password));
 ```
 
-Both accept a `security:` preset (`test`, `little`, `moderate`, `good`,
-`strong`) that trades speed for resistance to guessing — pick the strongest
-your latency budget allows, e.g.
-`argon2id(password.codeUnits, salt, security: Argon2Security.moderate)`.
+`argon2id` takes a `security:` preset (`test`, `little`, `moderate`, `good`,
+`strong`, or the OWASP ones) that trades speed for resistance to guessing —
+pick the strongest your latency budget allows, e.g.
+`argon2id(toUtf8(password), salt, security: Argon2Security.good)`. For
+`bcrypt`, pass a salt with a preset:
+`bcrypt(toUtf8(password), bcryptSalt(security: BcryptSecurity.good))`.
 
 ### Authenticate a message with a key (HMAC)
 
@@ -377,7 +386,9 @@ adler32code('Happy Hashing!'); // another fast, non-secure checksum
 ### One-time passwords (2FA)
 
 ```dart
-final secret = 'my-shared-secret'.codeUnits;
+import 'package:hashlib/random.dart'; // for randomBytes
+
+final secret = randomBytes(20); // a new 160-bit secret for each user
 
 TOTP(secret).value();                  // 6-digit code, rotates every 30 seconds
 HOTP(secret, counter: counter).value(); // counter-based code (counter is bytes)
@@ -386,6 +397,11 @@ final totp = TOTP(secret, label: 'alice@example.com', issuer: 'Example');
 totp.verify(int.parse(userInput));      // true within +/- 1 period of drift
 totp.uri; // otpauth://totp/Example:alice@example.com?secret=... (for a QR code)
 ```
+
+`verify` accepts the same code again while it is in the window. RFC 6238
+(section 5.2) requires a second use of an accepted code to fail: store the
+last code each user signed in with, and reject it if it comes again. Keep
+codes at 6 digits or more, and secrets at 16 bytes or more (RFC 4226).
 
 ### Secure random values and UUIDs
 

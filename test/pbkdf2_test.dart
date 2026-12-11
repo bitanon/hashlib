@@ -18,6 +18,13 @@ void main() {
   });
 
   group('PBKDF2 known answers', () {
+    test('a string password is UTF-8 by default', () {
+      // Python: hashlib.pbkdf2_hmac('sha256', 'ł'.encode(), b'salt', 1, 32)
+      final kdf = sha256.pbkdf2('salt'.codeUnits, iterations: 1, keyLength: 32);
+      expect(kdf.string('ł').hex(),
+          '39622dc4e8566666d63c41e66570ed2b628107272043ccdc9a610f03b498427a');
+    });
+
     test('fromSecurity', () {
       var pw = 'password'.codeUnits;
       var out = PBKDF2.fromSecurity(PBKDF2Security.little).convert(pw);

@@ -62,6 +62,7 @@ void main() {
     test('string method works correctly', () {
       expect(TestKDF().string('').bytes, equals([0, 0, 0]));
       expect(TestKDF().string('abcd').bytes, equals([4, 4, 4]));
+      expect(TestKDF().string('ł').bytes, equals([2, 2, 2]), reason: 'UTF-8');
     });
 
     test('string method works correctly with encoding', () {

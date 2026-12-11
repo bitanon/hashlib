@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/algorithms/crc/crc32.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 
@@ -36,17 +38,17 @@ final class CRC32 extends HashBase {
   ///
   /// Parameters:
   /// - [input] is the string to hash
-  /// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+  /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
   int code(String input, [Encoding? encoding]) => crc32Code(
-      params, encoding == null ? input.codeUnits : encoding.encode(input));
+      params, encoding == null ? toUtf8(input) : encoding.encode(input));
 }
 
 /// Gets the CRC-32 value.
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC32Params.ieee]
 int crc32code(
   String input, {

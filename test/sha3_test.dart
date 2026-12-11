@@ -1,6 +1,8 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:convert';
+
 import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
@@ -34,7 +36,7 @@ void main() {
           "44b99daf3bb7b1bc5e8d722bac85943a";
       expect(sha3_384.convert(fromHex(input)).hex(), output);
       final encoded = String.fromCharCodes(fromHex(input));
-      expect(sha3_384sum(encoded), output);
+      expect(sha3_384sum(encoded, latin1), output);
     });
 
     test('SHA3-256 with short message', () {
@@ -60,7 +62,7 @@ void main() {
           "91fee12205edacaf82ffbbaf16dff9e702a708862080166c2ff6ba379bc7ffc2";
       expect(sha3_512.convert(fromHex(input)).hex(), output);
       final encoded = String.fromCharCodes(fromHex(input));
-      expect(sha3_512sum(encoded), output);
+      expect(sha3_512sum(encoded, latin1), output);
     });
 
     test('SHA3-256 with "a"', () {

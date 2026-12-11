@@ -94,7 +94,7 @@ final class Blake3MAC extends MACHash<Blake3Hash> {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String blake3sum(
   String input, [

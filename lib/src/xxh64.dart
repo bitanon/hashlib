@@ -51,7 +51,7 @@ final class XXHash64 extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash.
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`.
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 int xxh64code(String input, [Encoding? encoding]) {
   return xxh64.string(input, encoding).number();
 }
@@ -60,7 +60,7 @@ int xxh64code(String input, [Encoding? encoding]) {
 ///
 /// Parameters:
 /// - [input] is the string to hash.
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 String xxh64sum(String input, [Encoding? encoding]) {
   return xxh64.string(input, encoding).hex();
 }

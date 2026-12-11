@@ -4,6 +4,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
 void main() {
@@ -17,8 +18,8 @@ void main() {
 
   watch.reset();
   argon2i(
-    "password".codeUnits,
-    "some salt".codeUnits,
+    toUtf8("password"),
+    toUtf8("some salt"),
     security: result,
   );
   var r = (watch.elapsedMilliseconds);

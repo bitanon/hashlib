@@ -38,7 +38,7 @@ class _SHA512t224 extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines whether the hexadecimal output should be in uppercase
 String sha512t256sum(
   final String input, [
@@ -52,7 +52,7 @@ String sha512t256sum(
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String sha512t224sum(
   final String input, [

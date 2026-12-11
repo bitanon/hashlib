@@ -32,7 +32,7 @@ class _SM3 extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String sm3sum(
   String input, [

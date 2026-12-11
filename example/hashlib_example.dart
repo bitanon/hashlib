@@ -12,8 +12,8 @@ void main() {
   print("salt => $salt");
   print('');
 
-  final pw = key.codeUnits;
-  final iv = salt.codeUnits;
+  final pw = toUtf8(key);
+  final iv = toUtf8(salt);
 
   // Example of hash-code generations
   print('XXH32 => ${xxh32code(text)}');

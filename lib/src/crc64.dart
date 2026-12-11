@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/algorithms/crc/crc64.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 
@@ -36,16 +38,16 @@ final class CRC64 extends HashBase {
   ///
   /// Parameters:
   /// - [input] is the string to hash
-  /// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+  /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
   int code(String input, [Encoding? encoding]) => crc64Code(
-      params, encoding == null ? input.codeUnits : encoding.encode(input));
+      params, encoding == null ? toUtf8(input) : encoding.encode(input));
 
   /// Gets the CRC-64 checksum for a String
   ///
   /// Parameters:
   /// - [input] is the string to hash
-  /// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+  /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
   String checksum(String input, [Encoding? encoding]) =>
       string(input, encoding).hex();
@@ -55,7 +57,7 @@ final class CRC64 extends HashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC64Params.iso]
 int crc64code(
   String input, {
@@ -68,7 +70,7 @@ int crc64code(
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC64Params.iso]
 String crc64sum(
   String input, {

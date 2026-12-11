@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/core/hash_digest.dart';
 
 /// Base class for key generator algorithms
@@ -25,10 +27,11 @@ abstract class KeyDerivatorBase {
 
   /// Process the [password] string and returns derived key as [HashDigest].
   ///
-  /// If [encoding] is not specified, the [String.codeUnits] are used.
+  /// If [encoding] is not specified, the string is encoded as UTF-8, and an
+  /// unpaired surrogate throws a [FormatException].
   @pragma('vm:prefer-inline')
   HashDigest string(String password, [Encoding? encoding]) => convert(
-        encoding != null ? encoding.encode(password) : password.codeUnits,
+        encoding != null ? encoding.encode(password) : toUtf8(password),
       );
 
   /// Verify if the [derivedKey] was derived from the original [password]

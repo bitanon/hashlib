@@ -64,7 +64,7 @@ final class XXH128 extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 String xxh128sum(String input, [Encoding? encoding]) {
   return xxh128.string(input, encoding).hex();
 }

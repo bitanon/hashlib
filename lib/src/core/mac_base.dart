@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/core/hash_base.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
 
@@ -42,10 +44,11 @@ abstract class MACHash<T extends HashDigestSink> {
 
   /// Get a [MACHashBase] instance initialized by a string [key].
   ///
-  /// If [encoding] is not specified, the [String.codeUnits] are used.
+  /// If [encoding] is not specified, the string is encoded as UTF-8, and an
+  /// unpaired surrogate throws a [FormatException].
   @pragma('vm:prefer-inline')
   MACHashBase<T> byString(String key, [Encoding? encoding]) =>
-      by(encoding != null ? encoding.encode(key) : key.codeUnits);
+      by(encoding != null ? encoding.encode(key) : toUtf8(key));
 
   /// Signing the [message] using a [key] to generate a tag.
   @pragma('vm:prefer-inline')

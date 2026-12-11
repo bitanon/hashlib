@@ -21,6 +21,12 @@ void main() {
   });
 
   group('HMAC known answers', () {
+    test('a string key and message are UTF-8 by default', () {
+      // Python: hmac.new('ł'.encode(), 'ł'.encode(), sha256).hexdigest()
+      expect(sha256.hmac.byString('ł').string('ł').hex(),
+          'fbbb75a9170d1e52e32bda03363a95b63625508d4279d16169dd3151a558d8d5');
+    });
+
     test("with MD5", () {
       final key = "key";
       final msg = "The quick brown fox jumps over the lazy dog";

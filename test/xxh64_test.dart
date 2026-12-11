@@ -4,6 +4,8 @@
 @Tags(['vm-only'])
 library;
 
+import 'dart:convert';
+
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
@@ -22,13 +24,13 @@ void main() {
   group('XXH64 known answers', () {
     test('xxh64sum', () {
       final input = String.fromCharCodes(data);
-      expect(xxh64sum(input), "0eab543384f878ad");
+      expect(xxh64sum(input, latin1), "0eab543384f878ad");
     });
 
     test('xxh64code', () {
       final input = String.fromCharCodes(data);
       final output = 0x0eab543384f878ad;
-      expect(xxh64code(input), output);
+      expect(xxh64code(input, latin1), output);
     });
 
     test('with seed = 0 and an empty string', () {

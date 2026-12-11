@@ -1,6 +1,8 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:convert';
+
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
@@ -18,7 +20,7 @@ const data = <int>[
 void main() {
   group('XXH32 known answers', () {
     test('xxh32code', () {
-      expect(xxh32code(String.fromCharCodes(data)), 0x1f1aa412);
+      expect(xxh32code(String.fromCharCodes(data), latin1), 0x1f1aa412);
     });
 
     test('with seed = 0 and an empty string', () {
@@ -31,7 +33,7 @@ void main() {
 
     test('with seed = 0 and 14 letters', () {
       final input = String.fromCharCodes(data.take(14));
-      expect(xxh32sum(input), "e5aa0ab4");
+      expect(xxh32sum(input, latin1), "e5aa0ab4");
     });
 
     test('with seed = 0 and 101 letters', () {

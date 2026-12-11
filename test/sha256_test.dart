@@ -1,6 +1,8 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+import 'dart:convert';
+
 import 'dart:math';
 
 import 'package:hashlib/hashlib.dart';
@@ -58,6 +60,32 @@ void main() {
       tests.forEach((key, value) {
         expect(sha256sum(key), value);
       });
+    });
+
+    test('a string is UTF-8 by default', () {
+      // Python: hashlib.sha256('ł'.encode()).hexdigest()
+      const hash =
+          '6bd022e87d92407bdc51339598d8578ce666e8f33dcce747bfdebae2b5d9459b';
+      expect(sha256sum('ł'), hash);
+      expect(sha256.string('ł').hex(), hash);
+      expect(sha256.string('ł', utf8).hex(), hash);
+    });
+
+    test('a string stream is UTF-8 by default, across chunks', () async {
+      // Python: hashlib.sha256('😀'.encode()).hexdigest(); the two UTF-16
+      // halves of the emoji arrive in separate chunks.
+      final chunks = Stream.fromIterable(['\uD83D', '\uDE00']);
+      expect((await sha256.stringStream(chunks)).hex(),
+          'f0443a342c5ef54783a111b51ba56c938e474c32324d90c3a60c9c8e3a37e2d9');
+    });
+  });
+
+  group('SHA-256 rejection', () {
+    test('an unpaired surrogate throws instead of hashing as U+FFFD', () async {
+      expect(() => sha256.string('a\uD800b'), throwsFormatException);
+      expect(() => sha256sum('\uDC00'), throwsFormatException);
+      final dangling = Stream.fromIterable(['a', '\uD83D']);
+      expect(sha256.stringStream(dangling), throwsFormatException);
     });
   });
 

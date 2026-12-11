@@ -4,6 +4,15 @@ Correct hashes of 512 MiB and more on the web, seeded random generators that
 agree on every platform, and `convertlib` 4.1.0.
 
 - 💥 **Breaking Changes**
+  - A `String` given without an encoding is UTF-8, not `String.codeUnits`:
+    in `string`, `stringStream`, `byString`, every `*sum` and `*code`
+    helper, and the `string` of Argon2, bcrypt, scrypt, PBKDF2 and HKDF.
+    `codeUnits` kept only the low byte of each UTF-16 unit, so different
+    strings, keys and passwords collided (`'ł'` hashed as `'B'`). ASCII
+    strings give the same output as before; others change, so a stored hash
+    or tag of a non-ASCII string made the old way no longer matches: to check
+    one, pass `s.codeUnits` as bytes. An unpaired surrogate throws a
+    `FormatException`.
   - Remove `BlockHashSink.messageLengthInBits`; use `messageLength * 8`.
 - 🐛 **Fixes**
   - A seeded `HashlibRandom` (`RNG.keccak`, `sha256`, `md5`, `xxh64`,
@@ -38,6 +47,14 @@ agree on every platform, and `convertlib` 4.1.0.
     CR and LF; the README token example uses letters and digits.
   - A UUID is an ID, not a secret: the README and `uuid` point to
     `randomBytes` for tokens, keys and salts.
+  - The README password recipe and the examples pass passwords as UTF-8
+    bytes (`toUtf8`), not `codeUnits`. A `bcrypt` preset goes through
+    `bcryptSalt`: `bcrypt` itself takes no `security:`.
+  - The README TOTP recipe makes its secret with `randomBytes(20)`, and says
+    how to refuse a replayed code (RFC 6238 section 5.2) and the RFC 4226
+    minimums for digits and secrets.
+  - `HashDigest.isEqual` compares with raw bytes or hex in constant time;
+    `==` matches only another `HashDigest`.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.1.0`.
 

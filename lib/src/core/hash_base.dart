@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert' show Encoding;
 import 'dart:typed_data' show Uint8List;
 
+import 'package:convertlib/convertlib.dart' show UTF8Encoder, toUtf8;
 import 'package:hashlib/src/core/hash_digest.dart';
 
 export 'hash_base_stub.dart' if (dart.library.io) 'hash_base_io.dart';
@@ -86,13 +87,14 @@ abstract class HashBase<T extends HashDigestSink>
 
   /// Process the [input] string and returns a [HashDigest].
   ///
-  /// If [encoding] is not specified, the [String.codeUnits] are used.
+  /// If [encoding] is not specified, the string is encoded as UTF-8, and an
+  /// unpaired surrogate throws a [FormatException].
   HashDigest string(String input, [Encoding? encoding]) {
     var sink = createSink();
     if (encoding != null) {
       sink.add(encoding.encode(input));
     } else {
-      sink.add(input.codeUnits);
+      sink.add(toUtf8(input));
     }
     return sink.digest();
   }
@@ -147,13 +149,16 @@ abstract class HashBase<T extends HashDigestSink>
 
   /// Consumes the entire [stream] of string and generates a [HashDigest].
   ///
-  /// If [encoding] is not specified, the [String.codeUnits] are used.
+  /// If [encoding] is not specified, the strings are encoded as UTF-8, and an
+  /// unpaired surrogate throws a [FormatException]. A surrogate pair may be
+  /// split between two strings.
   Future<HashDigest> stringStream(
     Stream<String> stream, [
     Encoding? encoding,
   ]) {
     if (encoding == null) {
-      return bind(stream.map((s) => s.codeUnits)).first;
+      final codeUnits = stream.map<Iterable<int>>((s) => s.codeUnits);
+      return bind(codeUnits.transform(const UTF8Encoder()).cast()).first;
     } else {
       return bind(stream.transform(encoding.encoder)).first;
     }

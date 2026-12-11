@@ -1,3 +1,4 @@
+import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
 void main() {
@@ -7,8 +8,8 @@ void main() {
   print("salt => $salt");
   print('');
 
-  final pw = key.codeUnits;
-  final iv = salt.codeUnits;
+  final pw = toUtf8(key);
+  final iv = toUtf8(salt);
 
   // Examples of Argon2 key derivation
   final argon2Test = Argon2Security.test;

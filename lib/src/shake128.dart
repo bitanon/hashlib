@@ -82,7 +82,7 @@ final class Shake128 extends BlockHashBase {
 /// - [outputSize] is the length of the output digest in bytes. The
 ///   hexadecimal string output is twice as that. You can expect a string of
 ///   length `2 * outputSizeInBytes` from this function.
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String shake128sum(
   String input,

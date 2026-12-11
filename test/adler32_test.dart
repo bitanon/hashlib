@@ -29,8 +29,9 @@ void main() {
     // Expected values from CPython zlib.adler32:
     //   hex(zlib.adler32(bytes([0])))                  -> 0x10001
     //   hex(zlib.adler32(bytes([0, 255, 1, 128, 127]))) -> 0x5830200
-    test("code unit 256 ('Ā') is read as byte 0", () {
-      expect(adler32code('Ā'), 0x10001);
+    test("a string is UTF-8 by default: 'Ā' is C4 80", () {
+      // Python: zlib.adler32('Ā'.encode())
+      expect(adler32code('Ā'), 0x20a0145);
     });
 
     test('input values outside 0..255 are masked to 8 bits', () {

@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/algorithms/adler32.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 
@@ -35,8 +37,7 @@ class _Adler32 extends HashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash
-/// - The [encoding] is the encoding to use. Default is `input.codeUnits`
+/// - The [encoding] is the encoding to use. Default is UTF-8.
 int adler32code(String input, [Encoding? encoding]) {
-  return adler32Code(
-      encoding == null ? input.codeUnits : encoding.encode(input));
+  return adler32Code(encoding == null ? toUtf8(input) : encoding.encode(input));
 }

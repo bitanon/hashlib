@@ -4,6 +4,8 @@
 @Tags(['vm-only'])
 library;
 
+import 'dart:convert';
+
 import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart';
@@ -35,13 +37,13 @@ void main() {
     test("xxh3code", () {
       var input = String.fromCharCodes(cases.take(12));
       final expected = 0xa713daf0dfbb77e7;
-      expect(xxh3code(input), expected);
+      expect(xxh3code(input, latin1), expected);
     });
 
     test("xxh3sum", () {
       var input = String.fromCharCodes(cases.take(12));
       final expected = 'a713daf0dfbb77e7';
-      expect(xxh3sum(input), expected);
+      expect(xxh3sum(input, latin1), expected);
     });
 
     test("with input length = 0", () {

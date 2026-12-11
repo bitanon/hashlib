@@ -56,7 +56,7 @@ final class Rapidhash extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the string to hash.
-/// - [encoding] is the encoding to use. Default is `input.codeUnits`.
+/// - [encoding] is the encoding to use. Default is UTF-8.
 int rapidhashCode(String input, [Encoding? encoding]) {
   return rapidhash.string(input, encoding).number();
 }
@@ -69,7 +69,7 @@ int rapidhashCode(String input, [Encoding? encoding]) {
 ///
 /// Parameters:
 /// - [input] is the string to hash.
-/// - [encoding] is the encoding to use. Default is `input.codeUnits`.
+/// - [encoding] is the encoding to use. Default is UTF-8.
 String rapidhashSum(String input, [Encoding? encoding]) {
   final hex = rapidhash.string(input, encoding).hex();
   final units = hex.codeUnits;

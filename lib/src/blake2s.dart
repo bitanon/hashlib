@@ -83,8 +83,8 @@ final class Blake2s extends BlockHashBase<Blake2sHash>
   ///
   /// Example:
   /// ```
-  /// final key = 'secret key'.codeUnits;
-  /// final message = 'plain message'.codeUnits;
+  /// final key = utf8.encode('secret key');
+  /// final message = utf8.encode('plain message');
   /// final mac = blake2s256.mac.by(key).convert(message);
   /// ```
   Blake2sMAC get mac => Blake2sMAC(digestSize);
