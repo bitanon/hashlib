@@ -16,7 +16,7 @@ platforms:
   windows:
 
 dependencies:
-  convertlib: ^4.0.0
+  convertlib: ^4.1.0
 
 # Ranges span the newest release usable on the 3.0 SDK floor up to the
 # current major, so CI on 3.0 still resolves and a new major can't land
