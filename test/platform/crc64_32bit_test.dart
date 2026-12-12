@@ -23,9 +23,11 @@ const tables = {
 
 void main() {
   final random = Random(42);
-  // around the slicing steps and the 4096-byte switch to built tables
+  // around the slicing steps, the 64-byte switch to braids and the ends of
+  // their 32-byte blocks
   final lengths = [
-    ...[for (int i = 0; i <= 40; i++) i],
+    ...[for (int i = 0; i <= 140; i++) i],
+    ...[for (int i = 248; i <= 300; i++) i],
     1000, 4095, 4096, 4097, 4103, 4104, 9000, //
   ];
 
@@ -63,6 +65,19 @@ void main() {
           final part = Uint8List.fromList(data.sublist(i, i + n));
           web.crc64UpdateBuiltin(a, table, part, 0, n);
           native.crc64UpdateBuiltin(b, table, part, 0, n);
+          expect(b, a, reason: 'after $i + $n bytes');
+          i += n;
+        }
+      });
+
+      test('$name: update reads ranges of one buffer', () {
+        final data = Uint8List.fromList(
+            List<int>.generate(20000, (_) => random.nextInt(256)));
+        final a = Uint32List(2), b = Uint32List(2);
+        for (int i = 0; i < data.length;) {
+          final n = min(data.length - i, random.nextInt(300) + 1);
+          web.crc64UpdateBuiltin(a, table, data, i, i + n);
+          native.crc64UpdateBuiltin(b, table, data, i, i + n);
           expect(b, a, reason: 'after $i + $n bytes');
           i += n;
         }

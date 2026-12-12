@@ -72,6 +72,18 @@ void main() {
     test('code with a string', () {
       expect(crc32.code("Wikipedia", utf8), 0xadaac02e);
     });
+
+    test('codeBytes with bytes', () {
+      expect(crc32.codeBytes(utf8.encode("Wikipedia")), 0xadaac02e);
+      expect(crc32.codeBytes([]), 0);
+    });
+
+    test('codeBytes gives the check value of every known preset', () {
+      final bytes = utf8.encode("123456789");
+      for (final e in known.entries) {
+        expect(CRC32(e.key).codeBytes(bytes), e.value, reason: e.key.name);
+      }
+    });
   });
 
   group('CRC-32 paths agree', () {
@@ -146,6 +158,20 @@ void main() {
       for (final params in presets) {
         expect(crc32Code(params, data), CRC32(params).convert(data).number(),
             reason: params.name);
+      }
+    });
+
+    test('codeBytes matches number() of the digest for every preset', () {
+      for (final params in presets) {
+        final algo = CRC32(params);
+        for (final n in lengths) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          final expected = algo.convert(data).number();
+          final reason = '${params.name}, length: $n';
+          expect(algo.codeBytes(data), expected, reason: reason);
+          expect(algo.codeBytes(Uint8List.fromList(data)), expected,
+              reason: reason);
+        }
       }
     });
 

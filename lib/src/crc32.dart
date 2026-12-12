@@ -31,6 +31,7 @@ final class CRC32 extends HashBase {
   String get name => "CRC-32/${params.name}";
 
   @override
+  @pragma('vm:prefer-inline')
   CRC32Hash createSink() =>
       params.reversed ? CRC32ReverseHash(params) : CRC32NormalHash(params);
 
@@ -42,6 +43,14 @@ final class CRC32 extends HashBase {
   @pragma('vm:prefer-inline')
   int code(String input, [Encoding? encoding]) => crc32Code(
       params, encoding == null ? toUtf8(input) : encoding.encode(input));
+
+  /// Gets the CRC-32 code for a byte array: the value
+  /// `convert(input).number()` gives, without creating a sink or a digest.
+  ///
+  /// Parameters:
+  /// - [input] is the message
+  @pragma('vm:prefer-inline')
+  int codeBytes(List<int> input) => crc32Code(params, input);
 }
 
 /// Gets the CRC-32 value.

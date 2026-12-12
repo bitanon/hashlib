@@ -21,16 +21,36 @@ import 'package:hashlib/src/core/hash_base.dart';
 /// [wiki]: https://en.wikipedia.org/wiki/Adler-32
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
-const HashBase adler32 = _Adler32();
+const adler32 = Adler32();
 
-class _Adler32 extends HashBase {
-  const _Adler32();
+/// Adler-32 checksum generator
+final class Adler32 extends HashBase {
+  /// Creates an instance for generating Adler-32 checksums
+  const Adler32();
 
   @override
   final String name = 'ADLER-32';
 
   @override
+  @pragma('vm:prefer-inline')
   Adler32Hash createSink() => Adler32Hash();
+
+  /// Gets the Adler-32 code for a String
+  ///
+  /// Parameters:
+  /// - [input] is the string to hash
+  /// - The [encoding] is the encoding to use. Default is UTF-8.
+  @pragma('vm:prefer-inline')
+  int code(String input, [Encoding? encoding]) =>
+      adler32Code(encoding == null ? toUtf8(input) : encoding.encode(input));
+
+  /// Gets the Adler-32 code for a byte array: the value
+  /// `convert(input).number()` gives, without creating a sink or a digest.
+  ///
+  /// Parameters:
+  /// - [input] is the message
+  @pragma('vm:prefer-inline')
+  int codeBytes(List<int> input) => adler32Code(input);
 }
 
 /// Gets the Adler-32 value of a String
@@ -38,6 +58,5 @@ class _Adler32 extends HashBase {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-int adler32code(String input, [Encoding? encoding]) {
-  return adler32Code(encoding == null ? toUtf8(input) : encoding.encode(input));
-}
+int adler32code(String input, [Encoding? encoding]) =>
+    adler32.code(input, encoding);

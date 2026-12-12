@@ -15,6 +15,16 @@ void checksums() {
   check('crc32code', crc32code(text), crc32.string(text).number(32));
   check('crc64code', crc64code(text), crc64.string(text).number());
 
+  // the int of a byte list, without a digest
+  check('Adler32.code', const Adler32().code(text), adler32code(text));
+  check('adler32.codeBytes', adler32.codeBytes(data),
+      adler32.convert(data).number(32));
+  check(
+      'crc16.codeBytes', crc16.codeBytes(data), crc16.convert(data).number(16));
+  check(
+      'crc32.codeBytes', crc32.codeBytes(data), crc32.convert(data).number(32));
+  check('crc64.codeBytes', crc64.codeBytes(data), crc64.convert(data).number());
+
   // every named preset, through the class, the code and the sum functions
   final crc16Presets = [
     CRC16Params.ansi,
@@ -105,6 +115,7 @@ void checksums() {
   for (final p in crc16Presets) {
     final algo = CRC16(p);
     if (algo.convert(data).length == 2 &&
+        algo.codeBytes(data) == algo.convert(data).number(16) &&
         crc16code(text, params: p) == algo.code(text)) {
       ok++;
     }
@@ -112,6 +123,7 @@ void checksums() {
   for (final p in crc32Presets) {
     final algo = CRC32(p);
     if (algo.convert(data).length == 4 &&
+        algo.codeBytes(data) == algo.convert(data).number(32) &&
         crc32code(text, params: p) == algo.code(text)) {
       ok++;
     }
@@ -119,6 +131,7 @@ void checksums() {
   for (final p in crc64Presets) {
     final algo = CRC64(p);
     if (algo.convert(data).length == 8 &&
+        algo.codeBytes(data) == algo.convert(data).number() &&
         crc64code(text, params: p) == algo.code(text) &&
         crc64sum(text, params: p) == algo.checksum(text)) {
       ok++;

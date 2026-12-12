@@ -29,6 +29,7 @@ final class CRC16 extends HashBase {
   String get name => "CRC-16/${params.name}";
 
   @override
+  @pragma('vm:prefer-inline')
   CRC16Hash createSink() =>
       params.reversed ? CRC16ReverseHash(params) : CRC16NormalHash(params);
 
@@ -40,6 +41,14 @@ final class CRC16 extends HashBase {
   @pragma('vm:prefer-inline')
   int code(String input, [Encoding? encoding]) => crc16Code(
       params, encoding == null ? toUtf8(input) : encoding.encode(input));
+
+  /// Gets the CRC-16 code for a byte array: the value
+  /// `convert(input).number()` gives, without creating a sink or a digest.
+  ///
+  /// Parameters:
+  /// - [input] is the message
+  @pragma('vm:prefer-inline')
+  int codeBytes(List<int> input) => crc16Code(params, input);
 }
 
 /// Gets the CRC-16 value.

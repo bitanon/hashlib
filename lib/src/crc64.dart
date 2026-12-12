@@ -31,6 +31,7 @@ final class CRC64 extends HashBase {
   String get name => "CRC-64/${params.name}";
 
   @override
+  @pragma('vm:prefer-inline')
   CRC64Hash createSink() =>
       params.reversed ? CRC64ReverseHash(params) : CRC64NormalHash(params);
 
@@ -42,6 +43,16 @@ final class CRC64 extends HashBase {
   @pragma('vm:prefer-inline')
   int code(String input, [Encoding? encoding]) => crc64Code(
       params, encoding == null ? toUtf8(input) : encoding.encode(input));
+
+  /// Gets the CRC-64 code for a byte array: the value
+  /// `convert(input).number()` gives, without creating a sink or a digest.
+  ///
+  /// On the web, results above 2^53 are not exact, as with `number()`.
+  ///
+  /// Parameters:
+  /// - [input] is the message
+  @pragma('vm:prefer-inline')
+  int codeBytes(List<int> input) => crc64Code(params, input);
 
   /// Gets the CRC-64 checksum for a String
   ///

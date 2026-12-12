@@ -65,6 +65,21 @@ void main() {
       expect(crc64code("Wikipedia"), (0x352d6c9d << 32) | 0x31566506);
     }, tags: ['vm-only']);
 
+    test('codeBytes with bytes', () {
+      expect(crc64.codeBytes(utf8.encode("Wikipedia")),
+          (0x352d6c9d << 32) | 0x31566506);
+      expect(crc64.codeBytes([]), 0);
+    }, tags: ['vm-only']);
+
+    test('codeBytes gives the check value of every known preset', () {
+      final bytes = utf8.encode("123456789");
+      for (final e in known.entries) {
+        // the same 64 bits as a signed int, as `number()` returns them
+        final expected = BigInt.parse(e.value, radix: 16).toSigned(64).toInt();
+        expect(CRC64(e.key).codeBytes(bytes), expected, reason: e.key.name);
+      }
+    }, tags: ['vm-only']);
+
     test('hex output', () {
       expect(crc64sum("Wikipedia"), "352d6c9d31566506");
     });
@@ -177,6 +192,20 @@ void main() {
       for (final params in presets) {
         expect(crc64Code(params, data), CRC64(params).convert(data).number(),
             reason: params.name);
+      }
+    });
+
+    test('codeBytes matches number() of the digest for every preset', () {
+      for (final params in presets) {
+        final algo = CRC64(params);
+        for (final n in lengths) {
+          final data = List<int>.generate(n, (i) => (i * 131 + n) & 0xFF);
+          final expected = algo.convert(data).number();
+          final reason = '${params.name}, length: $n';
+          expect(algo.codeBytes(data), expected, reason: reason);
+          expect(algo.codeBytes(Uint8List.fromList(data)), expected,
+              reason: reason);
+        }
       }
     });
 

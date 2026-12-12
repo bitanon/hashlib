@@ -391,6 +391,7 @@ Cheap integrity checks against bit-rot and transfer errors — not attackers:
 ```dart
 crc32code('Happy Hashing!');   // => 3003384410 (an int)
 adler32code('Happy Hashing!'); // another fast, non-secure checksum
+crc32.codeBytes(bytes);        // the int of a byte list, without a digest
 ```
 
 ### One-time passwords (2FA)

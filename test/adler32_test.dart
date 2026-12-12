@@ -26,6 +26,16 @@ void main() {
       expect(adler32code("Wikipedia"), 300286872);
     });
 
+    test('code with a string', () {
+      expect(adler32.code("Wikipedia"), 300286872);
+      expect(adler32.code("Wikipedia", utf8), 300286872);
+    });
+
+    test('codeBytes with bytes', () {
+      expect(adler32.codeBytes(utf8.encode("Wikipedia")), 300286872);
+      expect(adler32.codeBytes([]), 1);
+    });
+
     // Expected values from CPython zlib.adler32:
     //   hex(zlib.adler32(bytes([0])))                  -> 0x10001
     //   hex(zlib.adler32(bytes([0, 255, 1, 128, 127]))) -> 0x5830200
@@ -110,6 +120,17 @@ void main() {
     test('reads values above 255 by their low byte, like the digest', () {
       final data = [0x100, 0x1FF, 0xABCD, 65, 0x3F3F, 0xFFFF];
       expect(adler32Code(data), adler32.convert(data).number());
+    });
+
+    test('codeBytes matches number() of the digest', () {
+      // the sums are reduced every 5552 bytes
+      for (final n in [0, 1, 7, 8, 9, 100, 5551, 5552, 5553, 20000]) {
+        final data = List<int>.generate(n, (i) => 0xFF - ((i * 7) & 0x0F));
+        final expected = adler32.convert(data).number();
+        expect(adler32.codeBytes(data), expected, reason: 'length: $n');
+        expect(adler32.codeBytes(Uint8List.fromList(data)), expected,
+            reason: 'length: $n');
+      }
     });
 
     test('the sink still streams across calls', () {

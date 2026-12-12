@@ -1,3 +1,21 @@
+# _next_
+
+Checksums of a byte list as an `int`, without a digest.
+
+- ✨ **New**
+  - `crc16`, `crc32`, `crc64` and `adler32` have `codeBytes(bytes)`: the
+    checksum of a byte list as an `int`, the value `convert(bytes).number()`
+    gives, without creating a sink or a digest. On the VM it is about 2.6x
+    (CRC-16, CRC-32) to 3.5x (CRC-64, Adler-32) faster for a 10-byte input,
+    and the same from 2 MB.
+  - `adler32` is an `Adler32`, a public class with `code(String)` like the
+    CRC classes.
+- ⚡ **Performance**
+  - CRC-64 with the `iso`, `goIso`, `xz` and `goEcma` presets reads a byte
+    list 8 bytes at a time, in four interleaved lanes from 64 bytes, over
+    tables built once instead of on every call. On the VM, `codeBytes` is
+    about 1.9x faster for 10 bytes, 3.7x for 1 KB and 1.6x for 2 MB.
+
 # 4.1.0
 
 Strings hash as UTF-8, the OTP, MAC and KDF APIs refuse unsafe use, and

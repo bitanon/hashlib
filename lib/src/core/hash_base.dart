@@ -77,11 +77,7 @@ abstract class HashBase<T extends HashDigestSink>
 
   /// Process the byte array [input] and returns a [HashDigest].
   @pragma('vm:prefer-inline')
-  HashDigest convert(List<int> input) {
-    var sink = createSink();
-    sink.add(input);
-    return sink.digest();
-  }
+  HashDigest convert(List<int> input) => (createSink()..add(input)).digest();
 
   /// Process the byte array [input] and returns a hash in hexadecimal.
   @pragma('vm:prefer-inline')
