@@ -21,7 +21,10 @@ two disagree.
   package:bcrypt's password and package:otp's base32 secret take a
   `String`.
 - **`run()`:** a one-shot `hashlib.<algo>.convert(input).bytes`. For
-  PointyCastle, construct the digest inside `run()`, as its users do.
+  PointyCastle, construct the digest inside `run()`, as its users do. A
+  checksum (CRC, Adler-32) returns its `int` with `codeBytes(input)`, as
+  `archive` does; a `String` input made both rows read `codeUnits`, which
+  hid each library's speed.
 - **Sizes:** `messageSizes` (2 MB, 1 KB, 10 B).
 
 ### Not throughput
@@ -63,3 +66,10 @@ two disagree.
   (`test/platform/`) and `dart test -p node`. A baseline dump
   covers lengths 0, 1, blockLength−1, blockLength, blockLength+1, 1000 and
   random data.
+
+## Regenerating BENCHMARK.md
+
+`sh scripts/benchmark.sh` (`scripts\benchmark.bat` on Windows) writes it
+from `benchmark/benchmark.dart` and saves the run to `build/benchmark.jsonl`;
+then `dart run tool/sync_benchmark_readme.dart` re-embeds it in README
+between `<!-- file: BENCHMARK.md -->` and `<!-- end BENCHMARK.md -->`.

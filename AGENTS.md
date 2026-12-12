@@ -169,8 +169,8 @@ If a task requires breaking one, the task is wrong: stop and say so.
 
 - **Generated output:** never edit `doc/`, `coverage/`, `build/`.
   `BENCHMARK.md` is regenerated wholesale only on the maintainer's reference
-  machines (named in the footer `scripts/benchmark.sh`/`.bat` write), which
-  also re-embed it in README between `<!-- file: BENCHMARK.md -->` and
+  machines (its last line, `> Measured on ...`, names the one that made
+  it), by `scripts/benchmark.sh`/`.bat`, which also re-embed it in README between `<!-- file: BENCHMARK.md -->` and
   `<!-- end BENCHMARK.md -->`. Never commit numbers from another machine.
 - **No `print` or logging in `lib/`.** MAC/digest equality uses
   `verify()`/`isEqual`, never early-exit loops.
