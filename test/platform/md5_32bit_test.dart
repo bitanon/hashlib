@@ -62,6 +62,38 @@ void main() {
       }
     });
 
+    test('agree on Uint8List views at byte offsets 0 to 8', () {
+      // offsets that are not a multiple of 8 copy each block; the others
+      // read 4 blocks or more in place
+      final random = Random(64);
+      final data = Uint8List.fromList(
+          List<int>.generate(1100, (_) => random.nextInt(256)));
+      for (int o = 0; o <= 8; o++) {
+        for (final n in [63, 64, 255, 256, 257, 1000]) {
+          final view = Uint8List.sublistView(data, o, o + n);
+          expect(_hex(web.MD5Hash(), view), _hex(native.MD5Hash(), view),
+              reason: 'offset $o, length $n');
+        }
+      }
+    });
+
+    test('agree when fed Uint8List chunks', () {
+      // a partly filled buffer is topped up before the whole blocks
+      final random = Random(512);
+      final data = Uint8List.fromList(
+          List<int>.generate(4000, (_) => random.nextInt(256)));
+      final w = web.MD5Hash();
+      final v = native.MD5Hash();
+      for (int i = 0; i < data.length;) {
+        final end = min(data.length, i + 1 + random.nextInt(700));
+        final chunk = Uint8List.sublistView(data, i, end);
+        w.add(chunk);
+        v.add(chunk);
+        i = end;
+      }
+      expect(w.digest().hex(), v.digest().hex());
+    });
+
     test('agree when fed in uneven chunks', () {
       final random = Random(16);
       final data = List<int>.generate(1000, (_) => random.nextInt(256));
