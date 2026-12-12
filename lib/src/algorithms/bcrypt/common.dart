@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/algorithms/bcrypt/bcrypt.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/random.dart';
 
 /// The [Bcrypt] algorithm version
@@ -183,6 +184,7 @@ final class BcryptContext {
     for (i = 0; i < 72 && i < pass8.length; i++) {
       long[i] = pass8[i];
     }
+    wipe(pass8);
     if (i < 72) {
       long[i++] = 0;
     }

@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 // Initialize array of round 64-bit constants
 const List<int> _k = [
@@ -68,6 +69,13 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
   void reset() {
     state.setAll(0, seed);
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    wipe(chunk);
+    super.dispose();
   }
 
   @override

@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 const int _mask32 = 0xFFFFFFFF;
 
@@ -56,6 +57,13 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
   void reset() {
     state.setAll(0, seed);
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    wipe(chunk);
+    super.dispose();
   }
 
   @override

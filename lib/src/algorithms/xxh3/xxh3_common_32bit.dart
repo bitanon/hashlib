@@ -154,6 +154,19 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
   }
 
   @override
+  void dispose() {
+    for (final x in acc) {
+      x.set(0, 0);
+    }
+    v.set(0, 0);
+    s.set(0, 0);
+    t1.set(0, 0);
+    t2.set(0, 0);
+    t3.set(0, 0);
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     messageLength += end - start;
     for (; start < end; start++, pos++) {

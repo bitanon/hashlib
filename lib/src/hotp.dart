@@ -5,6 +5,7 @@ import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/core/otpauth.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/hmac.dart';
 import 'package:hashlib/src/sha1.dart';
 
@@ -97,12 +98,13 @@ class HOTP extends OTPAuth {
 
   @override
   int value() {
-    var digest = algo.convert(counter).bytes;
-    int offset = digest.last & 0xF;
-    int dbc = ((digest[offset] & 0x7F) << 24) |
+    final digest = algo.convert(counter).bytes;
+    final offset = digest.last & 0xF;
+    final dbc = ((digest[offset] & 0x7F) << 24) |
         ((digest[offset + 1] & 0xFF) << 16) |
         ((digest[offset + 2] & 0xFF) << 8) |
         (digest[offset + 3] & 0xFF);
+    wipe(digest);
     return dbc % _max;
   }
 

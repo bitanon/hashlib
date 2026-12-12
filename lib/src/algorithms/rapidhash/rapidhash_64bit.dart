@@ -71,6 +71,12 @@ final class RapidhashSink extends BlockHashSink {
   }
 
   @override
+  void dispose() {
+    _h0 = _h1 = _h2 = _h3 = _h4 = _h5 = _h6 = 0;
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     int n;
     messageLength += end - start;

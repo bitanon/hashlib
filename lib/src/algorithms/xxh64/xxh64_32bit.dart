@@ -63,6 +63,17 @@ final class XXHash64Sink extends BlockHashSink {
   }
 
   @override
+  void dispose() {
+    _acc1.set(0, 0);
+    _acc2.set(0, 0);
+    _acc3.set(0, 0);
+    _acc4.set(0, 0);
+    _hash.set(0, 0);
+    _tmp.set(0, 0);
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     messageLength += end - start;
     for (; start < end; start++, pos++) {

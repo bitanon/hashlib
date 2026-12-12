@@ -33,6 +33,12 @@ final class Adler32Hash extends HashDigestSink {
   }
 
   @override
+  void dispose() {
+    a = b = 0;
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     final v = _update(a, b, chunk, start, end);
     a = v & 0xFFFF;

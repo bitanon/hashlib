@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 import 'streebog_tables.dart';
 
@@ -73,6 +74,17 @@ final class StreebogHash extends BlockHashSink {
     _sigma.fillRange(0, 8, 0);
     _n = 0;
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(_h);
+    wipe(_sigma);
+    wipe(_m);
+    wipe(_k);
+    wipe(_s);
+    _n = 0;
+    super.dispose();
   }
 
   /// `out = LPS(r)` for the 512-bit value whose lanes are [r0] .. [r7].

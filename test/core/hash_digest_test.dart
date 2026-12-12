@@ -19,6 +19,17 @@ void main() {
       digest = HashDigest(bytes);
     });
 
+    test('dispose zeroes the bytes and every list sharing them', () {
+      final view = Uint8List.view(bytes.buffer, 2, 4);
+      final hex = digest.hex();
+      digest.dispose();
+      expect(digest.bytes, equals(Uint8List(8)));
+      expect(bytes, equals(Uint8List(8)));
+      expect(view, equals(Uint8List(4)));
+      expect(hex, '0102030405060708');
+      expect(digest.hex(), '0000000000000000');
+    });
+
     test('toString returns correct hex representation', () {
       expect(digest.toString(), equals('0102030405060708'));
     });

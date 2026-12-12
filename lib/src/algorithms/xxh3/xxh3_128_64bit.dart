@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 import 'xxh3_common_64bit.dart';
 
@@ -124,6 +125,13 @@ final class XXH3Sink128bit extends BlockHashSink {
     state[6] = prime64_5;
     state[7] = prime32_1;
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    wipe(_stripe);
+    super.dispose();
   }
 
   @override

@@ -109,6 +109,21 @@ class KeccakHash extends BlockHashSink {
   }
 
   @override
+  void dispose() {
+    for (final x in _a) {
+      x.set(0, 0);
+    }
+    for (final x in _b) {
+      x.set(0, 0);
+    }
+    for (final x in _c) {
+      x.set(0, 0);
+    }
+    _d.set(0, 0);
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     for (; start < end; start++, pos++) {
       if (pos == blockLength) {

@@ -25,6 +25,17 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
   final Uint64 _x = Uint64();
   final Uint64 _y = Uint64();
 
+  @override
+  void dispose() {
+    _low.set(0, 0);
+    _high.set(0, 0);
+    _acc0.set(0, 0);
+    _acc1.set(0, 0);
+    _x.set(0, 0);
+    _y.set(0, 0);
+    super.dispose();
+  }
+
   /// Creates a sink with [seed], or with a custom [secret], which replaces
   /// the seed. The default secret is shared, not copied.
   ///

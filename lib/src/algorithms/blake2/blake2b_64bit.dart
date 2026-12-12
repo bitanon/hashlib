@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
 /*
@@ -156,6 +157,12 @@ final class Blake2bHash extends BlockHashSink implements MACSinkBase {
       }
       messageLength = pos = blockLength;
     }
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    super.dispose();
   }
 
   @override

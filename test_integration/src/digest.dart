@@ -48,6 +48,8 @@ void digestFormats() {
   check('==', digest == sha256.string(text), true);
   check('hashCode', digest.hashCode, sha256.string(text).hashCode);
   check('HashDigest()', HashDigest(digest.bytes).hex(), digest.hex());
+  final derived = sha256.hmac.byString(key).string(text)..dispose();
+  check('dispose zeroes the bytes', derived.bytes.every((b) => b == 0), true);
 
   // text input: code units by default, or any Encoding
   final ascii = HashDigest(Uint8List.fromList(text.codeUnits));

@@ -57,6 +57,14 @@ Future<void> streams() async {
           .isEqual(whole),
       (await algo.byteStream(Stream.fromIterable(data), 64)).isEqual(whole),
     ];
+    // a sink that hashed a secret is zeroed and closed for good
+    sink.dispose();
+    try {
+      sink.add(data);
+      results.add(false);
+    } on StateError {
+      results.add(chunked.isEqual(whole));
+    }
     if (results.every((r) => r)) {
       ok++;
     } else {

@@ -96,6 +96,15 @@ final class Poly1305Sink extends BlockHashSink implements MACSinkBase {
   }
 
   @override
+  void dispose() {
+    _r0 = _r1 = _r2 = _r3 = _r4 = 0;
+    _s0 = _s1 = _s2 = _s3 = 0;
+    _h0 = _h1 = _h2 = _h3 = _h4 = 0;
+    _g1 = _g2 = _g3 = _g4 = 0;
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     final buffer = this.buffer;
     final n = blockLength;

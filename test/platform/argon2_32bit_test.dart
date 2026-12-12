@@ -6,6 +6,7 @@ library;
 
 import 'dart:math';
 
+import 'package:hashlib/codecs.dart';
 import 'package:hashlib/src/algorithms/argon2/argon2_32bit.dart' as web;
 import 'package:hashlib/src/algorithms/argon2/argon2_64bit.dart' as native;
 import 'package:hashlib/src/algorithms/argon2/common.dart';
@@ -50,5 +51,39 @@ void main() {
         });
       }
     }
+  });
+
+  group('Argon2 runner reuse', () {
+    // A runner zeroes its memory after each call, so the next call must
+    // fill it again from scratch. The tag is the argon2i known answer in
+    // argon2_test.dart.
+    final ctx = Argon2Context(
+      version: Argon2Version.v13,
+      type: Argon2Type.argon2i,
+      hashLength: 16,
+      iterations: 2,
+      parallelism: 1,
+      memorySizeKB: 16,
+      salt: 'some salt'.codeUnits,
+    );
+    const tag = 'bb5794ea66451b8fce3a84dd02d33949';
+    final password = 'password'.codeUnits;
+    final other = 'other password'.codeUnits;
+
+    test('64-bit: one runner gives the known tag on every call', () {
+      final runner = native.Argon2Internal(ctx);
+      expect(toHex(runner.convert(password)), tag);
+      final second = toHex(runner.convert(other));
+      expect(second, toHex(native.Argon2Internal(ctx).convert(other)));
+      expect(toHex(runner.convert(password)), tag);
+    });
+
+    test('32-bit: one runner gives the known tag on every call', () {
+      final runner = web.Argon2Internal(ctx);
+      expect(toHex(runner.convert(password)), tag);
+      final second = toHex(runner.convert(other));
+      expect(second, toHex(web.Argon2Internal(ctx).convert(other)));
+      expect(toHex(runner.convert(password)), tag);
+    });
   });
 }

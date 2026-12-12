@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 // true only on dart2js, where a byte loop copies faster than setRange
 const bool _isJS = identical(1, 1.0);
@@ -42,6 +43,12 @@ final class RIPEMD256Hash extends BlockHashSink implements ChainingStateSink {
   void reset() {
     state.setAll(0, _iv);
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    super.dispose();
   }
 
   @override

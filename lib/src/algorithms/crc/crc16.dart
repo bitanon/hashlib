@@ -248,6 +248,12 @@ abstract final class CRC16Hash extends HashDigestSink {
     super.reset();
   }
 
+  @override
+  void dispose() {
+    _crc = 0;
+    super.dispose();
+  }
+
   /// Generates the lookup table for CRC-16
   void $generate();
 

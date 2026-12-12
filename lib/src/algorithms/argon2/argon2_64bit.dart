@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'common.dart';
 import '../blake2/blake2b_64bit.dart';
+import '../../core/wipe.dart';
 
 const int _mask32 = 0xFFFFFFFF;
 
@@ -89,6 +90,13 @@ final class Argon2Internal {
 
     // Extend the block to make final result
     _expandHash(ctx.hashLength, block, _digest, 0);
+
+    // Zero what the password left: from the memory or H_0, the tag can be
+    // made without it. [_input] and [_address] hold only public values.
+    wipe(_memory);
+    wipe(_hash0);
+    wipe(_blockR);
+    wipe(_blockT);
     return _digest;
   }
 
@@ -121,6 +129,8 @@ final class Argon2Internal {
     for (int i = 0; i < 64; ++i) {
       hash0[i] = hash[i];
     }
+    wipe(hash);
+    blake2b._wipe();
   }
 
   static void _expandHash(
@@ -140,11 +150,14 @@ final class Argon2Internal {
       for (i = 0; i < digestSize; ++i, offset++) {
         output[offset] = hash[i];
       }
+      wipe(hash);
+      blake2b._wipe();
       return;
     }
 
     // Otherwise, expand to digestSize by repeatedly hashing
-    // and taking the first 32-bytes from the each hash
+    // and taking the first 32-bytes from the each hash.
+    // Each V_i is zeroed once the sink has buffered it.
 
     var blake2b = Blake2bHash(64);
     blake2b.addUint32(digestSize);
@@ -160,6 +173,7 @@ final class Argon2Internal {
     for (j = digestSize - 32; j > 64; j -= 32) {
       blake2b.reset();
       blake2b.add(hash);
+      wipe(hash);
       hash = blake2b.digest().bytes;
       for (i = 0; i < 32; ++i, ++offset) {
         output[offset] = hash[i];
@@ -172,13 +186,17 @@ final class Argon2Internal {
     if (j == 64) {
       blake2b.reset();
     } else {
+      blake2b._wipe();
       blake2b = Blake2bHash(j);
     }
     blake2b.add(hash);
+    wipe(hash);
     hash = blake2b.digest().bytes;
     for (i = 0; i < j; ++i, ++offset) {
       output[offset] = hash[i];
     }
+    wipe(hash);
+    blake2b._wipe();
   }
 
   void _fillSegment(int pass, int slice, int lane) {
@@ -590,6 +608,7 @@ final class Argon2Internal {
 }
 
 extension on Blake2bHash {
+  @pragma('vm:prefer-inline')
   void addUint32(int value) {
     add([
       value,
@@ -597,5 +616,13 @@ extension on Blake2bHash {
       value >>> 16,
       value >>> 24,
     ]);
+  }
+
+  /// Zeroes what the sink keeps after a digest: the state, which is the
+  /// digest, and the buffer, which holds the end of the input.
+  @pragma('vm:prefer-inline')
+  void _wipe() {
+    wipe(state);
+    wipe(buffer);
   }
 }

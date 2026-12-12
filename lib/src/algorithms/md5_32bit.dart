@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 const int _mask32 = 0xFFFFFFFF;
 
@@ -68,6 +69,12 @@ final class MD5Hash extends BlockHashSink implements ChainingStateSink {
     state[2] = _iv[2];
     state[3] = _iv[3];
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    super.dispose();
   }
 
   @override

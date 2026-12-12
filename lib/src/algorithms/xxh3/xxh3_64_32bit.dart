@@ -24,6 +24,15 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
   final Uint64 _rhs = Uint64();
   final Uint64 _mix = Uint64();
 
+  @override
+  void dispose() {
+    _hash.set(0, 0);
+    _lhs.set(0, 0);
+    _rhs.set(0, 0);
+    _mix.set(0, 0);
+    super.dispose();
+  }
+
   /// Creates a sink with [seed], or with a custom [secret], which replaces
   /// the seed. The default secret is shared, not copied.
   ///

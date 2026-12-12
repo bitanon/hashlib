@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/core/uint64.dart';
 
 import 'whirlpool_tables.dart';
@@ -48,6 +49,15 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
   void reset() {
     state.fillRange(0, 16, 0);
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    for (final x in [..._m, ..._k, ..._s, ..._l]) {
+      x.set(0, 0);
+    }
+    super.dispose();
   }
 
   /// One round function rho: `dst[i] = XOR of Ct[byte t of src[i - t]]`,

@@ -51,6 +51,12 @@ final class XXHash32Sink extends BlockHashSink {
   }
 
   @override
+  void dispose() {
+    _acc1 = _acc2 = _acc3 = _acc4 = 0;
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     final buffer = this.buffer;
     final n = blockLength;

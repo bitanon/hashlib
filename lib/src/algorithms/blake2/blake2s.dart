@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
 // true only on dart2js, where a byte loop copies faster than setRange
@@ -160,6 +161,12 @@ final class Blake2sHash extends BlockHashSink implements MACSinkBase {
       }
       messageLength = pos = blockLength;
     }
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    super.dispose();
   }
 
   @override

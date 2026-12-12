@@ -67,6 +67,18 @@ final class RapidhashSink extends BlockHashSink {
   }
 
   @override
+  void dispose() {
+    for (final x in _h) {
+      x.set(0, 0);
+    }
+    _a.set(0, 0);
+    _b.set(0, 0);
+    _s.set(0, 0);
+    _t.set(0, 0);
+    super.dispose();
+  }
+
+  @override
   void $process(List<int> chunk, int start, int end) {
     int i;
     ByteData? view;

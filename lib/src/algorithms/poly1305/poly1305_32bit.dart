@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
 const int _mask13 = 0x1FFF;
@@ -98,6 +99,15 @@ final class Poly1305Sink extends BlockHashSink implements MACSinkBase {
     _h0 = _h1 = _h2 = _h3 = _h4 = 0;
     _h5 = _h6 = _h7 = _h8 = _h9 = 0;
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    _r0 = _r1 = _r2 = _r3 = _r4 = _r5 = _r6 = _r7 = _r8 = _r9 = 0;
+    _g1 = _g2 = _g3 = _g4 = _g5 = _g6 = _g7 = _g8 = _g9 = 0;
+    _h0 = _h1 = _h2 = _h3 = _h4 = _h5 = _h6 = _h7 = _h8 = _h9 = 0;
+    wipe(_s);
+    super.dispose();
   }
 
   @override

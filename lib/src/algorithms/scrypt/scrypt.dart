@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/pbkdf2.dart';
 import 'package:hashlib/src/random.dart';
 
@@ -204,7 +205,17 @@ final class Scrypt extends KeyDerivatorBase {
     }
 
     // Derive final blocks with the outer salt
-    return pbkdf2(password, inner, 1, derivedKeyLength);
+    final result = pbkdf2(password, inner, 1, derivedKeyLength);
+
+    // Zero what the password left: with V, a password guess costs one HMAC
+    for (int i = 0; i < N; ++i) {
+      wipe(acc[i]);
+    }
+    wipe(inner);
+    wipe(inp);
+    wipe(out);
+    wipe(t);
+    return result;
   }
 
   @pragma('vm:prefer-inline')

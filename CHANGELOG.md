@@ -1,7 +1,8 @@
 # _next_
 
-Checksums and XXH3 of a byte list as an `int`, without a digest, and XXH3
-and XXH128 hash short input without a sink.
+Checksums and XXH3 of a byte list as an `int`, without a digest, XXH3
+and XXH128 hash short input without a sink, and secrets no longer stay in
+memory after a password hash, KDF or MAC call.
 
 - ✨ **New**
   - `crc16`, `crc32`, `crc64` and `adler32` have `codeBytes(bytes)`: the
@@ -14,6 +15,24 @@ and XXH128 hash short input without a sink.
   - `XXH3` has `code(String)` and `codeBytes(bytes)` like the CRC classes:
     the hash as an `int`, the value `convert(bytes).number()` gives, without
     a digest. `xxh3code` uses it.
+  - Every sink has `dispose()`: it zeroes the sink's buffers, state and
+    copies of a key, then makes the sink unusable (`add`, `digest`, `close`
+    and `reset` throw a `StateError`). Call it after hashing a secret with
+    `createSink()`. A digest already returned is not changed.
+- 🔧 **Improvements**
+  - `Argon2`, `Scrypt` and `Bcrypt` zero their working memory and their
+    copies of the password before they return. Until that memory was
+    reused, anyone able to read the process memory (a crash dump, swap, a
+    debugger) could get Argon2's tag without the password, test password
+    guesses against scrypt without its cost, and read bcrypt's password.
+  - MACs (HMAC, BLAKE2, BLAKE3, Poly1305) dispose the sink they make in
+    `convert`, `sign`, `verify`, `string` and the stream methods, and
+    `verify` zeroes the tag it computed. `PBKDF2`, `HKDF`, `HOTP`, `TOTP`
+    and every KDF's `verify` and `string` zero their intermediate values.
+    These held the HMAC key pads (as good as the key), PBKDF2 blocks that
+    test a password guess for the price of one HMAC, and the HKDF
+    pseudorandom key. Plain hashes such as `sha256.convert` do not wipe, so
+    they stay as fast; use `createSink()` and `dispose()` for a secret.
 - ⚡ **Performance**
   - CRC-64 with the `iso`, `goIso`, `xz` and `goEcma` presets reads a byte
     list 8 bytes at a time, in four interleaved lanes from 64 bytes, over
@@ -27,6 +46,8 @@ and XXH128 hash short input without a sink.
     faster for 10 bytes and 1.2x for 1 KB, and XXH3's `codeBytes` about 9x
     faster for 10 bytes and 1.3x for 1 KB than `convert` was; 2 MB is
     unchanged.
+- 📦 **Dependencies**
+  - Bump `convertlib` to `^4.2.0`.
 
 # 4.1.0
 

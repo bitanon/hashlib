@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 import 'streebog_tables.dart';
 
@@ -77,6 +78,18 @@ final class StreebogHash extends BlockHashSink {
     _sigma.fillRange(0, 16, 0);
     _n = 0;
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(_h);
+    wipe(_sigma);
+    wipe(_k);
+    wipe(_s);
+    wipe(_t);
+    wipe(_m);
+    _n = 0;
+    super.dispose();
   }
 
   /// `out = LPS(x)`; [out] and [x] must be different lists.

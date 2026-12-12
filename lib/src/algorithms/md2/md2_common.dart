@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 /// Permutation of 0..255 constructed from the digits of pi. It gives a
 /// "random" nonlinear byte substitution operation.
@@ -75,6 +76,13 @@ abstract class MD2HashBase extends BlockHashSink {
     state.fillRange(0, 16, 0);
     checksum.fillRange(0, 16, 0);
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(state);
+    wipe(checksum);
+    super.dispose();
   }
 
   /// Copies every block into [buffer] so that [$update] only ever sees a

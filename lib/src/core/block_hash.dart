@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/src/core/hash_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 /// Base class of the cryptographic block hash algorithms.
 ///
@@ -51,6 +52,14 @@ abstract class BlockHashSink extends HashDigestSink {
     pos = 0;
     messageLength = 0;
     super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(buffer);
+    pos = 0;
+    messageLength = 0;
+    super.dispose();
   }
 
   @override

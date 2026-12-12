@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/hash_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 import 'crc64_builtin.dart';
 import 'crc64_tables.dart';
@@ -231,6 +232,12 @@ abstract final class CRC64Hash extends HashDigestSink {
     super.reset();
     _state[0] = seedHigh;
     _state[1] = seedLow;
+  }
+
+  @override
+  void dispose() {
+    wipe(_state);
+    super.dispose();
   }
 
   /// Generates the lookup table for CRC-64

@@ -7,6 +7,7 @@ import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/algorithms/bcrypt/common.dart';
 import 'package:hashlib/src/algorithms/bcrypt/security.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 /// Implementation for the bcrypt key generator
 final class Bcrypt extends KeyDerivatorBase {
@@ -123,6 +124,12 @@ final class Bcrypt extends KeyDerivatorBase {
     for (i = 0; i < result.length; ++i) {
       result[i] = _swap32(result[i]);
     }
+
+    // Zero what the password left: the key, and the state it set up
+    wipe(pass32);
+    wipe(state);
+    wipe(chain);
+
     var output = Uint8List.view(result.buffer, 0, derivedKeyLength);
     return BcryptHashDigest(_ctx, output);
   }
