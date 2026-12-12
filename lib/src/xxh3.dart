@@ -3,8 +3,11 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/algorithms/xxh3/xxh3_64.dart';
 import 'package:hashlib/src/core/hash_base.dart';
+import 'package:hashlib/src/core/hash_digest.dart';
 
 /// An instance of [XXH3] with seed = 0
 const XXH3 xxh3 = XXH3(seed: 0);
@@ -51,9 +54,41 @@ final class XXH3 extends HashBase<XXH3Sink64bit> {
   final String name = 'XXH3';
 
   @override
-  XXH3Sink64bit createSink() => secret == null
-      ? XXH3Sink64bit.withSeed(seed)
-      : XXH3Sink64bit.withSecret(secret);
+  @pragma('vm:prefer-inline')
+  XXH3Sink64bit createSink() => XXH3Sink64bit(seed: seed, secret: secret);
+
+  /// Process the byte array [input] and returns a [HashDigest]. Up to 240
+  /// bytes are hashed straight from [input], without creating a sink.
+  @override
+  @pragma('vm:prefer-inline')
+  HashDigest convert(List<int> input) =>
+      HashDigest(XXH3Sink64bit.bytesOf(input, seed, secret));
+
+  @override
+  @pragma('vm:prefer-inline')
+  HashDigest string(String input, [Encoding? encoding]) =>
+      convert(encoding == null ? toUtf8(input) : encoding.encode(input));
+
+  /// Gets the XXH3 code for a String
+  ///
+  /// On the web, results above 2^53 are not exact, as with `number()`.
+  ///
+  /// Parameters:
+  /// - [input] is the string to hash
+  /// - The [encoding] is the encoding to use. Default is UTF-8.
+  @pragma('vm:prefer-inline')
+  int code(String input, [Encoding? encoding]) =>
+      codeBytes(encoding == null ? toUtf8(input) : encoding.encode(input));
+
+  /// Gets the XXH3 code for a byte array: the value `convert(input).number()`
+  /// gives, without creating a digest, nor a sink for up to 240 bytes.
+  ///
+  /// On the web, results above 2^53 are not exact, as with `number()`.
+  ///
+  /// Parameters:
+  /// - [input] is the message
+  @pragma('vm:prefer-inline')
+  int codeBytes(List<int> input) => XXH3Sink64bit.codeOf(input, seed, secret);
 
   /// Get an instance of [xxh3] with an specific seed
   XXH3 withSeed(int seed) => XXH3(seed: seed, secret: secret);
@@ -71,7 +106,7 @@ final class XXH3 extends HashBase<XXH3Sink64bit> {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 int xxh3code(String input, [Encoding? encoding]) {
-  return xxh3.string(input, encoding).number();
+  return xxh3.code(input, encoding);
 }
 
 /// Gets the 64-bit XXH3 hash of a String in hexadecimal.

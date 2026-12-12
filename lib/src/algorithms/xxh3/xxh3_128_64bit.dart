@@ -5,55 +5,13 @@ import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
 
+import 'xxh3_common_64bit.dart';
+
 const int _mask32 = 0xFFFFFFFF;
 
 const int _stripeLen = 64;
 const int _midsizeMax = 240;
 const int _minSecretSize = 136;
-
-// Pseudorandom secret taken directly from FARSH, as little-endian 64-bit words
-const List<int> _kSecret64 = <int>[
-  0xBE4BA423396CFEB8, 0x1CAD21F72C81017C, 0xDB979083E96DD4DE, //
-  0x1F67B3B7A4A44072, 0x78E5C0CC4EE679CB, 0x2172FFCC7DD05A82,
-  0x8E2443F7744608B8, 0x4C263A81E69035E0, 0xCB00C391BB52283C,
-  0xA32E531B8B65D088, 0x4EF90DA297486471, 0xD8ACDEA946EF1938,
-  0x3F349CE33F76FAA8, 0x1D4F0BC7C7BBDCF9, 0x3159B4CD4BE0518A,
-  0x647378D9C97E9FC8, 0xC3EBD33483ACC5EA, 0xEB6313FAFFA081C5,
-  0x49DAF0B751DD0D17, 0x9E68D429265516D3, 0xFCA1477D58BE162B,
-  0xCE31D07AD1B8F88F, 0x280416958F3ACB45, 0x7E404BBBCAFBD7AF,
-];
-
-/// A fresh copy of the default secret, built from [_kSecret64]: filling 24
-/// words is much faster than copying 192 bytes from a constant list.
-Uint8List _defaultSecret() {
-  final words = Uint64List(24);
-  for (int i = 0; i < 24; i++) {
-    words[i] = _kSecret64[i];
-  }
-  return words.buffer.asUint8List();
-}
-
-/// The last stripe of [secret] as words, which scramble the accumulators:
-/// the secret's length need not be a multiple of 8, so a view cannot reach it.
-@pragma('vm:prefer-inline')
-Uint64List _lastStripe(Uint8List secret) {
-  return Uint64List(_stripeLen >>> 3)
-    ..buffer.asUint8List().setRange(
-          0,
-          _stripeLen,
-          secret,
-          secret.lengthInBytes - _stripeLen,
-        );
-}
-
-/// A copy of [bytes]; a loop is faster than `Uint8List.fromList` here.
-Uint8List _copyBytes(List<int> bytes) {
-  final copy = Uint8List(bytes.length);
-  for (int i = 0; i < bytes.length; i++) {
-    copy[i] = bytes[i];
-  }
-  return copy;
-}
 
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
@@ -76,11 +34,11 @@ final class XXH3Sink128bit extends BlockHashSink {
   late final Uint64List qbuffer = Uint64List.view(buffer.buffer);
 
   /// The [secret] viewed as 64-bit words.
-  late final Uint64List secret64 = Uint64List.view(secret.buffer);
+  final Uint64List secret64;
 
   /// The [secret] viewed as [ByteData], for unaligned reads.
-  late final ByteData secretBD = secret.buffer.asByteData();
-  late final Uint64List _scrambleKey = _lastStripe(secret);
+  final ByteData secretBD;
+  final Uint64List _scrambleKey;
 
   @override
   final int hashLength = 16;
@@ -109,47 +67,50 @@ final class XXH3Sink128bit extends BlockHashSink {
   /// The fifth 64-bit xxHash prime.
   static const int prime64_5 = 0x27D4EB2F165667C5;
 
-  /// Creates a sink seeded with [seed], deriving its secret from it.
-  factory XXH3Sink128bit.withSeed(int seed) {
-    if (seed == 0) {
-      return XXH3Sink128bit.withSecret();
-    }
-    var secret = _defaultSecret();
-    var secret64 = Uint64List.view(secret.buffer);
-    for (int i = 0; i < secret64.length; i += 2) {
-      secret64[i] += seed;
-    }
-    for (int i = 1; i < secret64.length; i += 2) {
-      secret64[i] -= seed;
-    }
-    return XXH3Sink128bit._(
-      seed: seed,
-      secret: secret,
-      rounds: (secret.lengthInBytes - _stripeLen) >>> 3,
-    );
-  }
-
-  /// Creates a sink with a custom [secret], or the default one.
+  /// Creates a sink with [seed], or with a custom [secret], which replaces
+  /// the seed. The default secret is shared, not copied.
   ///
   /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
-  factory XXH3Sink128bit.withSecret([List<int>? secret]) {
-    var key = secret == null ? _defaultSecret() : _copyBytes(secret);
-    if (key.lengthInBytes < _minSecretSize) {
-      throw ArgumentError('The secret length must be at least $_minSecretSize');
+  factory XXH3Sink128bit({int seed = 0, List<int>? secret}) {
+    if (secret != null) {
+      return XXH3Sink128bit._(0, XXH3Secret.custom(secret));
     }
-    return XXH3Sink128bit._(
-      seed: 0,
-      secret: key,
-      rounds: (key.lengthInBytes - _stripeLen) >>> 3,
-    );
+    if (seed == 0) {
+      return XXH3Sink128bit._(0, XXH3Secret.standard);
+    }
+    return XXH3Sink128bit._(seed, XXH3Secret.seeded(seed));
   }
 
-  XXH3Sink128bit._({
-    required this.seed,
-    required this.secret,
-    required this.rounds,
-  }) : super(rounds << 6) {
+  XXH3Sink128bit._(this.seed, XXH3Secret key)
+      : secret = key.bytes,
+        rounds = key.rounds,
+        secret64 = key.words,
+        secretBD = key.data,
+        _scrambleKey = key.scramble,
+        super(key.rounds << 6) {
     reset();
+  }
+
+  /// The 128-bit XXH3 digest of [input], with [seed], or with a custom
+  /// [secret], which replaces the seed. Up to 240 bytes are hashed straight
+  /// from [input], without a sink, a block buffer or a copy of the secret.
+  ///
+  /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
+  static Uint8List bytesOf(List<int> input, int seed, List<int>? secret) {
+    final n = input.length;
+    if (n > _midsizeMax) {
+      return (XXH3Sink128bit(seed: seed, secret: secret)..add(input))
+          .$finalize();
+    }
+    // Up to 240 bytes, a seed is applied on the fly to the default secret.
+    final ByteData key;
+    if (secret == null) {
+      key = XXH3Secret.standard.data;
+    } else {
+      key = secretData(secret);
+      seed = 0;
+    }
+    return _finalizeShort(bytesData(input), n, key, seed);
   }
 
   @override
@@ -493,7 +454,12 @@ final class XXH3Sink128bit extends BlockHashSink {
         input.getUint64(a + 8, Endian.little);
   }
 
-  Uint8List _finalizeShort(ByteData input, int length, ByteData key) {
+  static Uint8List _finalizeShort(
+    ByteData input,
+    int length,
+    ByteData key,
+    int seed,
+  ) {
     int low, high;
     int i, lhs, rhs, a, b, c, x, y;
     Uint64List acc = Uint64List(2);
@@ -660,9 +626,9 @@ final class XXH3Sink128bit extends BlockHashSink {
       if (seed == 0) {
         key = secretBD;
       } else {
-        key = _defaultSecret().buffer.asByteData();
+        key = XXH3Secret.standard.data;
       }
-      return _finalizeShort(bdata, messageLength, key);
+      return _finalizeShort(bdata, messageLength, key, seed);
     } else {
       // The last 64 bytes of the message, read in place when the buffer
       // holds them. When it holds fewer, the rest are the tail of the

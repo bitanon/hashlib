@@ -73,6 +73,18 @@ void main() {
     });
   });
 
+  test('xxh3 codeBytes and code give number() on every platform', () {
+    // On the web, number() rounds values above 2^53 and codeBytes rounds
+    // them the same way.
+    for (final v in xxh3Vectors) {
+      final instance = xxh3.withSeed(v.$1);
+      final data = _input(v.$2);
+      expect(instance.codeBytes(data), instance.convert(data).number(),
+          reason: '${v.$1}, ${v.$2}');
+    }
+    expect(xxh3.code('Happy Hashing!'), xxh3.string('Happy Hashing!').number());
+  });
+
   test('xxh32 works on every platform', () {
     expect(xxh32.convert([1, 2, 3]).hex(), isNotEmpty);
   });

@@ -19,7 +19,8 @@ class HashlibBenchmark extends SyncBenchmark {
 
   @override
   Object? run() {
-    return hashlib.xxh3.convert(input).bytes;
+    // an int, as the xxh3 package returns
+    return hashlib.xxh3.codeBytes(input);
   }
 }
 

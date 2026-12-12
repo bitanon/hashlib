@@ -60,8 +60,11 @@ const List<int> kSecret = <int>[
   0x95, 0x16, 0x04, 0x28, 0xaf, 0xd7, 0xfb, 0xca, 0xbb, 0x4b, 0x40, 0x7e,
 ];
 
+/// The default secret, shared by every unseeded sink: they never write it.
+final Uint8List kSecretBytes = Uint8List.fromList(kSecret);
+
 /// The default secret, ready to be read with [Uint64.read].
-final ByteData kSecretBD = Uint8List.fromList(kSecret).buffer.asByteData();
+final ByteData kSecretBD = kSecretBytes.buffer.asByteData();
 
 /// Derives the secret for a non-zero [seed]: even 64-bit lanes get the seed
 /// added, odd lanes get it subtracted.
@@ -82,9 +85,9 @@ Uint8List deriveSecret(Uint64 seed) {
   return secret;
 }
 
-/// Validates and copies a user-supplied secret (or the default one).
-Uint8List copySecret(List<int>? secret) {
-  final key = Uint8List.fromList(secret ?? kSecret);
+/// Validates and copies a user-supplied secret.
+Uint8List copySecret(List<int> secret) {
+  final key = Uint8List.fromList(secret);
   if (key.lengthInBytes < minSecretSize) {
     throw ArgumentError('The secret length must be at least $minSecretSize');
   }

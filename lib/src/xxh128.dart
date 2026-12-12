@@ -3,8 +3,11 @@
 
 import 'dart:convert';
 
+import 'package:convertlib/convertlib.dart' show toUtf8;
+
 import 'package:hashlib/src/algorithms/xxh3/xxh3_128.dart';
 import 'package:hashlib/src/core/hash_base.dart';
+import 'package:hashlib/src/core/hash_digest.dart';
 
 /// An instance of [XXH128] with seed = 0
 const XXH128 xxh128 = XXH128(seed: 0);
@@ -51,9 +54,20 @@ final class XXH128 extends HashBase<XXH3Sink128bit> {
   final String name = 'XXH128';
 
   @override
-  XXH3Sink128bit createSink() => secret == null
-      ? XXH3Sink128bit.withSeed(seed)
-      : XXH3Sink128bit.withSecret(secret);
+  @pragma('vm:prefer-inline')
+  XXH3Sink128bit createSink() => XXH3Sink128bit(seed: seed, secret: secret);
+
+  /// Process the byte array [input] and returns a [HashDigest]. Up to 240
+  /// bytes are hashed straight from [input], without creating a sink.
+  @override
+  @pragma('vm:prefer-inline')
+  HashDigest convert(List<int> input) =>
+      HashDigest(XXH3Sink128bit.bytesOf(input, seed, secret));
+
+  @override
+  @pragma('vm:prefer-inline')
+  HashDigest string(String input, [Encoding? encoding]) =>
+      convert(encoding == null ? toUtf8(input) : encoding.encode(input));
 
   /// Get an instance of [xxh128] with an specific seed
   XXH128 withSeed(int seed) => XXH128(seed: seed, secret: secret);

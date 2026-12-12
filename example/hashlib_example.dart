@@ -19,6 +19,7 @@ void main() {
 
   // Example of hash-code generations
   print('XXH32 => ${xxh32code(text)}');
+  print('XXH3 of bytes => ${xxh3.codeBytes(toUtf8(text))}');
   print('CRC32 => ${crc32code(text)}');
   print('CRC32 of bytes => ${crc32.codeBytes(toUtf8(text))}');
   print('Adler32 => ${adler32code(text)}');

@@ -23,7 +23,7 @@ two disagree.
 - **`run()`:** a one-shot `hashlib.<algo>.convert(input).bytes`. For
   PointyCastle, construct the digest inside `run()`, as its users do. A
   checksum (CRC, Adler-32) returns its `int` with `codeBytes(input)`, as
-  `archive` does; a `String` input made both rows read `codeUnits`, which
+  `archive` does, and XXH3 too, as package:xxh3 does; a `String` input made both rows read `codeUnits`, which
   hid each library's speed.
 - **Sizes:** `messageSizes` (2 MB, 1 KB, 10 B).
 

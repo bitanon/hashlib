@@ -29,6 +29,11 @@ void fastHashes() {
   check('xxh32code', xxh32code(text), xxh32.string(text).number(32));
   check('xxh64code', xxh64code(text), xxh64.string(text).number());
   check('xxh3code', xxh3code(text), xxh3.string(text).number());
+  // the int of a byte list, without a digest
+  check('XXH3.code', xxh3.code(text), xxh3code(text));
+  check('xxh3.codeBytes', xxh3.codeBytes(data), xxh3.convert(data).number());
+  check('XXH3.codeBytes with a secret', XXH3(secret: secret).codeBytes(data),
+      XXH3(secret: secret).convert(data).number());
   check('rapidhashCode', rapidhashCode(text), rapidhash.string(text).number());
   run('rapidhashSum', () => rapidhashSum(text));
   check(

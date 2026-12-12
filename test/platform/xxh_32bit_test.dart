@@ -84,8 +84,8 @@ void main() {
         for (final n in lengths) {
           final data = bytes(n);
           expect(
-            _hex(w3.XXH3Sink64bit.withSeed(seed), data),
-            _hex(n3.XXH3Sink64bit.withSeed(seed), data),
+            _hex(w3.XXH3Sink64bit(seed: seed), data),
+            _hex(n3.XXH3Sink64bit(seed: seed), data),
             reason: 'seed: $seed, length: $n',
           );
         }
@@ -97,8 +97,8 @@ void main() {
         for (final n in lengths) {
           final data = bytes(n);
           expect(
-            _hex(w128.XXH3Sink128bit.withSeed(seed), data),
-            _hex(n128.XXH3Sink128bit.withSeed(seed), data),
+            _hex(w128.XXH3Sink128bit(seed: seed), data),
+            _hex(n128.XXH3Sink128bit(seed: seed), data),
             reason: 'seed: $seed, length: $n',
           );
         }
@@ -112,13 +112,13 @@ void main() {
         for (final n in lengths) {
           final data = bytes(n);
           expect(
-            _hex(w3.XXH3Sink64bit.withSecret(secret), data),
-            _hex(n3.XXH3Sink64bit.withSecret(secret), data),
+            _hex(w3.XXH3Sink64bit(secret: secret), data),
+            _hex(n3.XXH3Sink64bit(secret: secret), data),
             reason: 'xxh3 secret: $size, length: $n',
           );
           expect(
-            _hex(w128.XXH3Sink128bit.withSecret(secret), data),
-            _hex(n128.XXH3Sink128bit.withSecret(secret), data),
+            _hex(w128.XXH3Sink128bit(secret: secret), data),
+            _hex(n128.XXH3Sink128bit(secret: secret), data),
             reason: 'xxh128 secret: $size, length: $n',
           );
         }
@@ -136,13 +136,13 @@ void main() {
             final data = Uint8List.sublistView(backing, offset, offset + n);
             final plain = data.toList();
             expect(
-              _hex(n3.XXH3Sink64bit.withSecret(secret), data),
-              _hex(w3.XXH3Sink64bit.withSecret(secret), plain),
+              _hex(n3.XXH3Sink64bit(secret: secret), data),
+              _hex(w3.XXH3Sink64bit(secret: secret), plain),
               reason: 'xxh3 secret: $size, length: $n, offset: $offset',
             );
             expect(
-              _hex(n128.XXH3Sink128bit.withSecret(secret), data),
-              _hex(w128.XXH3Sink128bit.withSecret(secret), plain),
+              _hex(n128.XXH3Sink128bit(secret: secret), data),
+              _hex(w128.XXH3Sink128bit(secret: secret), plain),
               reason: 'xxh128 secret: $size, length: $n, offset: $offset',
             );
           }
@@ -150,24 +150,57 @@ void main() {
       }
     });
 
+    test('xxh3 and xxh128 one-shot paths match the 64-bit implementation', () {
+      // A secret replaces the seed, so a seed given with one is ignored.
+      final secret = bytes(147);
+      for (final seed in seeds) {
+        for (final n in lengths) {
+          final data = bytes(n);
+          final reason = 'seed: $seed, length: $n';
+          expect(w3.XXH3Sink64bit.bytesOf(data, seed, null),
+              n3.XXH3Sink64bit.bytesOf(data, seed, null),
+              reason: reason);
+          expect(w3.XXH3Sink64bit.codeOf(data, seed, null),
+              n3.XXH3Sink64bit.codeOf(data, seed, null),
+              reason: reason);
+          expect(w128.XXH3Sink128bit.bytesOf(data, seed, null),
+              n128.XXH3Sink128bit.bytesOf(data, seed, null),
+              reason: reason);
+          expect(w3.XXH3Sink64bit.codeOf(data, seed, secret),
+              n3.XXH3Sink64bit.codeOf(data, 0, secret),
+              reason: 'secret, $reason');
+          expect(w128.XXH3Sink128bit.bytesOf(data, seed, secret),
+              n128.XXH3Sink128bit.bytesOf(data, 0, secret),
+              reason: 'secret, $reason');
+        }
+      }
+    });
+
     test('xxh3 and xxh128 reject a short secret', () {
+      const message =
+          'Invalid argument(s): The secret length must be at least 136';
       final secret = bytes(135);
-      expect(
-          () => w3.XXH3Sink64bit.withSecret(secret),
-          throwsWith<ArgumentError>(
-              'Invalid argument(s): The secret length must be at least 136'));
-      expect(
-          () => w128.XXH3Sink128bit.withSecret(secret),
-          throwsWith<ArgumentError>(
-              'Invalid argument(s): The secret length must be at least 136'));
+      final calls = <String, Object Function()>{
+        'w3': () => w3.XXH3Sink64bit(secret: secret),
+        'n3': () => n3.XXH3Sink64bit(secret: secret),
+        'w128': () => w128.XXH3Sink128bit(secret: secret),
+        'n128': () => n128.XXH3Sink128bit(secret: secret),
+        'w3 one-shot': () => w3.XXH3Sink64bit.codeOf([1], 0, secret),
+        'n3 one-shot': () => n3.XXH3Sink64bit.codeOf([1], 0, secret),
+        'w128 one-shot': () => w128.XXH3Sink128bit.bytesOf([1], 0, secret),
+        'n128 one-shot': () => n128.XXH3Sink128bit.bytesOf([1], 0, secret),
+      };
+      calls.forEach((name, call) {
+        expect(call, throwsWith<ArgumentError>(message), reason: name);
+      });
     });
 
     test('reset restores the initial state', () {
       final data = bytes(1000);
       final sinks = <BlockHashSink>[
         w64.XXHash64Sink(7),
-        w3.XXH3Sink64bit.withSeed(7),
-        w128.XXH3Sink128bit.withSeed(7),
+        w3.XXH3Sink64bit(seed: 7),
+        w128.XXH3Sink128bit(seed: 7),
       ];
       for (final sink in sinks) {
         final first = _hex(sink, data);
@@ -182,10 +215,10 @@ void main() {
       _checkFixture('xxh64.csv', () => w64.XXHash64Sink(0));
     });
     test('xxh3-64', () {
-      _checkFixture('xxh3_64.csv', () => w3.XXH3Sink64bit.withSeed(0));
+      _checkFixture('xxh3_64.csv', () => w3.XXH3Sink64bit(seed: 0));
     });
     test('xxh3-128', () {
-      _checkFixture('xxh3_128.csv', () => w128.XXH3Sink128bit.withSeed(0));
+      _checkFixture('xxh3_128.csv', () => w128.XXH3Sink128bit(seed: 0));
     });
   });
 
@@ -211,10 +244,10 @@ void main() {
     expected.forEach((n, hex) {
       final data = cases.take(n).toList();
       test('xxh3, length = $n', () {
-        expect(_hex(w3.XXH3Sink64bit.withSecret(secret), data), hex[0]);
+        expect(_hex(w3.XXH3Sink64bit(secret: secret), data), hex[0]);
       });
       test('xxh128, length = $n', () {
-        expect(_hex(w128.XXH3Sink128bit.withSecret(secret), data), hex[1]);
+        expect(_hex(w128.XXH3Sink128bit(secret: secret), data), hex[1]);
       });
     });
   });

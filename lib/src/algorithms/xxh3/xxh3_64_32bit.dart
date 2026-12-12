@@ -3,6 +3,7 @@
 
 import 'dart:typed_data';
 
+import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/uint64.dart';
 
 import 'xxh3_common_32bit.dart';
@@ -23,19 +24,33 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
   final Uint64 _rhs = Uint64();
   final Uint64 _mix = Uint64();
 
-  /// Creates a sink seeded with [seed], deriving its secret from it.
-  factory XXH3Sink64bit.withSeed(int seed) {
+  /// Creates a sink with [seed], or with a custom [secret], which replaces
+  /// the seed. The default secret is shared, not copied.
+  ///
+  /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
+  factory XXH3Sink64bit({int seed = 0, List<int>? secret}) {
+    if (secret != null) {
+      return XXH3Sink64bit._(0, copySecret(secret));
+    }
     if (seed == 0) {
-      return XXH3Sink64bit.withSecret();
+      return XXH3Sink64bit._(0, kSecretBytes);
     }
     return XXH3Sink64bit._(seed, deriveSecret(Uint64.of(seed)));
   }
 
-  /// Creates a sink with a custom [secret], or the default one.
+  /// The digest of [input], with [seed], or with a custom [secret], which
+  /// replaces the seed: the API of the 64-bit sink, here through a sink.
   ///
   /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
-  factory XXH3Sink64bit.withSecret([List<int>? secret]) =>
-      XXH3Sink64bit._(0, copySecret(secret));
+  static Uint8List bytesOf(List<int> input, int seed, List<int>? secret) =>
+      (XXH3Sink64bit(seed: seed, secret: secret)..add(input)).$finalize();
+
+  /// [bytesOf] as an `int`, read as `HashDigest.number()` reads it: not
+  /// exact above 2^53 on the web.
+  ///
+  /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
+  static int codeOf(List<int> input, int seed, List<int>? secret) =>
+      HashDigest(bytesOf(input, seed, secret)).number();
 
   XXH3Sink64bit._(super.seed, super.secret);
 

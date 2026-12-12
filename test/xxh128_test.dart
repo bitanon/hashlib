@@ -4,6 +4,7 @@
 @Tags(['vm-only'])
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart';
@@ -171,6 +172,47 @@ void main() {
     test('input types agree: xxh128.convert(b).hex()', () {
       expectInputTypesAgree((b) => xxh128.convert(b).hex());
     });
+
+    test('convert matches the sink, with every kind of secret', () {
+      // Up to 240 bytes, convert hashes the input straight from the list and
+      // reads a Uint8List secret in place, without a sink.
+      final instances = {
+        'no seed': xxh128,
+        'a seed': XXH128(seed: seed),
+        'a secret': XXH128(secret: secret),
+        'a secret viewed at offset 3':
+            XXH128(secret: Uint8List.sublistView(cases, 3, 3 + 147)),
+        'a List<int> secret': XXH128(secret: secret.toList()),
+      };
+      instances.forEach((name, instance) {
+        for (int n = 0; n <= 300; n++) {
+          final data = cases.sublist(0, n);
+          final digest = (instance.createSink()..add(data)).digest();
+          expect(instance.convert(data).hex(), digest.hex(),
+              reason: '$name, length $n');
+        }
+      });
+    });
+
+    test('a secret replaces the seed', () {
+      final seeded = XXH128(seed: seed, secret: secret);
+      for (final n in [0, 5, 16, 240, 241, 2048]) {
+        final data = cases.sublist(0, n);
+        expect(seeded.convert(data).hex(), secretSum(data), reason: '$n');
+      }
+    });
+
+    test('string gives convert of the encoded string', () {
+      final input = String.fromCharCodes(cases.take(300));
+      for (int n = 0; n <= input.length; n += 13) {
+        final text = input.substring(0, n);
+        expect(xxh128.string(text, latin1).hex(),
+            xxh128.convert(latin1.encode(text)).hex(),
+            reason: '$n');
+      }
+      expect(xxh128sum('Happy Hashing!'),
+          xxh128.convert(utf8.encode('Happy Hashing!')).hex());
+    });
   });
 
   group('XXH3-128 rejection', () {
@@ -181,6 +223,24 @@ void main() {
             () => instance.convert([2]),
             throwsWith<ArgumentError>(
                 'Invalid argument(s): The secret length must be at least 136'));
+      }
+    });
+
+    test('A short secret is rejected by every path', () {
+      const message =
+          'Invalid argument(s): The secret length must be at least 136';
+      for (final short in [Uint8List(135), List<int>.filled(135, 7)]) {
+        final instance = XXH128(secret: short);
+        final calls = <String, Object? Function()>{
+          'convert': () => instance.convert([2]),
+          'convert, long': () => instance.convert(Uint8List(241)),
+          'string': () => instance.string('a'),
+          'createSink': () => instance.createSink(),
+        };
+        calls.forEach((name, call) {
+          expect(call, throwsWith<ArgumentError>(message),
+              reason: '$name, ${short.runtimeType}');
+        });
       }
     });
   });

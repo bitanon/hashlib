@@ -633,36 +633,36 @@
   <tr>
     <td>XXH32</td>
     <td>hashlib</td>
-    <td><code>████████████████</code> <br> <small><b>9.26 Gbps</b> ±0.6% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>8.46 Gbps</b> ±4.3% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>1.34 Gbps</b> ±2.7% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>9.68 Gbps</b> ±0.4% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>9.11 Gbps</b> ±0.2% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>1.41 Gbps</b> ±1.1% &#127775;</small></td>
   </tr>
   <tr>
     <td>XXH64</td>
     <td>hashlib</td>
-    <td><code>████████████████</code> <br> <small><b>18.58 Gbps</b> ±1.3% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>16.33 Gbps</b> ±1.8% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>1.33 Gbps</b> ±3.1% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>18.78 Gbps</b> ±0.2% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>16.92 Gbps</b> ±0.4% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>1.37 Gbps</b> ±1.2% &#127775;</small></td>
   </tr>
   <tr>
     <td rowspan="2">XXH3</td>
     <td>hashlib</td>
-    <td><code>████████████████</code> <br> <small><b>54.82 Gbps</b> ±0.3% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>23.3 Gbps</b> ±3.4% &#127775;</small></td>
-    <td><code>██░░░░░░░░░░░░░░</code> <br> <small>614 Mbps ±8%</small></td>
+    <td><code>████████████████</code> <br> <small><b>55.17 Gbps</b> ±0.3% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>30 Gbps</b> ±2.5% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>5.48 Gbps</b> ±1.4% &#127775;</small></td>
   </tr>
   <tr>
     <td>xxh3</td>
-    <td><code>████████░░░░░░░░</code> <br> <small>26.53 Gbps ±0.2% &#128315;2.07x</small></td>
-    <td><code>████████████████</code> <br> <small>22.83 Gbps ±2% &#128315;1.02x</small></td>
-    <td><code>████████████████</code> <br> <small><b>5.44 Gbps</b> ±7.2% &#128314;8.86x</small></td>
+    <td><code>████████░░░░░░░░</code> <br> <small>26.25 Gbps ±0.2% &#128315;2.1x</small></td>
+    <td><code>████████████░░░░</code> <br> <small>23.27 Gbps ±0.9% &#128315;1.29x</small></td>
+    <td><code>████████████████</code> <br> <small>5.46 Gbps ±3.8% &#128315;1x</small></td>
   </tr>
   <tr>
     <td>XXH128</td>
     <td>hashlib</td>
-    <td><code>████████████████</code> <br> <small><b>54.86 Gbps</b> ±0.2% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>22.51 Gbps</b> ±3.2% &#127775;</small></td>
-    <td><code>████████████████</code> <br> <small><b>590 Mbps</b> ±7.2% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>55.03 Gbps</b> ±0.3% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>28.02 Gbps</b> ±0.8% &#127775;</small></td>
+    <td><code>████████████████</code> <br> <small><b>3.17 Gbps</b> ±2.2% &#127775;</small></td>
   </tr>
   <tr>
     <td>Rapidhash</td>
