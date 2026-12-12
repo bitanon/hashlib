@@ -20,6 +20,7 @@ class _MD5 extends BlockHashBase {
   final String name = 'MD5';
 
   @override
+  @pragma('vm:prefer-inline')
   MD5Hash createSink() => MD5Hash();
 }
 
