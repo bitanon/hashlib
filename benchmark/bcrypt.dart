@@ -56,7 +56,8 @@ void main(List<String> args) => runMain(args, () async {
         {
           'bcrypt': (s) => [
                 HashlibBenchmark(s),
-                unless(s == BcryptSecurity.strong, 'bcrypt',
+                // package:bcrypt rejects a cost below 4, as `test` has
+                unless(s.nb < 4 || s == BcryptSecurity.strong, 'bcrypt',
                     () => BcryptPackageBenchmark(s)),
               ],
         },
