@@ -25,6 +25,13 @@ A pure-Dart library of secure hash functions, checksums, MACs, key-derivation
 functions, OTP generators, and secure random — a broad, fast, dependency-light
 toolbox that runs everywhere Dart does.
 
+- MD5, SHA-1, SHA-2, SHA-3, BLAKE2, BLAKE3, xxHash and more hash families
+- HMAC and Poly1305 message authentication
+- Argon2, scrypt, bcrypt and PBKDF2 password hashing, plus HKDF
+- HOTP and TOTP one-time codes
+- Secure random bytes and UUIDs
+- Pure Dart for the VM, Flutter and the web, with one dependency
+
 `hashlib` is the middle layer of a three-package family:
 
 <p align="center">
