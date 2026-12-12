@@ -1,9 +1,9 @@
 # Benchmark: notes for hashlib
 
 Read with the shared `benchmark` skill
-(<https://github.com/bitanon/agent-skills/blob/main/skills/benchmark/SKILL.md>,
-or `../agent-skills/skills/benchmark/SKILL.md`). These notes win where the
-two disagree.
+(<https://github.com/bitanon/agent-skills/blob/main/plugins/dart/skills/benchmark/SKILL.md>,
+or `../agent-skills/plugins/dart/skills/benchmark/SKILL.md`). These notes win
+where the two disagree.
 
 ## Adding a benchmark
 

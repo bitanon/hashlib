@@ -1,9 +1,9 @@
 # Testing: notes for hashlib
 
 Read with the shared `testing` skill
-(<https://github.com/bitanon/agent-skills/blob/main/skills/testing/SKILL.md>,
-or `../agent-skills/skills/testing/SKILL.md`). These notes add only what it
-cannot know, and win where the two disagree.
+(<https://github.com/bitanon/agent-skills/blob/main/plugins/dart/skills/testing/SKILL.md>,
+or `../agent-skills/plugins/dart/skills/testing/SKILL.md`). These notes add only
+what it cannot know, and win where the two disagree.
 
 ## Layout
 

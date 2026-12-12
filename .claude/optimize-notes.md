@@ -1,9 +1,9 @@
 # Optimize: notes for hashlib
 
 Read with the shared `optimize` skill, whose sections these notes refer to
-(<https://github.com/bitanon/agent-skills/blob/main/skills/optimize/SKILL.md>,
-or `../agent-skills/skills/optimize/SKILL.md`). These notes win where the
-two disagree.
+(<https://github.com/bitanon/agent-skills/blob/main/plugins/dart/skills/optimize/SKILL.md>,
+or `../agent-skills/plugins/dart/skills/optimize/SKILL.md`). These notes win
+where the two disagree.
 
 - **Measure** with the `benchmark` skill: `benchmark/<algo>.dart` at 2 MB,
   1 KB and 10 B; one suite group quickly with

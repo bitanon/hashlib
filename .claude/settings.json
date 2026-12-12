@@ -1,6 +1,6 @@
 {
   "enabledPlugins": {
-    "bitanon@bitanon": true
+    "bitanon-dart@bitanon": true
   },
   "extraKnownMarketplaces": {
     "bitanon": {

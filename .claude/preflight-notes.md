@@ -1,9 +1,9 @@
 # Preflight: notes for hashlib
 
 Read with the shared `preflight` skill
-(<https://github.com/bitanon/agent-skills/blob/main/skills/preflight/SKILL.md>,
-or `../agent-skills/skills/preflight/SKILL.md`). These notes win where the
-two disagree.
+(<https://github.com/bitanon/agent-skills/blob/main/plugins/dart/skills/preflight/SKILL.md>,
+or `../agent-skills/plugins/dart/skills/preflight/SKILL.md`). These notes win
+where the two disagree.
 
 ## Commands
 
