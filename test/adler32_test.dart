@@ -150,4 +150,13 @@ void main() {
       expectInputTypesAgree((b) => adler32.convert(b).hex());
     });
   });
+
+  group('Adler-32 rejection', () {
+    test('\$process rejects a range past the end of the chunk', () {
+      expect(
+          () => adler32.createSink().$process(Uint8List(4), 0, 5),
+          throwsWith<RangeError>(
+              'RangeError (end): Invalid value: Not in inclusive range 0..4: 5'));
+    });
+  });
 }

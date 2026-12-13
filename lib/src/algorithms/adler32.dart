@@ -40,6 +40,8 @@ final class Adler32Hash extends HashDigestSink {
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    // [_update] reads [chunk] without bounds checks
+    RangeError.checkValidRange(start, end, chunk.length);
     final v = _update(a, b, chunk, start, end);
     a = v & 0xFFFF;
     b = v >>> 16;
@@ -69,7 +71,10 @@ int adler32Code(List<int> input) => _update(1, 0, input, 0, input.length);
 /// `y * 65536 + x`: the Adler-32 value, as both stay below 65521.
 @pragma('vm:prefer-inline')
 @pragma('dart2js:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _update(int x, int y, List<int> chunk, int start, int end) {
+  // In range: callers pass 0 <= [start] <= [end] <= [chunk].length, and
+  // every read is below [n], which is at most [end].
   int n;
   if (chunk is Uint8List) {
     // bytes need no mask; eight per step

@@ -301,6 +301,8 @@ final class CRC16ReverseHash extends CRC16Hash {
     // One call per table type, so each inlined loop indexes one list class
     final builtin = _builtin;
     if (builtin != null) {
+      // [_updateReflected8005] reads [chunk] without bounds checks
+      RangeError.checkValidRange(start, end, chunk.length);
       _crc = _updateReflected8005(_crc, chunk, start, end);
     } else {
       _crc = _updateReflected(_crc, table, chunk, start, end);
@@ -386,7 +388,10 @@ int _updateNormal(
 /// with the built-in tables.
 @pragma('vm:prefer-inline')
 @pragma('dart2js:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _updateReflected8005(int crc, List<int> chunk, int start, int end) {
+  // In range: callers pass 0 <= [start] <= [end] <= [chunk].length, and
+  // [_Crc16.tables] has 2048 entries.
   // Slicing-by-8: one lookup per byte of an 8-byte word, all independent
   final t = _Crc16.tables;
   for (; start + 8 <= end; start += 8) {

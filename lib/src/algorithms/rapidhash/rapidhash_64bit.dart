@@ -127,7 +127,12 @@ final class RapidhashSink extends BlockHashSink {
       _rounds(_words, _tail >>> 3, 1);
 
   /// Runs [count] blocks of the bulk loop from [data] at word [offset].
+  @pragma('vm:unsafe:no-bounds-checks')
   void _rounds(Uint64List data, int offset, int count) {
+    // In range: [count] blocks of 14 words follow [offset] in [data]:
+    // [$update] passes the one block at word 2 of the 16 in [_words], and
+    // [$process] whole blocks of a view in place, at least one byte short
+    // of its end.
     int h0, h1, h2, h3, h4, h5, h6, l;
     h0 = _h0;
     h1 = _h1;

@@ -292,5 +292,13 @@ void main() {
         });
       }
     });
+
+    // The VM checks the stripe count, and the 32-bit code reads its buffer
+    // through a ByteData, which checks each read.
+    test('A sink rejects a position past its buffer', () {
+      final sink = XXH3().createSink()..add(Uint8List(300));
+      sink.pos = 2000;
+      expect(sink.digest, throwsRangeError);
+    });
   });
 }

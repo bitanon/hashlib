@@ -151,10 +151,11 @@ const int _braidInput = 64;
 /// The register [v] advanced by 8 zero bytes: one slicing-by-8 step over the
 /// tables [t]. Each byte is taken by a pair of shifts, which compiles to
 /// fewer instructions on the VM than a shift and a mask. The lookups are
-/// XORed as a tree, three deep instead of a chain of seven, and the one at
-/// 0x700 goes first: its bounds check covers the others.
+/// XORed as a tree, three deep instead of a chain of seven.
 @pragma('vm:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _ecma8(Int64List t, int v) =>
+    // In range: [t] has 2048 entries, and each row adds at most 255.
     ((t[0x700 + ((v << 56) >>> 56)] ^ t[0x600 + ((v << 48) >>> 56)]) ^
         (t[0x500 + ((v << 40) >>> 56)] ^ t[0x400 + ((v << 32) >>> 56)])) ^
     ((t[0x300 + ((v << 24) >>> 56)] ^ t[0x200 + ((v << 16) >>> 56)]) ^
@@ -162,14 +163,19 @@ int _ecma8(Int64List t, int v) =>
 
 /// The register [crc] after it takes in the byte [x], over the tables [t].
 @pragma('vm:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _ecma1(Int64List t, int crc, int x) =>
+    // In range: [t] has 2048 entries.
     t[((crc ^ x) << 56) >>> 56] ^ (crc >>> 8);
 
 /// The register [crc] after it takes in `chunk[start..end)`, fewer than 8
 /// bytes, over the tables [t]: in steps of 4, 2 and 1 bytes, each byte of a
 /// step looked up in the table of its distance from the end of the step.
 @pragma('vm:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _ecmaTail(Int64List t, int crc, Uint8List chunk, int start, int end) {
+  // In range: callers pass 0 <= [start] <= [end] <= [chunk].length, and
+  // [t] has 2048 entries.
   if (start + 4 <= end) {
     crc ^= (chunk[start + 3] << 24) |
         (chunk[start + 2] << 16) |
@@ -197,7 +203,9 @@ int _ecmaTail(Int64List t, int crc, Uint8List chunk, int start, int end) {
 /// from its bytes; else each word is one little-endian read through a
 /// [ByteData].
 @pragma('vm:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _ecmaBytes(Int64List t, int crc, Uint8List chunk, int start, int end) {
+  // In range: callers pass 0 <= [start] <= [end] <= [chunk].length.
   if (end - start < 16) {
     if (start + 8 <= end) {
       crc ^= (chunk[start + 7] << 56) |
@@ -469,7 +477,9 @@ void _double(Int64List b, int k, int n, int x) {
 /// The register [v] advanced by 32 zero bytes, over the braid tables [b],
 /// as a tree like [_ecma8].
 @pragma('vm:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _braid8(Int64List b, int v) =>
+    // In range: [b] has 2048 entries, and each row adds at most 255.
     ((b[0x700 + (v >>> 56)] ^ b[0x600 + ((v << 8) >>> 56)]) ^
         (b[0x500 + ((v << 16) >>> 56)] ^ b[0x400 + ((v << 24) >>> 56)])) ^
     ((b[0x300 + ((v << 32) >>> 56)] ^ b[0x200 + ((v << 40) >>> 56)]) ^

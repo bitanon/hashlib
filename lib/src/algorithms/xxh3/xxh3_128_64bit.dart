@@ -195,7 +195,18 @@ final class XXH3Sink128bit extends BlockHashSink {
 
   /// Accumulates [stripes] stripes of [data] from word [offset], then
   /// scrambles the accumulators if [scramble] is set (after a full block).
+  @pragma('vm:unsafe:no-bounds-checks')
   void _accumulate(Uint64List data, int offset, int stripes, bool scramble) {
+    // In range: the check leaves [stripes] at most [rounds] ([$finalize]
+    // derives it from [pos], a public field), and every caller passes an
+    // [offset] with [stripes] stripes of 8 words after it in [data]: 0 in
+    // [qbuffer], which holds [rounds] stripes, or the start of a whole
+    // block of a view in place. [secret64] has at least [rounds] + 7 words,
+    // since the secret has [rounds] * 8 + 64 bytes or more, and
+    // [_scrambleKey] and the accumulators 8.
+    if (stripes < 0 || stripes > rounds) {
+      throw RangeError.range(stripes, 0, rounds, 'stripes');
+    }
     final s = secret64;
     final state = this.state;
     int a0, a1, a2, a3, a4, a5, a6, a7, n, l, v;

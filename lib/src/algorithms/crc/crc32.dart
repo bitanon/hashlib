@@ -256,6 +256,8 @@ final class CRC32ReverseHash extends CRC32Hash {
   @override
   void $process(List<int> chunk, int start, int end) {
     if (_builtin != null) {
+      // [_updateReflected04C11DB7] reads [chunk] without bounds checks
+      RangeError.checkValidRange(start, end, chunk.length);
       _crc = _updateReflected04C11DB7(_crc, chunk, start, end);
     } else {
       _crc = _updateReflected(_crc, table, chunk, start, end);
@@ -351,7 +353,10 @@ int _updateReflected(
 /// `chunk[start..end)`, with the built-in tables.
 @pragma('vm:prefer-inline')
 @pragma('dart2js:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _updateReflected04C11DB7(int crc, List<int> chunk, int start, int end) {
+  // In range: callers pass 0 <= [start] <= [end] <= [chunk].length, and
+  // [_Crc32.tables] has 2048 entries.
   if (!_isJS && chunk is Uint8List && end - start > 72) {
     return _chorba(chunk, start, end, crc);
   }
@@ -384,7 +389,9 @@ const bool _isJS = identical(1, 1.0);
 /// tables [t].
 @pragma('vm:prefer-inline')
 @pragma('dart2js:prefer-inline')
+@pragma('vm:unsafe:no-bounds-checks')
 int _slice4(Uint32List t, int v) =>
+    // In range: callers pass a 32-bit [v], and [t] has 2048 entries.
     t[0x300 + (v & 0xFF)] ^
     t[0x200 + ((v >>> 8) & 0xFF)] ^
     t[0x100 + ((v >>> 16) & 0xFF)] ^
@@ -398,7 +405,14 @@ int _slice4(Uint32List t, int v) =>
 ///
 /// From "Chorba: A novel CRC32 implementation" (Sam Russell, 2024,
 /// arXiv:2412.16398), as in package:archive 4.7.
+@pragma('vm:unsafe:no-bounds-checks')
 int _chorba(Uint8List chunk, int start, int end, int crc) {
+  // In range: the caller passes 0 <= [start] and [start] + 72 < [end] <=
+  // [chunk].length, and [t] has 2048 entries. [data] ends at the last whole
+  // word at or before byte [end] of [chunk]. Word [j] starts at byte [i],
+  // and each read of k words from [j] needs [i] + 8k <= [end]: the loop
+  // reads 4 while [i] + 72 < [end], which leaves [end] - [i] > 40 for the 5
+  // after it, and the tail reads 1 while [i] + 8 <= [end].
   // Bytes through the table until the input is 8-byte aligned, so that the
   // rest is read as words through a view of its buffer from byte 0. At most
   // 7 bytes go, leaving more than 65: the tail below needs 40.

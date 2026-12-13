@@ -1,13 +1,19 @@
 # _next_
 
-SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool and Streebog are faster on
-the VM.
+SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool, Streebog, XXH3, rapidhash,
+Adler-32 and the common CRCs are faster on the VM.
 
 - ⚡ **Performance**
-  - On the VM, for 10 bytes, 1 KB and 2 MB: BLAKE3 is about 1.2-1.4x
-    faster, Streebog 1.23-1.35x, Whirlpool 1.17-1.26x, SHA-1 1.1-1.17x,
-    BLAKE2s 1.05-1.17x, MD4 1.06-1.13x, SHA-224 and SHA-256 1.06-1.1x,
-    and SHA-384, SHA-512 and SHA-512/t 1.04-1.06x.
+  - On the VM, for 10 bytes, 1 KB and 2 MB: Adler-32 is about 1.14-1.64x
+    faster, BLAKE3 1.2-1.4x, Streebog 1.23-1.35x, Whirlpool 1.17-1.26x,
+    CRC-16 1.19-1.22x, CRC-32 1.12-1.23x, SHA-1 1.1-1.17x, BLAKE2s
+    1.05-1.17x, MD4 1.06-1.13x, SHA-224 and SHA-256 1.06-1.1x, CRC-64
+    1.05-1.07x, and SHA-384, SHA-512 and SHA-512/t 1.04-1.06x. The CRCs
+    gain with the reflected polynomials of their built-in tables: 0x8005
+    for CRC-16 (ARC, the default), 0x04C11DB7 for CRC-32 (IEEE, the
+    default) and ECMA-182 for CRC-64 (XZ).
+  - On the VM, for 1 KB and 2 MB: XXH3 is about 1.15-1.47x faster,
+    XXH3-128 1.13-1.43x and rapidhash 1.06-1.13x.
 
 # 4.2.0
 

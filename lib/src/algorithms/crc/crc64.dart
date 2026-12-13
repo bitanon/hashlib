@@ -300,6 +300,8 @@ final class CRC64ReverseHash extends CRC64Hash {
   void $process(List<int> chunk, int start, int end) {
     final builtin = _builtin;
     if (builtin != null) {
+      // [crc64UpdateBuiltin] reads [chunk] without bounds checks
+      RangeError.checkValidRange(start, end, chunk.length);
       crc64UpdateBuiltin(_state, builtin, chunk, start, end);
     } else {
       _updateReflected(_state, table, chunk, start, end);

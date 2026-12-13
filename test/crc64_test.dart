@@ -245,4 +245,13 @@ void main() {
       expectInputTypesAgree((b) => crc64.convert(b).hex());
     });
   });
+
+  group('CRC-64 rejection', () {
+    test('\$process rejects a range past the end of the chunk', () {
+      expect(
+          () => crc64.createSink().$process(Uint8List(4), 0, 5),
+          throwsWith<RangeError>(
+              'RangeError (end): Invalid value: Not in inclusive range 0..4: 5'));
+    });
+  });
 }
