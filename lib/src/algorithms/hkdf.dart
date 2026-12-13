@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 import 'package:hashlib/src/core/mac_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 /// HMAC-based Extract-and-Expand Key Derivation Function (HKDF), as defined
 /// in [RFC 5869][rfc].
@@ -110,16 +111,24 @@ final class HKDF extends KeyDerivatorBase {
       sink.add(info);
       counter[0] = i;
       sink.add(counter);
-      block = sink.digest().bytes;
+      wipe(block);
+      block = sink.$finalize();
       for (j = 0; j < block.length && k < derivedKeyLength; j++, k++) {
         result[k] = block[j];
       }
     }
+    wipe(block);
+    sink.dispose();
     return HashDigest(result);
   }
 
   /// Derives [derivedKeyLength] bytes of output keying material from the
   /// input keying material [ikm] by running [extract] then [expand].
   @override
-  HashDigest convert(List<int> ikm) => expand(extract(ikm).bytes);
+  HashDigest convert(List<int> ikm) {
+    final prk = extract(ikm).bytes;
+    final okm = expand(prk);
+    wipe(prk);
+    return okm;
+  }
 }

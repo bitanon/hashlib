@@ -19,35 +19,71 @@ abstract class HashDigestSink implements Sink<List<int>> {
   /// The message digest, set by the first [digest] call; `null` while open.
   HashDigest? _digest;
 
-  /// Returns true if the sink is closed, false otherwise
-  bool get closed => _digest != null;
+  /// Whether [dispose] was called.
+  bool _disposed = false;
+
+  /// Returns true if the sink is closed or disposed, false otherwise
+  @pragma('vm:prefer-inline')
+  bool get closed => _disposed || _digest != null;
 
   /// The length of generated hash in bytes
   int get hashLength;
 
   /// Resets the current state to start from fresh state
+  ///
+  /// Throws a [StateError] if the sink is disposed.
   void reset() {
+    if (_disposed) {
+      throw StateError('The sink is disposed');
+    }
     _digest = null;
+  }
+
+  /// Zeroes the buffers and state of this sink, and the copies of a key it
+  /// holds, then makes it unusable: [add], [digest], [close] and [reset]
+  /// throw a [StateError] after it. Calling it again does nothing more.
+  ///
+  /// Call it when the sink has hashed a secret, so the bytes do not stay in
+  /// memory until it is reused. A [HashDigest] already returned is not
+  /// changed, nor are the lists passed to [add]. Zeroing is best effort:
+  /// the copies the garbage collector made of a buffer are out of reach.
+  void dispose() {
+    _disposed = true;
   }
 
   /// Adds [data] to the message-digest: only the bytes from [start] up to,
   /// but not including, [end] when they are given.
   ///
-  /// Throws a [StateError] if it is called after closing the digest, and a
-  /// [RangeError] if [start] and [end] are not a valid range of [data].
+  /// Throws a [StateError] if it is called after closing the digest or
+  /// disposing the sink, and a [RangeError] if [start] and [end] are not a
+  /// valid range of [data].
   @override
+  @pragma('vm:prefer-inline')
   void add(List<int> data, [int start = 0, int? end]) {
-    if (_digest != null) {
-      throw StateError('The message-digest is already closed');
+    if (closed) {
+      throw StateError(
+        _disposed
+            ? 'The sink is disposed'
+            : 'The message-digest is already closed',
+      );
     }
-    $process(data, start, RangeError.checkValidRange(start, end, data.length));
+    $process(
+      data,
+      start,
+      RangeError.checkValidRange(start, end, data.length),
+    );
   }
 
   /// Processes a chunk of input data
   void $process(List<int> chunk, int start, int end);
 
   /// Finalizes the message-digest and returns a [HashDigest]
+  ///
+  /// Throws a [StateError] if the sink is disposed.
   HashDigest digest() {
+    if (_disposed) {
+      throw StateError('The sink is disposed');
+    }
     return _digest ??= HashDigest($finalize());
   }
 

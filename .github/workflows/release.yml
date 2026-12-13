@@ -79,9 +79,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # GitHub breaks a release's lines where its source does, so each
+      # paragraph and list item of the wrapped CHANGELOG becomes one line.
       - name: Extract release notes from CHANGELOG.md
         run: |
-          awk 'BEGIN{p=0} /^# / {if(p++) exit; next} p' CHANGELOG.md | awk 'NF' > RELEASE_NOTES.md
+          awk 'BEGIN{p=0} /^# / {if(p++) exit; next} p' CHANGELOG.md |
+            awk '
+              /^```/ { if (l != "") print l; l = ""; print; f = !f; next }
+              f { print; next }
+              /^[[:space:]]*$/ { if (l != "") print l; l = ""; print ""; next }
+              /^#/ || /^[[:space:]]*([-*+]|[0-9]+\.)[[:space:]]/ { if (l != "") print l; l = $0; next }
+              { sub(/^[[:space:]]+/, ""); l = (l == "") ? $0 : l " " $0 }
+              END { if (l != "") print l }' |
+            cat -s | sed '/./,$!d' > RELEASE_NOTES.md
 
       - name: Append changelog comparison link
         run: |

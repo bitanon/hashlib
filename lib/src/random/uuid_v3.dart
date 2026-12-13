@@ -1,7 +1,6 @@
 // Copyright (c) 2024, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:convertlib/convertlib.dart';
@@ -29,6 +28,9 @@ final class UUIDv3 {
 
   /// UUIDv3 values are created by computing an MD5 hash over a given
   /// [namespace] concatenated with the desired [name] value.
+  ///
+  /// The [name] is encoded as UTF-8, and an unpaired surrogate throws a
+  /// [FormatException].
   String generate({
     String? namespace,
     String? name,
@@ -40,7 +42,7 @@ final class UUIDv3 {
       sink.add(randomBytes(16));
     }
     if (name != null) {
-      sink.add(utf8.encode(name));
+      sink.add(toUtf8(name));
     }
     final hash = Uint32List.view(sink.digest().buffer);
     int h0 = hash[0];

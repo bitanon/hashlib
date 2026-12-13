@@ -19,6 +19,8 @@ memory after a password hash, KDF or MAC call.
     copies of a key, then makes the sink unusable (`add`, `digest`, `close`
     and `reset` throw a `StateError`). Call it after hashing a secret with
     `createSink()`. A digest already returned is not changed.
+  - `HashDigest` has `dispose()`, which zeroes its bytes: for a derived key
+    or tag that is no longer needed.
 - 🔧 **Improvements**
   - `Argon2`, `Scrypt` and `Bcrypt` zero their working memory and their
     copies of the password before they return. Until that memory was

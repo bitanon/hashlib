@@ -10,24 +10,6 @@ const int _pow32 = 0x100000000;
 /// `true` when compiled with dart2js, where an `int` is an IEEE-754 double.
 const bool _isJS = identical(1, 1.0);
 
-/// High 32 bits of the last `_mul32` product.
-int _mulHigh = 0;
-
-/// Full 32x32 -> 64 bit product of the unsigned 32-bit [a] and [b].
-///
-/// Returns the low 32 bits; the high 32 bits are left in [_mulHigh]. The
-/// product is built from 16-bit limbs so that every intermediate value stays
-/// below `2^53`, which keeps it exact on the web.
-@pragma('vm:prefer-inline')
-int _mul32(int a, int b) {
-  int a0 = a & _mask16, a1 = a >>> 16;
-  int b0 = b & _mask16, b1 = b >>> 16;
-  int m1 = a0 * b1 + a1 * b0;
-  int low = a0 * b0 + (m1 & _mask16) * 0x10000;
-  _mulHigh = (a1 * b1 + m1 ~/ 0x10000 + low ~/ _pow32) & _mask32;
-  return low & _mask32;
-}
-
 /// `(a * b) mod 2^32` of the unsigned 32-bit [a] and [b].
 @pragma('vm:prefer-inline')
 int _mulLow32(int a, int b) {
@@ -151,10 +133,18 @@ final class Uint64 {
   }
 
   /// `this *= (h << 32) | l` (mod `2^64`)
+  ///
+  /// The product of the low halves is built from 16-bit limbs, as in
+  /// [mul32].
   void mulParts(int h, int l) {
     int al = lo, ah = hi;
-    lo = _mul32(al, l);
-    hi = (_mulHigh + _mulLow32(ah, l) + _mulLow32(al, h)) & _mask32;
+    int a0 = al & _mask16, a1 = al >>> 16;
+    int b0 = l & _mask16, b1 = l >>> 16;
+    int m1 = a0 * b1 + a1 * b0;
+    int low = a0 * b0 + (m1 & _mask16) * 0x10000;
+    int high = (a1 * b1 + m1 ~/ 0x10000 + low ~/ _pow32) & _mask32;
+    lo = low & _mask32;
+    hi = (high + _mulLow32(ah, l) + _mulLow32(al, h)) & _mask32;
   }
 
   /// `this = rotr(this, n)` for `0 < n < 64`
@@ -235,17 +225,34 @@ final class Uint64 {
   /// Full 64x64 -> 128 bit product: `outLow`/`outHigh` receive the low and
   /// high 64 bits of `a * b`. The outputs may alias the inputs.
   static void mul128(Uint64 a, Uint64 b, Uint64 outLow, Uint64 outHigh) {
-    int w0, w1, w2, w3, x, y;
-    w0 = _mul32(a.lo, b.lo);
-    w1 = _mulHigh;
-    x = _mul32(a.lo, b.hi);
-    w2 = _mulHigh;
+    int w0, w1, w2, w3, x, y, m, p;
+    // Each 32x32-bit product is built from 16-bit limbs, as in [mul32].
+    final a0 = a.lo & _mask16, a1 = a.lo >>> 16;
+    final a2 = a.hi & _mask16, a3 = a.hi >>> 16;
+    final b0 = b.lo & _mask16, b1 = b.lo >>> 16;
+    final b2 = b.hi & _mask16, b3 = b.hi >>> 16;
+    // a.lo * b.lo
+    m = a0 * b1 + a1 * b0;
+    p = a0 * b0 + (m & _mask16) * 0x10000;
+    w0 = p & _mask32;
+    w1 = (a1 * b1 + m ~/ 0x10000 + p ~/ _pow32) & _mask32;
+    // a.lo * b.hi
+    m = a0 * b3 + a1 * b2;
+    p = a0 * b2 + (m & _mask16) * 0x10000;
+    x = p & _mask32;
+    w2 = (a1 * b3 + m ~/ 0x10000 + p ~/ _pow32) & _mask32;
     w1 += x;
-    x = _mul32(a.hi, b.lo);
-    w2 += _mulHigh;
+    // a.hi * b.lo
+    m = a2 * b1 + a3 * b0;
+    p = a2 * b0 + (m & _mask16) * 0x10000;
+    x = p & _mask32;
+    w2 += (a3 * b1 + m ~/ 0x10000 + p ~/ _pow32) & _mask32;
     w1 += x;
-    x = _mul32(a.hi, b.hi);
-    w3 = _mulHigh;
+    // a.hi * b.hi
+    m = a2 * b3 + a3 * b2;
+    p = a2 * b2 + (m & _mask16) * 0x10000;
+    x = p & _mask32;
+    w3 = (a3 * b3 + m ~/ 0x10000 + p ~/ _pow32) & _mask32;
     // w1 < 3 * 2^32 and w2 < 2^34: both remain exact on the web.
     y = w1 ~/ _pow32;
     w2 += x + y;
@@ -262,10 +269,17 @@ final class Uint64 {
 
   /// Full 32x32 -> 64 bit product of the unsigned 32-bit [a] and [b] into
   /// [out].
+  ///
+  /// The product is built from 16-bit limbs so that every intermediate value
+  /// stays below `2^53`, which keeps it exact on the web.
   @pragma('vm:prefer-inline')
   static void mul32(int a, int b, Uint64 out) {
-    out.lo = _mul32(a, b);
-    out.hi = _mulHigh;
+    int a0 = a & _mask16, a1 = a >>> 16;
+    int b0 = b & _mask16, b1 = b >>> 16;
+    int m1 = a0 * b1 + a1 * b0;
+    int low = a0 * b0 + (m1 & _mask16) * 0x10000;
+    out.lo = low & _mask32;
+    out.hi = (a1 * b1 + m1 ~/ 0x10000 + low ~/ _pow32) & _mask32;
   }
 
   /// Reverses the byte order of the unsigned 32-bit [x].

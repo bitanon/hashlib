@@ -6,12 +6,13 @@ import 'dart:typed_data';
 import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 import 'package:hashlib/src/core/mac_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/random.dart';
 
 import 'security.dart';
 
-int _defaultKeyLength = 24;
-int _defaultSaltLength = 16;
+const int _defaultKeyLength = 24;
+const int _defaultSaltLength = 16;
 
 /// This is an implementation of Password Based Key Derivation Algorithm,
 /// PBKDF2 derived from [RFC-8018][rfc], which internally uses a MAC based
@@ -114,7 +115,7 @@ final class PBKDF2 extends KeyDerivatorBase {
       sink.reset();
       sink.add(salt);
       sink.add([i >>> 24, i >>> 16, i >>> 8, i]);
-      hash = sink.digest().bytes;
+      hash = sink.$finalize();
 
       // For storing the combined XORs
       block = hash;
@@ -123,18 +124,23 @@ final class PBKDF2 extends KeyDerivatorBase {
       for (t = 1; t < iterations; ++t) {
         sink.reset();
         sink.add(hash);
-        hash = sink.digest().bytes;
+        if (t > 1) wipe(hash);
+        hash = sink.$finalize();
 
         for (j = 0; j < hash.length; ++j) {
           block[j] ^= hash[j];
         }
       }
 
+      if (!identical(hash, block)) wipe(hash);
+
       // Append the hash to the result
-      for (j = 0; j < hash.length && k < derivedKeyLength; ++j, ++k) {
+      for (j = 0; j < block.length && k < derivedKeyLength; ++j, ++k) {
         result[k] = block[j];
       }
+      wipe(block);
     }
+    sink.dispose();
 
     return HashDigest(result);
   }

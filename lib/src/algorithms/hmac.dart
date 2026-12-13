@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/mac_base.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 /// This implementation is derived from the RFC document
 /// [HMAC: Keyed-Hashing for Message Authentication][rfc2104].
@@ -37,7 +38,8 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
     final n = sink.blockLength;
 
     // Keys longer than blockLength are shortened by hashing them
-    if (key.length > n) {
+    final hashed = key.length > n;
+    if (hashed) {
       sink.add(key);
       key = sink.$finalize();
       sink.reset();
@@ -56,6 +58,7 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
       inner[i] = 0x36;
       outer[i] = 0x5c;
     }
+    if (hashed) wipe(key); // our own copy
 
     sink.add(inner);
   }
@@ -91,9 +94,20 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
 
   @override
   void reset() {
+    super.reset(); // first, so a disposed sink throws before any work
     if (_innerState == null) _saveStates();
     _startWith(_innerState, innerKey);
-    super.reset();
+  }
+
+  @override
+  void dispose() {
+    wipe(innerKey);
+    wipe(outerKey);
+    final inner = _innerState, outer = _outerState;
+    if (inner != null) wipe(inner);
+    if (outer != null) wipe(outer);
+    _sink.dispose();
+    super.dispose();
   }
 
   @override
@@ -103,9 +117,10 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
 
   @override
   Uint8List $finalize() {
-    var hash = _sink.$finalize();
+    final hash = _sink.$finalize();
     _startWith(_outerState, outerKey);
     _sink.$process(hash, 0, hash.length);
+    wipe(hash); // the inner hash; with its input, it tests a key guess
     return _sink.$finalize();
   }
 }
