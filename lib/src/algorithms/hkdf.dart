@@ -93,7 +93,7 @@ final class HKDF extends KeyDerivatorBase {
   /// HKDF-Extract: derives a pseudorandom key of [hashLength] bytes from the
   /// input keying material [ikm].
   HashDigest extract(List<int> ikm) =>
-      algo.by(salt ?? Uint8List(hashLength)).convert(ikm);
+      algo.sign(salt ?? Uint8List(hashLength), ikm);
 
   /// HKDF-Expand: derives [derivedKeyLength] bytes of output keying material
   /// from the pseudorandom key [prk].
@@ -101,7 +101,8 @@ final class HKDF extends KeyDerivatorBase {
     int i, j, k;
     Uint8List block = Uint8List(0);
     final result = Uint8List(derivedKeyLength);
-    final sink = algo.by(prk).createSink();
+    final mac = algo.by(prk);
+    final sink = mac.createSink();
     final counter = Uint8List(1);
     k = 0;
     for (i = 1; k < derivedKeyLength; i++) {
@@ -119,6 +120,7 @@ final class HKDF extends KeyDerivatorBase {
     }
     wipe(block);
     sink.dispose();
+    mac.dispose();
     return HashDigest(result);
   }
 

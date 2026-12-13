@@ -112,6 +112,15 @@ void main() {
       expect(TestKDF().verify([2, 2, 2, 2], [8, 4]), isFalse);
     });
 
+    test('verify rejects a value outside 0..255 whose low bits match', () {
+      // The derived key is [2, 2, 2]. On the web `^` keeps only the low 32
+      // bits, so 2^32 + 2 compared with `^` read as 2.
+      expect(TestKDF().verify([0x100000002, 2, 2], [8, 4]), isFalse);
+      expect(TestKDF().verify([2, 2, 0x100000002], [8, 4]), isFalse);
+      expect(TestKDF().verify([0x102, 2, 2], [8, 4]), isFalse);
+      expect(TestKDF().verify([-254, 2, 2], [8, 4]), isFalse);
+    });
+
     test('verify reads every byte when the first byte differs', () {
       // Constant time: an early exit would read only the first byte.
       final key = CountingList([9, 2, 2]);

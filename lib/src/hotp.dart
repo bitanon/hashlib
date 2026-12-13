@@ -3,6 +3,7 @@
 
 import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/key_copy.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/core/otpauth.dart';
 import 'package:hashlib/src/core/wipe.dart';
@@ -52,8 +53,12 @@ class HOTP extends OTPAuth {
   /// The underlying MAC algorithm
   final MACHashBase algo;
 
-  /// The secret key
-  final List<int> secret;
+  final KeyCopy _secret;
+
+  /// The secret key: this object's own copy, which [dispose] zeroes.
+  ///
+  /// Throws a [StateError] after [dispose].
+  List<int> get secret => _secret.bytes;
 
   /// The counter value
   final List<int> counter;
@@ -78,11 +83,15 @@ class HOTP extends OTPAuth {
   /// bytes (20 recommended). Shorter ones are accepted, as some services
   /// issue them, but are easier to guess.
   ///
+  /// The instance keeps its own copies of [secret], so a later change to
+  /// [secret] does not change its codes. [dispose] zeroes the copies, never
+  /// [secret].
+  ///
   /// Throws:
   /// - [ArgumentError] if [digits] is not between 4 and 10, or the digest of
   ///   [algo] is shorter than 19 bytes.
   HOTP(
-    this.secret, {
+    List<int> secret, {
     int digits = 6,
     required this.counter,
     BlockHashBase algo = sha1,
@@ -90,6 +99,7 @@ class HOTP extends OTPAuth {
     String? issuer,
   })  : _max = _modulusFor(digits),
         algo = HMAC(_checkLength(algo)).by(secret),
+        _secret = KeyCopy(secret),
         super(
           digits,
           label: label,
@@ -106,6 +116,14 @@ class HOTP extends OTPAuth {
         (digest[offset + 3] & 0xFF);
     wipe(digest);
     return dbc % _max;
+  }
+
+  /// Zeroes this object's copies of the [secret] and makes it unusable:
+  /// later calls to [value], [secret] and [uri] throw a [StateError].
+  /// Calling it again does nothing more.
+  void dispose() {
+    _secret.dispose();
+    algo.dispose();
   }
 
   /// The [Key Uri Format][kuf] URI for this generator, which authenticator

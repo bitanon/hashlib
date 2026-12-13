@@ -20,9 +20,20 @@ abstract class MACSinkBase extends HashDigestSink {
 ///
 /// Every method here that makes its own sink disposes it before returning,
 /// so the sink's copies of the key and the message are zeroed. A sink from
-/// [createSink] is the caller's to dispose.
+/// [createSink] is the caller's to dispose, and so is this instance: its
+/// [dispose] zeroes the copy of the key that [MACHash.by] made.
 abstract mixin class MACHashBase<T extends HashDigestSink>
     implements HashBase<T> {
+  /// Zeroes this instance's copy of the key and makes it unusable: later
+  /// calls that need the key, such as [sign], [verify], [convert] and
+  /// [createSink], throw a [StateError]. Sinks made before keep working
+  /// until they are disposed. Calling it again does nothing more.
+  ///
+  /// An instance that holds no copy of a key is not changed: an unkeyed
+  /// hash such as `blake2b256`, or one made with a `const` constructor such
+  /// as `Poly1305(keypair)`, which keeps the caller's list.
+  void dispose() {}
+
   /// Signing the [message] using this MAC to generate a tag.
   @pragma('vm:prefer-inline')
   HashDigest sign(List<int> message) => convert(message);
@@ -107,23 +118,52 @@ abstract class MACHash<T extends HashDigestSink> {
   String get name;
 
   /// Get a [MACHashBase] instance initialized by a [key].
+  ///
+  /// The instance keeps its own copy of [key], so a later change to [key]
+  /// does not change its tags. Its [MACHashBase.dispose] zeroes that copy,
+  /// never [key]. An implementation must copy the key too: [byString]
+  /// zeroes the bytes it passes here once this returns.
   @pragma('vm:prefer-inline')
   MACHashBase<T> by(List<int> key);
 
   /// Get a [MACHashBase] instance initialized by a string [key].
   ///
   /// If [encoding] is not specified, the string is encoded as UTF-8, and an
-  /// unpaired surrogate throws a [FormatException].
-  @pragma('vm:prefer-inline')
-  MACHashBase<T> byString(String key, [Charset encoding = Charset.utf8]) =>
-      by(encoding.encode(key));
+  /// unpaired surrogate throws a [FormatException]. The encoded bytes are
+  /// zeroed once the instance has copied them; the [String] itself cannot
+  /// be.
+  MACHashBase<T> byString(String key, [Charset encoding = Charset.utf8]) {
+    final bytes = encoding.encode(key);
+    try {
+      return by(bytes);
+    } finally {
+      if (bytes is Uint8List) {
+        wipe(bytes);
+      }
+    }
+  }
 
   /// Signing the [message] using a [key] to generate a tag.
-  @pragma('vm:prefer-inline')
-  HashDigest sign(List<int> key, List<int> message) => by(key).sign(message);
+  ///
+  /// The instance it makes for [key] is disposed before it returns.
+  HashDigest sign(List<int> key, List<int> message) {
+    final mac = by(key);
+    try {
+      return mac.sign(message);
+    } finally {
+      mac.dispose();
+    }
+  }
 
   /// Verify if the [tag] is derived from the [message] using a [key].
-  @pragma('vm:prefer-inline')
-  bool verify(List<int> key, List<int> tag, List<int> message) =>
-      by(key).verify(tag, message);
+  ///
+  /// The instance it makes for [key] is disposed before it returns.
+  bool verify(List<int> key, List<int> tag, List<int> message) {
+    final mac = by(key);
+    try {
+      return mac.verify(tag, message);
+    } finally {
+      mac.dispose();
+    }
+  }
 }

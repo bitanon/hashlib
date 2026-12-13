@@ -188,6 +188,7 @@ void main() {
               .bytes),
         );
         mac.expectAllDisposed(1);
+        mac.expectInstancesDisposed(1);
         for (final out in mac.outputs) {
           _expectZero(out, 'U_j');
         }
@@ -201,6 +202,7 @@ void main() {
       final info = List.generate(10, (i) => 0xf0 + i);
       final hkdf = HKDF(mac, salt: salt, info: info, keyLength: 42);
       mac.sinks.clear(); // the factory's, keyed by nothing, to read a length
+      mac.macs.clear();
       final okm = hkdf.convert(ikm);
       // RFC 5869, test case 1
       expect(
@@ -209,9 +211,198 @@ void main() {
         '34007208d5b887185865',
       );
       mac.expectAllDisposed(2);
+      mac.expectInstancesDisposed(2);
       for (final out in mac.outputs) {
         _expectZero(out, 'PRK or T(i)');
       }
+    });
+  });
+
+  group('instances copy the key and dispose the copy', () {
+    final keyDisposed = throwsA(isA<StateError>()
+        .having((e) => e.message, 'message', 'The key is disposed'));
+
+    final macs = <String, MACHashBase Function(List<int> key)>{
+      'HMAC/SHA-256': (k) => sha256.hmac.by(k),
+      'HMAC/SHA3-256': (k) => sha3_256.hmac.by(k),
+      'BLAKE2b MAC': (k) => blake2b512.mac.by(k),
+      'BLAKE2s MAC': (k) => blake2s256.mac.by(k),
+      'BLAKE3 MAC': (k) => blake3.mac.by(k),
+      'BLAKE3 MAC of(64)': (k) => (blake3.mac.by(k) as Blake3).of(64),
+      'Poly1305': (k) => poly1305.by(k),
+      'Poly1305 pair': (k) => poly1305.pair(k.sublist(0, 16), k.sublist(16)),
+      'byString': (k) => sha256.hmac.byString(String.fromCharCodes(k)),
+    };
+
+    for (final entry in macs.entries) {
+      test('${entry.key}: keeps its own copy and dispose zeroes it', () {
+        final key = Uint8List.fromList(_key);
+        final mac = entry.value(key);
+        final expected = mac.convert(_input).bytes;
+        key[0] ^= 0xFF; // the caller changes its own key
+        final keyAfter = Uint8List.fromList(key);
+        expect(mac.convert(_input).bytes, equals(expected));
+
+        final sink = mac.createSink()..add(_input);
+        mac.dispose();
+        expect(key, equals(keyAfter), reason: "the caller's key changed");
+        // A sink made before keeps working, through a reset too.
+        expect(sink.digest().bytes, equals(expected));
+        sink.reset();
+        sink.add(_input);
+        expect(sink.digest().bytes, equals(expected));
+        sink.dispose();
+
+        expect(() => mac.convert(_input), keyDisposed);
+        expect(() => mac.sign(_input), keyDisposed);
+        expect(() => mac.verify(expected, _input), keyDisposed);
+        expect(() => mac.createSink(), keyDisposed);
+        mac.dispose(); // again: no error
+        expect(() => mac.createSink(), keyDisposed);
+      });
+    }
+
+    test('Poly1305: dispose zeroes the keypair copy', () {
+      final mac = poly1305.by(_key) as Poly1305;
+      final copy = mac.keypair;
+      expect(identical(copy, _key), isFalse);
+      mac.dispose();
+      _expectZero(copy, 'keypair copy');
+      expect(_key, isNot(everyElement(0)));
+    });
+
+    test('BLAKE3: of() gets its own copy of the key', () {
+      final mac = blake3.mac.by(_key) as Blake3;
+      final longer = mac.of(64);
+      final expected = longer.convert(_input).bytes;
+      mac.dispose();
+      expect(longer.convert(_input).bytes, equals(expected));
+      expect(() => mac.of(64), keyDisposed);
+    });
+
+    test('an instance without a copy of a key is not changed', () {
+      final key = Uint8List.fromList(_key);
+      final poly = Poly1305(key);
+      final tag = poly.convert(_input).bytes;
+      poly.dispose();
+      expect(key, equals(_key));
+      expect(poly.convert(_input).bytes, equals(tag));
+
+      final digest = blake2b512.convert(_input).bytes;
+      blake2b512.dispose();
+      blake3.dispose();
+      expect(blake2b512.convert(_input).bytes, equals(digest));
+      expect(blake3.convert(_input).bytes, isNotEmpty);
+    });
+
+    test('MACHash.sign and verify dispose the instance they make', () {
+      final hash = _RecordingMACHash();
+      final tag = hash.sign(_key, _input);
+      expect(tag.bytes, equals(sha256.hmac.by(_key).convert(_input).bytes));
+      expect(hash.verify(_key, tag.bytes, _input), isTrue);
+      expect(hash.verify(_key, Uint8List(32), _input), isFalse);
+      hash.expectInstancesDisposed(3);
+    });
+
+    test('byString zeroes the encoded key once it is copied', () {
+      for (final encoding in [Codecs.utf8, Codecs.latin1, Codecs.utf16]) {
+        final hash = _KeepingMACHash();
+        final mac = hash.byString('pässword', encoding);
+        expect(hash.seen, isNotEmpty, reason: '$encoding');
+        expect(hash.seen, everyElement(0), reason: '$encoding');
+        expect(
+          mac.convert(_input).bytes,
+          equals(sha256.hmac
+              .by(encoding.encode('pässword'))
+              .convert(_input)
+              .bytes),
+          reason: '$encoding',
+        );
+      }
+    });
+
+    test('HOTP: keeps its own copies and dispose zeroes them', () {
+      // RFC 4226, appendix D: count 1 gives 287082.
+      final secret = Uint8List.fromList('12345678901234567890'.codeUnits);
+      final counter = Uint8List(8)..[7] = 1;
+      final hotp = HOTP(secret, counter: counter);
+      expect(hotp.value(), 287082);
+      secret[0] ^= 0xFF;
+      final secretAfter = Uint8List.fromList(secret);
+      expect(hotp.value(), 287082);
+
+      final copy = hotp.secret;
+      hotp.dispose();
+      _expectZero(copy, 'secret copy');
+      expect(secret, equals(secretAfter), reason: "the caller's secret");
+      expect(() => hotp.value(), keyDisposed);
+      expect(() => hotp.secret, keyDisposed);
+      expect(() => hotp.uri, keyDisposed);
+      hotp.dispose(); // again: no error
+    });
+
+    test('TOTP: dispose zeroes the secret and closes the stream', () async {
+      final secret = Uint8List.fromList('12345678901234567890'.codeUnits);
+      final totp = TOTP(secret, period: const Duration(milliseconds: 1));
+      final done = Completer<void>();
+      totp.stream.listen((_) {}, onDone: done.complete);
+      final copy = totp.secret;
+      totp.dispose();
+      await done.future;
+      _expectZero(copy, 'secret copy');
+      expect(secret, isNot(everyElement(0)));
+      expect(() => totp.value(), keyDisposed);
+      expect(() => totp.verify(0), keyDisposed);
+      // A timer left running would call value() and fail this test.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      totp.dispose(); // again: no error
+    });
+
+    test('Argon2: keeps its own copy of the key and dispose zeroes it', () {
+      final key = Uint8List.fromList('random key'.codeUnits);
+      final argon2 = Argon2.fromSecurity(
+        Argon2Security.test,
+        hashLength: 16,
+        salt: 'some salt'.codeUnits,
+        key: key,
+      );
+      // The same known answer as argon2_test.dart's "with key".
+      const matcher = '4ad0d2f98a6e7f6e3e99c520d1813c07';
+      expect(argon2.convert('password'.codeUnits).hex(), matcher);
+      key[0] ^= 0xFF;
+      final digest = argon2.convert('password'.codeUnits);
+      expect(digest.hex(), matcher);
+
+      final copy = argon2.key!;
+      argon2.dispose();
+      _expectZero(copy, 'key copy');
+      expect(key[0], 'r'.codeUnitAt(0) ^ 0xFF, reason: "the caller's key");
+      expect(digest.hex(), matcher);
+      expect(digest.encoded(), startsWith(r'$argon2id$'));
+      expect(() => argon2.convert('password'.codeUnits), keyDisposed);
+      expect(
+          () => argon2.verify(digest.bytes, 'password'.codeUnits), keyDisposed);
+      expect(() => argon2.key, keyDisposed);
+      argon2.dispose(); // again: no error
+    });
+
+    test('Argon2 without a key is not changed by dispose', () {
+      final argon2 = Argon2.fromSecurity(Argon2Security.test,
+          hashLength: 16, salt: 'some salt'.codeUnits);
+      final expected = argon2.convert('password'.codeUnits).hex();
+      argon2.dispose();
+      expect(argon2.key, isNull);
+      expect(argon2.convert('password'.codeUnits).hex(), expected);
+    });
+
+    test('argon2id with a key disposes the instance it makes', () {
+      final key = Uint8List.fromList('random key'.codeUnits);
+      final digest = argon2id('password'.codeUnits, 'some salt'.codeUnits,
+          key: key, hashLength: 16, security: Argon2Security.test);
+      expect(digest.hex(), '4ad0d2f98a6e7f6e3e99c520d1813c07');
+      expect(key, equals('random key'.codeUnits));
+      expect(() => digest.ctx.key, keyDisposed);
+      expect(digest.encoded(), startsWith(r'$argon2id$'));
     });
   });
 }
@@ -221,12 +412,17 @@ void main() {
 final class _RecordingMACHash extends MACHash<_RecordingSink> {
   final sinks = <_RecordingSink>[];
   final outputs = <Uint8List>[];
+  final macs = <_RecordingMAC>[];
 
   @override
   String get name => 'Recording';
 
   @override
-  MACHashBase<_RecordingSink> by(List<int> key) => _RecordingMAC(key, this);
+  MACHashBase<_RecordingSink> by(List<int> key) {
+    final mac = _RecordingMAC(key, this);
+    macs.add(mac);
+    return mac;
+  }
 
   void expectAllDisposed(int count) {
     expect(sinks, hasLength(count));
@@ -234,17 +430,42 @@ final class _RecordingMACHash extends MACHash<_RecordingSink> {
       expect(sink.disposed, isTrue, reason: 'a sink was not disposed');
     }
   }
+
+  void expectInstancesDisposed(int count) {
+    expect(macs, hasLength(count));
+    for (final mac in macs) {
+      expect(mac.disposed, isTrue, reason: 'an instance was not disposed');
+    }
+  }
+}
+
+/// A [MACHash] over HMAC/SHA-256 that keeps the key list `by` was given.
+final class _KeepingMACHash extends MACHash<HMACSink<BlockHashBase>> {
+  List<int>? seen;
+
+  @override
+  String get name => 'Keeping';
+
+  @override
+  MACHashBase<HMACSink<BlockHashBase>> by(List<int> key) {
+    seen = key;
+    return sha256.hmac.by(key);
+  }
 }
 
 final class _RecordingMAC extends HashBase<_RecordingSink>
     with MACHashBase<_RecordingSink> {
   final List<int> key;
   final _RecordingMACHash record;
+  bool disposed = false;
 
   _RecordingMAC(this.key, [_RecordingMACHash? record])
       : record = record ?? _RecordingMACHash();
 
   List<Uint8List> get outputs => record.outputs;
+
+  @override
+  void dispose() => disposed = true;
 
   void expectAllDisposed(int count) => record.expectAllDisposed(count);
 

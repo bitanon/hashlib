@@ -107,7 +107,8 @@ final class PBKDF2 extends KeyDerivatorBase {
     var result = Uint8List(derivedKeyLength);
 
     // Initialize the MAC with provided password
-    var sink = algo.by(password).createSink();
+    final mac = algo.by(password);
+    var sink = mac.createSink();
 
     k = 0;
     for (i = 1; k < derivedKeyLength; i++) {
@@ -141,6 +142,7 @@ final class PBKDF2 extends KeyDerivatorBase {
       wipe(block);
     }
     sink.dispose();
+    mac.dispose();
 
     return HashDigest(result);
   }

@@ -3,7 +3,7 @@
 
 import 'dart:typed_data' show Uint8List;
 
-import 'package:convertlib/convertlib.dart' show Charset;
+import 'package:convertlib/convertlib.dart' show Charset, constantTimeEquals;
 
 import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/wipe.dart';
@@ -46,17 +46,15 @@ abstract class KeyDerivatorBase {
   /// using the current parameters.
   ///
   /// The keys are compared in constant time: the comparison does not stop at
-  /// the first mismatching byte.
+  /// the first mismatching byte. Values are compared whole on every
+  /// platform, so a value outside 0..255 in [derivedKey] never matches.
   bool verify(List<int> derivedKey, List<int> password) {
     if (derivedKey.length != derivedKeyLength) {
       return false;
     }
-    int i = 0, diff = 0;
     final other = convert(password).bytes;
-    for (; i < other.length; ++i) {
-      diff |= derivedKey[i] ^ other[i];
-    }
+    final ok = constantTimeEquals(derivedKey, other);
     wipe(other);
-    return diff == 0;
+    return ok;
   }
 }

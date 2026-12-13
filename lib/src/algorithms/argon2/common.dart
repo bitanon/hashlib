@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
+import 'package:hashlib/src/core/key_copy.dart';
 import 'package:hashlib/src/random.dart';
 
 const int _slices = 4;
@@ -151,8 +152,12 @@ final class Argon2Context {
   /// Salt (16 bytes recommended for password hashing)
   final List<int> salt;
 
-  /// Optional key
-  final List<int>? key;
+  final KeyCopy? _key;
+
+  /// Optional key: this context's own copy, which [dispose] zeroes.
+  ///
+  /// Throws a [StateError] after [dispose].
+  List<int>? get key => _key?.bytes;
 
   /// Optional arbitrary additional data
   final List<int>? personalization;
@@ -184,9 +189,10 @@ final class Argon2Context {
     required this.segments,
     required this.columns,
     required this.blocks,
-    required this.key,
+    required KeyCopy? key,
     required this.personalization,
-  }) : midSlice = slices ~/ 2;
+  })  : _key = key,
+        midSlice = slices ~/ 2;
 
   /// Creates a context for Argon2 password hashing
   ///
@@ -199,7 +205,8 @@ final class Argon2Context {
   /// - [salt] Salt (16 bytes recommended for password hashing). If absent, a
   ///   64 bytes random salt is generated.
   /// - [hashLength] Desired number of returned bytes. Default: 32.
-  /// - [key] Additional key.
+  /// - [key] Additional key. The context keeps its own copy, which
+  ///   [dispose] zeroes; [key] itself is never changed.
   /// - [personalization] Arbitrary additional data.
   /// - [version] Algorithm version; Default: `Argon2Version.v13`,
   /// - [type] Argon2 type; Default: `Argon2Type.argon2id`.
@@ -259,10 +266,15 @@ final class Argon2Context {
       columns: columns,
       segments: segments,
       blocks: blocks,
-      key: key,
+      key: key == null ? null : KeyCopy(key),
       personalization: personalization,
     );
   }
+
+  /// Zeroes this context's copy of the [key], if it has one: later uses of
+  /// the key throw a [StateError]. A context without a key is not changed.
+  /// Calling it again does nothing more.
+  void dispose() => _key?.dispose();
 
   /// Creates an [Argon2Context] instance from an encoded PHC-compliant string.
   ///

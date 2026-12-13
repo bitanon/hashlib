@@ -4,6 +4,7 @@
 import 'package:convertlib/convertlib.dart' show Charset, toUtf8;
 import 'package:hashlib/src/algorithms/blake3.dart';
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/key_copy.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
 export 'algorithms/blake3.dart' show Blake3Hash;
@@ -29,7 +30,7 @@ final class Blake3 extends BlockHashBase<Blake3Hash>
   /// The output length in bytes.
   final int outputLength;
 
-  final List<int>? _key;
+  final KeyCopy? _key;
   final List<int>? _context;
 
   @override
@@ -45,7 +46,10 @@ final class Blake3 extends BlockHashBase<Blake3Hash>
   /// Gets an instance with the same mode and an output of [outputLength]
   /// bytes. BLAKE3 can produce output of any length; shorter outputs are
   /// prefixes of longer ones.
-  Blake3 of(int outputLength) => Blake3._(outputLength, _key, _context, name);
+  ///
+  /// A keyed instance gets its own copy of the key.
+  Blake3 of(int outputLength) => Blake3._(
+      outputLength, _key == null ? null : KeyCopy(_key!.bytes), _context, name);
 
   /// Gets the keyed hashing mode (a MAC) with this output length.
   Blake3MAC get mac => Blake3MAC(outputLength);
@@ -62,13 +66,18 @@ final class Blake3 extends BlockHashBase<Blake3Hash>
   @override
   Blake3Hash createSink() {
     if (_key != null) {
-      return Blake3Hash.keyed(_key!, outputLength);
+      return Blake3Hash.keyed(_key!.bytes, outputLength);
     }
     if (_context != null) {
       return Blake3Hash.deriveKey(_context!, outputLength);
     }
     return Blake3Hash(outputLength);
   }
+
+  /// Zeroes the copy of the key made by [Blake3MAC.by]; see
+  /// [MACHashBase.dispose].
+  @override
+  void dispose() => _key?.dispose();
 }
 
 /// The keyed hashing mode of [Blake3], a MAC with a 32-byte key.
@@ -86,7 +95,7 @@ final class Blake3MAC extends MACHash<Blake3Hash> {
   @override
   @pragma('vm:prefer-inline')
   MACHashBase<Blake3Hash> by(List<int> key) =>
-      Blake3._(outputLength, key, null, name);
+      Blake3._(outputLength, KeyCopy(key), null, name);
 }
 
 /// Generates a 256-bit BLAKE3 hash in hexadecimal.

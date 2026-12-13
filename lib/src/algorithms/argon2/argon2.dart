@@ -64,7 +64,9 @@ final class Argon2 extends KeyDerivatorBase {
   /// Salt (16 bytes recommended for password hashing)
   List<int> get salt => _ctx.salt;
 
-  /// Optional key
+  /// Optional key: this instance's own copy, which [dispose] zeroes.
+  ///
+  /// Throws a [StateError] after [dispose].
   List<int>? get key => _ctx.key;
 
   /// Optional arbitrary additional data
@@ -83,6 +85,13 @@ final class Argon2 extends KeyDerivatorBase {
   /// Generate an Argon2 encoded string from a [password]
   String encode(List<int> password) => convert(password).encoded();
 
+  /// Zeroes this instance's copy of the [key], if it has one: later calls
+  /// that need the key, such as [convert] and [verify], throw a
+  /// [StateError]. An instance without a key is not changed. A digest made
+  /// before keeps its bytes and its [Argon2HashDigest.encoded] string.
+  /// Calling it again does nothing more.
+  void dispose() => _ctx.dispose();
+
   const Argon2._(this._ctx);
 
   /// Creates an [Argon2] instance from the given configuration.
@@ -95,7 +104,8 @@ final class Argon2 extends KeyDerivatorBase {
   /// - [iterations] is the number of passes over the memory.
   /// - [hashLength] is the desired number of output bytes.
   /// - [salt] is the optional salt (nonce).
-  /// - [key] is the optional secret key.
+  /// - [key] is the optional secret key. The instance keeps its own copy,
+  ///   which [dispose] zeroes; [key] itself is never changed.
   /// - [personalization] is the optional associated data.
   factory Argon2({
     Argon2Type type = Argon2Type.argon2id,

@@ -144,6 +144,14 @@ void argon2() {
       'Argon2Context.fromEncoded over maxParallelism',
       () => Argon2Context.fromEncoded(fromCrypt(encoded),
           maxParallelism: test.p - 1));
+
+  // dispose zeroes the copy of the key; then the key cannot be used
+  final keyed = Argon2.fromSecurity(test, salt: iv, key: [1, 2])..dispose();
+  checkThrows<StateError>('Argon2 dispose', () => keyed.convert(pw));
+  final keyedCtx = Argon2Context(
+      iterations: 1, parallelism: 1, memorySizeKB: 8, salt: iv, key: [1, 2])
+    ..dispose();
+  checkThrows<StateError>('Argon2Context dispose', () => keyedCtx.key);
 }
 
 void bcryptApi() {

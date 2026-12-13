@@ -26,6 +26,7 @@ final class TOTP extends HOTP {
   int _timeDelta = 0;
   final int _periodMS;
   final _controller = StreamController<int>.broadcast();
+  Timer? _timer; // the [stream]'s, while it has listeners
 
   /// Creates an instance of the [TOTP] class with the specified parameters.
   ///
@@ -54,14 +55,13 @@ final class TOTP extends HOTP {
   })  : _periodMS = _periodMillis(period),
         super(counter: Uint8List(8)) {
     // setup stream controller
-    Timer? timer;
     _controller.onCancel = () {
-      timer?.cancel();
+      _timer?.cancel();
     };
     _controller.onListen = () {
       int d = _periodMS - (currentTime % _periodMS);
-      timer = Timer(Duration(milliseconds: d), () {
-        timer = Timer.periodic(period, (_) {
+      _timer = Timer(Duration(milliseconds: d), () {
+        _timer = Timer.periodic(period, (_) {
           _controller.sink.add(value());
         });
         _controller.sink.add(value());
@@ -140,5 +140,15 @@ final class TOTP extends HOTP {
   /// milliseconds between the actual clock and the current system clock.
   void adjustClock(int delta) {
     _timeDelta = delta;
+  }
+
+  /// Zeroes this object's copies of the [secret], closes [stream] and makes
+  /// it unusable: later calls to [value], [verify], [secret] and [uri] throw
+  /// a [StateError]. Calling it again does nothing more.
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.close();
+    super.dispose();
   }
 }

@@ -3,6 +3,7 @@
 
 import 'package:hashlib/src/algorithms/blake2/blake2s.dart';
 import 'package:hashlib/src/core/block_hash.dart';
+import 'package:hashlib/src/core/key_copy.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
 export 'algorithms/blake2/blake2s.dart' show Blake2sHash;
@@ -37,7 +38,7 @@ const Blake2s blake2s256 = Blake2s._(256 >>> 3);
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
 final class Blake2s extends BlockHashBase<Blake2sHash>
     with MACHashBase<Blake2sHash> {
-  final List<int>? _key;
+  final KeyCopy? _key;
   final List<int>? _salt;
   final List<int>? _aad;
 
@@ -74,7 +75,7 @@ final class Blake2s extends BlockHashBase<Blake2sHash>
   @override
   Blake2sHash createSink() => Blake2sHash(
         digestSize,
-        key: _key,
+        key: _key?.bytes,
         salt: _salt,
         aad: _aad,
       );
@@ -88,6 +89,11 @@ final class Blake2s extends BlockHashBase<Blake2sHash>
   /// final mac = blake2s256.mac.by(key).convert(message);
   /// ```
   Blake2sMAC get mac => Blake2sMAC(digestSize);
+
+  /// Zeroes the copy of the key made by [Blake2sMAC.by]; see
+  /// [MACHashBase.dispose].
+  @override
+  void dispose() => _key?.dispose();
 }
 
 /// A MAC generator based on Blake2s algorithm.
@@ -122,5 +128,5 @@ final class Blake2sMAC extends MACHash<Blake2sHash> {
     List<int>? salt,
     List<int>? aad,
   }) =>
-      Blake2s._(digestSize, key, salt, aad, name);
+      Blake2s._(digestSize, KeyCopy(key), salt, aad, name);
 }

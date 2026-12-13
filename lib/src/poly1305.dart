@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:hashlib/src/algorithms/poly1305/poly1305_sink.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
+import 'package:hashlib/src/core/key_copy.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 
 export 'algorithms/poly1305/poly1305_sink.dart' show Poly1305Sink;
@@ -35,7 +36,7 @@ class _Poly1305 extends MACHash<Poly1305Sink> {
   /// - [_Poly1305.pair] to input key(`r`) and secret(`s`) pair separately.
   @override
   MACHashBase<Poly1305Sink> by(List<int> keypair) =>
-      Poly1305(keypair is Uint8List ? keypair : Uint8List.fromList(keypair));
+      Poly1305._owned(KeyCopy(keypair));
 
   /// Creates a new instance of [_Poly1305] from the two halves of its
   /// keypair.
@@ -64,7 +65,7 @@ class _Poly1305 extends MACHash<Poly1305Sink> {
     var pair = Uint8List(32);
     pair.setRange(0, 16, key);
     pair.setRange(16, 32, secret);
-    return Poly1305(pair);
+    return Poly1305._owned(KeyCopy.owned(pair));
   }
 }
 
@@ -78,6 +79,10 @@ final class Poly1305 extends HashBase<Poly1305Sink>
   /// The 32-byte authentication keypair: the key `r` in the first 16 bytes,
   /// and the key `s` in the last 16.
   final Uint8List keypair;
+
+  // The copy of the keypair this instance owns, from [_Poly1305.by] or
+  // [_Poly1305.pair]; `null` for one made with the `const` constructor.
+  final KeyCopy? _copy;
 
   @override
   final String name = 'Poly1305';
@@ -97,12 +102,24 @@ final class Poly1305 extends HashBase<Poly1305Sink>
   /// Throws:
   /// - [ArgumentError] on use, if [keypair] is not 32 bytes.
   ///
+  /// The instance keeps [keypair] as given, so [dispose] does not zero it:
+  /// `poly1305.by(keypair)` makes a copy that [dispose] zeroes.
+  ///
   /// See also:
   /// - [_Poly1305.pair] to input key(`r`) and secret(`s`) pair separately.
-  const Poly1305(this.keypair);
+  const Poly1305(this.keypair) : _copy = null;
+
+  Poly1305._owned(KeyCopy copy)
+      : keypair = copy.bytes,
+        _copy = copy;
 
   @override
-  Poly1305Sink createSink() => Poly1305Sink(keypair);
+  Poly1305Sink createSink() => Poly1305Sink(_copy?.bytes ?? keypair);
+
+  /// Zeroes the copy of the keypair made by `poly1305.by` or
+  /// `poly1305.pair`; see [MACHashBase.dispose].
+  @override
+  void dispose() => _copy?.dispose();
 }
 
 /// Computes the Poly1305 MAC (message authentication code) of the given
@@ -127,4 +144,4 @@ final class Poly1305 extends HashBase<Poly1305Sink>
 /// ```
 @pragma('vm:prefer-inline')
 HashDigest poly1305auth(List<int> message, List<int> keypair) =>
-    poly1305.by(keypair).convert(message);
+    poly1305.sign(keypair, message);

@@ -58,4 +58,12 @@ Future<void> otp() async {
       () => fast.stream.first.timeout(const Duration(seconds: 3)));
   await runAsync('TOTP streamString',
       () => fast.streamString.first.timeout(const Duration(seconds: 3)));
+
+  // dispose zeroes the copies of the secret and closes the stream
+  final done = fast.stream.length;
+  fast.dispose();
+  await runAsync('TOTP dispose closes the stream', () => done);
+  checkThrows<StateError>('TOTP after dispose', () => fast.verify(0));
+  hotp.dispose();
+  checkThrows<StateError>('HOTP after dispose', () => hotp.value());
 }

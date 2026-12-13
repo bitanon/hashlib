@@ -66,4 +66,15 @@ void macs() {
   check('HMAC.algo', HMAC(sha256).algo.name, sha256.name);
   run('poly1305auth', () => poly1305auth(data, key32).hex());
   run('Poly1305.keypair', () => Poly1305(Uint8List.fromList(key32)).keypair);
+
+  // dispose zeroes the copy of the key an instance made; then it throws.
+  // `Poly1305(keypair)` keeps the caller's list, so it has nothing to zero.
+  instances.forEach((name, mac) {
+    mac.dispose();
+    if (name == 'Poly1305 class') {
+      run('$name after dispose', () => mac.convert(data).hex());
+    } else {
+      checkThrows<StateError>('$name after dispose', () => mac.convert(data));
+    }
+  });
 }

@@ -54,7 +54,8 @@ bool argon2Verify(
 /// - [salt] should be at least 8 bytes long. 16 bytes is recommended.
 /// - [security] is the parameter choice for the algorithm.
 /// - [hashLength] is the number of output bytes
-/// - [key] is an optional key bytes to use
+/// - [key] is an optional key bytes to use; the copy made of it is zeroed
+///   before this returns
 /// - [personalization] is optional additional data bytes
 Argon2HashDigest argon2d(
   List<int> password,
@@ -64,16 +65,19 @@ Argon2HashDigest argon2d(
   List<int>? personalization,
   Argon2Security security = _defaultSecurity,
 }) =>
-    Argon2(
-      salt: salt,
-      type: Argon2Type.argon2d,
-      hashLength: hashLength,
-      iterations: security.t,
-      parallelism: security.p,
-      memorySizeKB: security.m,
-      key: key,
-      personalization: personalization,
-    ).convert(password);
+    _convert(
+      Argon2(
+        salt: salt,
+        type: Argon2Type.argon2d,
+        hashLength: hashLength,
+        iterations: security.t,
+        parallelism: security.p,
+        memorySizeKB: security.m,
+        key: key,
+        personalization: personalization,
+      ),
+      password,
+    );
 
 /// Encode a password using default Argon2i algorithm
 ///
@@ -85,7 +89,8 @@ Argon2HashDigest argon2d(
 /// - [salt] should be at least 8 bytes long. 16 bytes is recommended.
 /// - [security] is the parameter choice for the algorithm.
 /// - [hashLength] is the number of output bytes
-/// - [key] is an optional key bytes to use
+/// - [key] is an optional key bytes to use; the copy made of it is zeroed
+///   before this returns
 /// - [personalization] is optional additional data bytes
 Argon2HashDigest argon2i(
   List<int> password,
@@ -95,16 +100,19 @@ Argon2HashDigest argon2i(
   List<int>? personalization,
   Argon2Security security = _defaultSecurity,
 }) =>
-    Argon2(
-      salt: salt,
-      type: Argon2Type.argon2i,
-      hashLength: hashLength,
-      iterations: security.t,
-      parallelism: security.p,
-      memorySizeKB: security.m,
-      key: key,
-      personalization: personalization,
-    ).convert(password);
+    _convert(
+      Argon2(
+        salt: salt,
+        type: Argon2Type.argon2i,
+        hashLength: hashLength,
+        iterations: security.t,
+        parallelism: security.p,
+        memorySizeKB: security.m,
+        key: key,
+        personalization: personalization,
+      ),
+      password,
+    );
 
 /// Encode a password using default Argon2id algorithm
 ///
@@ -113,7 +121,8 @@ Argon2HashDigest argon2i(
 /// - [salt] should be at least 8 bytes long. 16 bytes is recommended.
 /// - [security] is the parameter choice for the algorithm.
 /// - [hashLength] is the number of output bytes
-/// - [key] is an optional key bytes to use
+/// - [key] is an optional key bytes to use; the copy made of it is zeroed
+///   before this returns
 /// - [personalization] is optional additional data bytes
 Argon2HashDigest argon2id(
   List<int> password,
@@ -123,13 +132,25 @@ Argon2HashDigest argon2id(
   List<int>? personalization,
   Argon2Security security = _defaultSecurity,
 }) =>
-    Argon2(
-      salt: salt,
-      type: Argon2Type.argon2id,
-      hashLength: hashLength,
-      iterations: security.t,
-      parallelism: security.p,
-      memorySizeKB: security.m,
-      key: key,
-      personalization: personalization,
-    ).convert(password);
+    _convert(
+      Argon2(
+        salt: salt,
+        type: Argon2Type.argon2id,
+        hashLength: hashLength,
+        iterations: security.t,
+        parallelism: security.p,
+        memorySizeKB: security.m,
+        key: key,
+        personalization: personalization,
+      ),
+      password,
+    );
+
+/// Hashes [password] with [argon2], then zeroes its copy of the key.
+Argon2HashDigest _convert(Argon2 argon2, List<int> password) {
+  try {
+    return argon2.convert(password);
+  } finally {
+    argon2.dispose();
+  }
+}

@@ -60,7 +60,8 @@ const _seed = [
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
 /// [blake2]: https://github.com/BLAKE2/BLAKE2/blob/master/ref/blake2b-ref.c
 final class Blake2bHash extends BlockHashSink implements MACSinkBase {
-  /// The optional secret key used for keyed hashing (MAC).
+  /// The optional secret key used for keyed hashing (MAC): the sink's own
+  /// copy, which [dispose] zeroes.
   final List<int>? key;
   late int _s0, _s1, _s2, _s3, _s4, _s5, _s6, _s7;
 
@@ -79,10 +80,11 @@ final class Blake2bHash extends BlockHashSink implements MACSinkBase {
   /// For internal use only.
   Blake2bHash(
     int digestSize, {
-    this.key,
+    List<int>? key,
     List<int>? salt,
     List<int>? aad,
-  })  : hashLength = digestSize,
+  })  : key = key == null ? null : Uint8List.fromList(key),
+        hashLength = digestSize,
         derivedKeyLength = digestSize,
         super(1024 >>> 3) {
     if (digestSize < 1 || digestSize > 64) {
@@ -99,12 +101,13 @@ final class Blake2bHash extends BlockHashSink implements MACSinkBase {
     _s6 = _seed[6];
     _s7 = _seed[7];
 
-    if (key != null && key!.isNotEmpty) {
-      if (key!.length > 64) {
+    if (key != null && key.isNotEmpty) {
+      if (key.length > 64) {
+        wipe(this.key as Uint8List); // our copy, never the caller's
         throw ArgumentError('The key should not be greater than 64 bytes');
       }
       // Add key length to parameter
-      _s0 ^= key!.length << 8;
+      _s0 ^= key.length << 8;
     }
 
     if (salt != null && salt.isNotEmpty) {
@@ -162,6 +165,8 @@ final class Blake2bHash extends BlockHashSink implements MACSinkBase {
   @override
   void dispose() {
     wipe(state);
+    final key = this.key;
+    if (key is Uint8List) wipe(key);
     super.dispose();
   }
 
