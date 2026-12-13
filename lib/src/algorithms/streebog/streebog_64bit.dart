@@ -251,6 +251,7 @@ final class StreebogHash extends BlockHashSink {
   /// `out = LPS(r)` for the 512-bit value whose lanes are [r0] .. [r7],
   /// over the tables [t].
   @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
   static void _lps(
     Int64List t,
     Uint64List out,
@@ -263,6 +264,9 @@ final class StreebogHash extends BlockHashSink {
     int r6,
     int r7,
   ) {
+    // In range: [_compress], the only caller, passes the 2048 entries of
+    // the tables and an [out] of 8 lanes; each index is a byte plus a
+    // multiple of 0x100 up to 0x700.
     int b0, b1, b2, b3, b4, b5, b6, b7;
     for (int i = 0; i < 8; i++) {
       b0 = r0 & 0xFF;
@@ -288,7 +292,10 @@ final class StreebogHash extends BlockHashSink {
 
   /// The compression function: `h = g_N(h, m)` with `m` in [_m] and [n] the
   /// lowest lane of `N`.
+  @pragma('vm:unsafe:no-bounds-checks')
   void _compress(int n) {
+    // In range: [_h], [_m], [_k] and [_s] have 8 lanes, and [_ch] and [_cl]
+    // 96 entries, read below j + 8 for j up to 88.
     final h = _h, m = _m, k = _k, s = _s, t = _Streebog.tables;
     int j;
 
@@ -339,7 +346,13 @@ final class StreebogHash extends BlockHashSink {
   }
 
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // In range: the check leaves [offset] to [offset] + 63 inside [block],
+    // and [_m] has 8 lanes.
+    if (offset < 0 || offset > block.length - 64) {
+      throw RangeError.range(offset, 0, block.length - 64, 'offset');
+    }
     final m = _m;
     if (block is Uint8List) {
       for (int i = 0, j = offset; i < 8; i++, j += 8) {
@@ -357,6 +370,8 @@ final class StreebogHash extends BlockHashSink {
 
   /// Reads the little-endian 64-bit word at [i] of [block].
   @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  // In range: [$update], the only caller, leaves [i] + 7 inside [block].
   static int _word(List<int> block, int i) =>
       (block[i] & 0xFF) |
       ((block[i + 1] & 0xFF) << 8) |
@@ -370,6 +385,9 @@ final class StreebogHash extends BlockHashSink {
   /// Reads the little-endian 64-bit word at [i] of [block], whose values are
   /// bytes already.
   @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  // In range: [$update] leaves [i] + 7 inside [block], and [$finalize]
+  // passes [i] up to 56 for the 64 bytes of [buffer].
   static int _word8(Uint8List block, int i) =>
       block[i] |
       (block[i + 1] << 8) |

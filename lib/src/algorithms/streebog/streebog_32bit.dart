@@ -190,6 +190,11 @@ final class StreebogHash extends BlockHashSink {
 
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // the same check as the VM copy, which reads [block] without bounds
+    // checks
+    if (offset < 0 || offset > block.length - 64) {
+      throw RangeError.range(offset, 0, block.length - 64, 'offset');
+    }
     _load(block, offset);
     _compress(_n & 0xFFFFFFFF, _n ~/ 0x100000000);
     _n += 512;

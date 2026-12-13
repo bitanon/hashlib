@@ -151,6 +151,11 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
 
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // the same check as the VM copy, which reads [block] without bounds
+    // checks
+    if (offset < 0 || offset > block.length - 128) {
+      throw RangeError.range(offset, 0, block.length - 128, 'offset');
+    }
     int i, j;
     Uint64 w;
     final a = _a, b = _b, c = _c, d = _d;

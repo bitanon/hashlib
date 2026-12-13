@@ -99,7 +99,14 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
   }
 
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // In range: the check leaves [offset] to [offset] + 63 inside [block];
+    // [state] has 16 words, and the tables 0x800 + 10 entries: each index
+    // is a byte plus a multiple of 0x100 up to 0x700, or 0x800 + r, r < 10.
+    if (offset < 0 || offset > block.length - 64) {
+      throw RangeError.range(offset, 0, block.length - 64, 'offset');
+    }
     int m0, m1, m2, m3, m4, m5, m6, m7;
     int k0, k1, k2, k3, k4, k5, k6, k7;
     int s0, s1, s2, s3, s4, s5, s6, s7;
@@ -357,6 +364,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
 
   /// Reads the big-endian 64-bit word at [i] of [block].
   @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  // In range: [$update], the only caller, leaves [i] + 7 inside [block].
   static int _word(List<int> block, int i) =>
       ((block[i] & 0xFF) << 56) |
       ((block[i + 1] & 0xFF) << 48) |
@@ -370,6 +379,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
   /// Reads the big-endian 64-bit word at [i] of [block], whose values are
   /// bytes already.
   @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  // In range: [$update], the only caller, leaves [i] + 7 inside [block].
   static int _word8(Uint8List block, int i) =>
       (block[i] << 56) |
       (block[i + 1] << 48) |
@@ -382,7 +393,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
 
   /// XORs the 64-bit [value] into the chaining word at [i] of [state].
   @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
   void _store(int i, int value) {
+    // In range: [$update] passes [i] up to 14, and [state] has 16 words.
     state[i] ^= value >>> 32;
     state[i + 1] ^= value;
   }

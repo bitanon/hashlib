@@ -5,12 +5,15 @@
 library;
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:hashlib/src/algorithms/sha2/sha2.dart';
 import 'package:hashlib/src/algorithms/sha2/sha2_1024_32bit.dart' as web;
 import 'package:hashlib/src/algorithms/sha2/sha2_1024_64bit.dart' as native;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
+
+import '../utils.dart';
 
 // The 32-bit SHA-512 family implementation (`sha2_1024_32bit.dart`) is what
 // the web runs. It only uses 32-bit operations, so it also runs on the VM,
@@ -67,6 +70,27 @@ void main() {
       expect(web, isA<ChainingStateSink>());
       expect(native, isA<ChainingStateSink>());
       expect(web.state, native.state);
+    });
+
+    test('rejects the offsets the 64-bit implementation rejects', () {
+      final cases = {
+        (Uint8List(256), -1): 'Not in inclusive range 0..128: -1',
+        (Uint8List(256), 129): 'Not in inclusive range 0..128: 129',
+        (Uint8List(127), 0): 'Valid value range is empty: 0',
+      };
+      cases.forEach((input, message) {
+        final (block, offset) = input;
+        for (final BlockHashSink sink in [
+          webOf('SHA-512'),
+          natives['SHA-512']!()
+        ]) {
+          expect(
+              () => sink.$update(block, offset),
+              throwsWith<RangeError>(
+                  'RangeError (offset): Invalid value: $message'),
+              reason: '${sink.runtimeType} at $offset');
+        }
+      });
     });
   });
 }

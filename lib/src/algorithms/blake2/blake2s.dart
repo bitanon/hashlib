@@ -220,7 +220,11 @@ final class Blake2sHash extends BlockHashSink implements MACSinkBase {
   // }
 
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   void $update([List<int>? block, int offset = 0, bool last = false]) {
+    // In range: [sbuffer] views the 64-byte [buffer] as 16 words, and every
+    // index into it comes from a row of [_sigma]: 10 rows of 16 entries,
+    // each below 16; [state] and [_seed] have 8.
     var m = sbuffer;
     int w0, w1, w2, w3, w4, w5, w6, w7;
     int w8, w9, w10, w11, w12, w13, w14, w15;

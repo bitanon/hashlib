@@ -151,6 +151,7 @@ final class Blake3Hash extends BlockHashSink implements MACSinkBase {
   static int _rotr(int x, int n) => ((x >>> n) | (x << (32 - n))) & _mask32;
 
   /// The BLAKE3 compression function. Writes all 16 output words to [out].
+  @pragma('vm:unsafe:no-bounds-checks')
   static void _compress(
     Uint32List cv,
     int cvOffset,
@@ -160,6 +161,10 @@ final class Blake3Hash extends BlockHashSink implements MACSinkBase {
     int flags,
     Uint32List out,
   ) {
+    // In range: every caller passes 8 chaining words at [cvOffset] 0 ([_cv]
+    // or [_key]), a block of 16 words ([sbuffer] over the 64-byte [buffer],
+    // or [_block]) and the 16 words of [_out]; [_schedule] has 7 rows of
+    // 16 entries, each below 16.
     int r, s;
     int v0 = cv[cvOffset];
     int v1 = cv[cvOffset + 1];

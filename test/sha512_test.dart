@@ -2,6 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
@@ -68,6 +69,26 @@ void main() {
       tests.forEach((key, value) {
         expect(sha512sum(key), value);
       });
+    });
+  });
+
+  group('SHA-512 rejection', () {
+    // The block is read without bounds checks on the VM, so an offset that
+    // does not leave 128 bytes in it is refused before any byte is read.
+    test(r'$update throws for an offset without 128 bytes after it', () {
+      final sink = sha512.createSink();
+      expect(
+          () => sink.$update(Uint8List(256), -1),
+          throwsWith<RangeError>('RangeError (offset): Invalid value: '
+              'Not in inclusive range 0..128: -1'));
+      expect(
+          () => sink.$update(Uint8List(256), 129),
+          throwsWith<RangeError>('RangeError (offset): Invalid value: '
+              'Not in inclusive range 0..128: 129'));
+      expect(
+          () => sink.$update(Uint8List(127)),
+          throwsWith<RangeError>('RangeError (offset): Invalid value: '
+              'Valid value range is empty: 0'));
     });
   });
 

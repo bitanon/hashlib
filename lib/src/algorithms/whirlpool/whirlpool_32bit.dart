@@ -102,6 +102,11 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
 
   @override
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // the same check as the VM copy, which reads [block] without bounds
+    // checks
+    if (offset < 0 || offset > block.length - 64) {
+      throw RangeError.range(offset, 0, block.length - 64, 'offset');
+    }
     final m = _m;
     // every block sets k and s before reading them, so the three lists can
     // trade places freely

@@ -104,5 +104,26 @@ void main() {
         expect(first, _whole(native.StreebogHash(size), data));
       }
     });
+
+    test('rejects the offsets the 64-bit implementation rejects', () {
+      final cases = {
+        (Uint8List(128), -1): 'Not in inclusive range 0..64: -1',
+        (Uint8List(128), 65): 'Not in inclusive range 0..64: 65',
+        (Uint8List(63), 0): 'Valid value range is empty: 0',
+      };
+      cases.forEach((input, message) {
+        final (block, offset) = input;
+        for (final BlockHashSink sink in [
+          web.StreebogHash(64),
+          native.StreebogHash(64)
+        ]) {
+          expect(
+              () => sink.$update(block, offset),
+              throwsWith<RangeError>(
+                  'RangeError (offset): Invalid value: $message'),
+              reason: '${sink.runtimeType} at $offset');
+        }
+      });
+    });
   });
 }

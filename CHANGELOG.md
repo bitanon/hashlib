@@ -1,10 +1,13 @@
 # _next_
 
-SHA-1, SHA-224, SHA-256 and MD4 are faster on the VM.
+SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool and Streebog are faster on
+the VM.
 
 - ⚡ **Performance**
-  - On the VM, SHA-1 is about 1.1-1.17x faster, SHA-224 and SHA-256
-    1.06-1.1x and MD4 1.06-1.13x, for 10 bytes, 1 KB and 2 MB.
+  - On the VM, for 10 bytes, 1 KB and 2 MB: BLAKE3 is about 1.2-1.4x
+    faster, Streebog 1.23-1.35x, Whirlpool 1.17-1.26x, SHA-1 1.1-1.17x,
+    BLAKE2s 1.05-1.17x, MD4 1.06-1.13x, SHA-224 and SHA-256 1.06-1.1x,
+    and SHA-384, SHA-512 and SHA-512/t 1.04-1.06x.
 
 # 4.2.0
 

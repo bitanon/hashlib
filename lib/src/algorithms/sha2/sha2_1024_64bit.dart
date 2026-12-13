@@ -79,16 +79,17 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
   }
 
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // In range: the check leaves [offset] to [offset] + 127 inside [block];
+    // [chunk] has 80 words and [state] the 16 of [seed] (every subclass
+    // passes 16), both made in the constructor; [_k] has 80.
+    if (offset < 0 || offset > block.length - 128) {
+      throw RangeError.range(offset, 0, block.length - 128, 'offset');
+    }
     final w = chunk;
     final state = this.state;
     int a, b, c, d, e, f, g, h, t, x, y;
-
-    // Touching the last index lets the VM drop the bounds checks below
-    // ignore: unnecessary_statements
-    w[79];
-    // ignore: unnecessary_statements
-    state[15];
 
     // Convert the block to big-endian words. A [Uint8List] (the buffer, and
     // most input) is read through its own type: through [List] every read

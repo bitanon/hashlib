@@ -5,12 +5,15 @@
 library;
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:hashlib/src/algorithms/whirlpool/whirlpool_32bit.dart' as web;
 import 'package:hashlib/src/algorithms/whirlpool/whirlpool_64bit.dart'
     as native;
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:test/test.dart';
+
+import '../utils.dart';
 
 // The 32-bit Whirlpool implementation (`whirlpool_32bit.dart`) is what the
 // web runs. It only uses 32-bit operations, so it also runs on the VM, where
@@ -63,6 +66,27 @@ void main() {
       expect(web32, isA<ChainingStateSink>());
       expect(native64, isA<ChainingStateSink>());
       expect(web32.state, native64.state);
+    });
+
+    test('rejects the offsets the 64-bit implementation rejects', () {
+      final cases = {
+        (Uint8List(128), -1): 'Not in inclusive range 0..64: -1',
+        (Uint8List(128), 65): 'Not in inclusive range 0..64: 65',
+        (Uint8List(63), 0): 'Valid value range is empty: 0',
+      };
+      cases.forEach((input, message) {
+        final (block, offset) = input;
+        for (final BlockHashSink sink in [
+          web.WhirlpoolHash(),
+          native.WhirlpoolHash()
+        ]) {
+          expect(
+              () => sink.$update(block, offset),
+              throwsWith<RangeError>(
+                  'RangeError (offset): Invalid value: $message'),
+              reason: '${sink.runtimeType} at $offset');
+        }
+      });
     });
   });
 }

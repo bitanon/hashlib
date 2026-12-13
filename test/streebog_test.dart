@@ -218,5 +218,23 @@ void main() {
         }
       }
     });
+
+    // The block is read without bounds checks on the VM, so an offset that
+    // does not leave 64 bytes in it is refused before any byte is read.
+    test(r'$update throws for an offset without 64 bytes after it', () {
+      final sink = StreebogHash(64);
+      expect(
+          () => sink.$update(Uint8List(128), -1),
+          throwsWith<RangeError>('RangeError (offset): Invalid value: '
+              'Not in inclusive range 0..64: -1'));
+      expect(
+          () => sink.$update(Uint8List(128), 65),
+          throwsWith<RangeError>('RangeError (offset): Invalid value: '
+              'Not in inclusive range 0..64: 65'));
+      expect(
+          () => sink.$update(Uint8List(63)),
+          throwsWith<RangeError>('RangeError (offset): Invalid value: '
+              'Valid value range is empty: 0'));
+    });
   });
 }
