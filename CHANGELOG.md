@@ -1,7 +1,8 @@
 # _next_
 
 SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool, Streebog, XXH3, rapidhash,
-Adler-32, the common CRCs, Argon2 and scrypt are faster on the VM.
+Adler-32, the common CRCs, Argon2 and scrypt are faster on the VM, and
+RIPEMD and bcrypt are several times faster on the web.
 
 - ⚡ **Performance**
   - On the VM, for 10 bytes, 1 KB and 2 MB: Adler-32 is about 1.14-1.64x
@@ -16,6 +17,11 @@ Adler-32, the common CRCs, Argon2 and scrypt are faster on the VM.
     XXH3-128 1.13-1.43x and rapidhash 1.06-1.13x.
   - On the VM, at every security preset: Argon2 is about 1.09-1.23x faster
     and scrypt 1.09-1.19x.
+  - On node (dart2js), for 10 bytes, 1 KB and 2 MB: RIPEMD-160 and
+    RIPEMD-320 are about 2.5-9x faster, and RIPEMD-128 and RIPEMD-256
+    1.12-1.73x; at 10 bytes and 1 KB, SHA-384 and SHA-512 are 1.07-1.13x
+    faster and HMAC 1.06x. bcrypt is 3.4-3.8x faster at every security
+    preset, HOTP and TOTP 1.13-1.18x, and UUID v1 and v6 1.04-1.06x.
 
 # 4.2.0
 

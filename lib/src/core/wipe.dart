@@ -12,6 +12,7 @@ import 'dart:typed_data';
 /// bytes, as [_wipeBytes] does: past those limits its memmove wins, 1.55x
 /// for a 1 MiB [Uint64List].
 @pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 void wipe(TypedData data) {
   if (data is Uint8List) {
     _wipeBytes(data);

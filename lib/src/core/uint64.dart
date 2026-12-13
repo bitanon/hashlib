@@ -12,6 +12,7 @@ const bool _isJS = identical(1, 1.0);
 
 /// `(a * b) mod 2^32` of the unsigned 32-bit [a] and [b].
 @pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _mulLow32(int a, int b) {
   int a0 = a & _mask16, b0 = b & _mask16;
   int m1 = a0 * (b >>> 16) + (a >>> 16) * b0;
@@ -47,6 +48,7 @@ final class Uint64 {
 
   /// Sets both halves.
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void set(int h, int l) {
     hi = h;
     lo = l;
@@ -54,6 +56,7 @@ final class Uint64 {
 
   /// Copies the value of [other].
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void copy(Uint64 other) {
     hi = other.hi;
     lo = other.lo;
@@ -75,6 +78,7 @@ final class Uint64 {
 
   /// Reads a little-endian value from [data] at byte [offset].
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void read(ByteData data, int offset) {
     lo = data.getUint32(offset, Endian.little);
     hi = data.getUint32(offset + 4, Endian.little);
@@ -82,10 +86,12 @@ final class Uint64 {
 
   /// `this += other`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void add(Uint64 other) => addParts(other.hi, other.lo);
 
   /// `this += (h << 32) | l`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void addParts(int h, int l) {
     int s = lo + l;
     lo = s & _mask32;
@@ -94,10 +100,12 @@ final class Uint64 {
 
   /// `this -= other`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void sub(Uint64 other) => subParts(other.hi, other.lo);
 
   /// `this -= (h << 32) | l`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void subParts(int h, int l) {
     int d = lo - l;
     hi = (hi - h - (d < 0 ? 1 : 0)) & _mask32;
@@ -106,6 +114,7 @@ final class Uint64 {
 
   /// `this = ~this`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void not() {
     hi = ~hi & _mask32;
     lo = ~lo & _mask32;
@@ -113,6 +122,7 @@ final class Uint64 {
 
   /// `this = -this`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void negate() {
     not();
     addParts(0, 1);
@@ -120,6 +130,7 @@ final class Uint64 {
 
   /// `this ^= other`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void xor(Uint64 other) {
     hi ^= other.hi;
     lo ^= other.lo;
@@ -127,6 +138,7 @@ final class Uint64 {
 
   /// `this ^= (h << 32) | l`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void xorParts(int h, int l) {
     hi ^= h;
     lo ^= l;
@@ -149,6 +161,7 @@ final class Uint64 {
 
   /// `this = rotr(this, n)` for `0 < n < 64`
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void rotr(int n) => rotl(64 - n);
 
   /// `this = rotl(this, n)` for `0 < n < 64`
@@ -203,6 +216,7 @@ final class Uint64 {
 
   /// Reverses the byte order.
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void swap() {
     int t = hi;
     hi = swap32(lo);
@@ -211,6 +225,7 @@ final class Uint64 {
 
   /// Writes the value in big-endian order into [out] at [offset].
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void writeBE(Uint8List out, int offset) {
     out[offset] = hi >>> 24;
     out[offset + 1] = hi >>> 16;
@@ -273,6 +288,7 @@ final class Uint64 {
   /// The product is built from 16-bit limbs so that every intermediate value
   /// stays below `2^53`, which keeps it exact on the web.
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static void mul32(int a, int b, Uint64 out) {
     int a0 = a & _mask16, a1 = a >>> 16;
     int b0 = b & _mask16, b1 = b >>> 16;
@@ -284,6 +300,7 @@ final class Uint64 {
 
   /// Reverses the byte order of the unsigned 32-bit [x].
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static int swap32(int x) =>
       ((x << 24) & 0xff000000) |
       ((x << 8) & 0x00ff0000) |

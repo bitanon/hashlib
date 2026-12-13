@@ -135,6 +135,7 @@ final class Bcrypt extends KeyDerivatorBase {
   }
 
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static Uint32List _makeSaltKey(Uint8List salt) {
     int i, j;
     var dest = Uint32List(18);
@@ -151,6 +152,7 @@ final class Bcrypt extends KeyDerivatorBase {
   }
 
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static int _swap32(int x) =>
       ((x << 24) & 0xff000000) |
       ((x << 8) & 0x00ff0000) |
@@ -163,6 +165,7 @@ final class Bcrypt extends KeyDerivatorBase {
   /// words alternate with ([x2], [x3]). [out] may be the state that [p] and
   /// the S-boxes [s0] to [s3] are views of.
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static void _fill(
     Uint32List p,
     Uint32List s0,
@@ -215,6 +218,7 @@ final class Bcrypt extends KeyDerivatorBase {
 
   /// Feistel substitution
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static int _fsub(
     Uint32List s0,
     Uint32List s1,

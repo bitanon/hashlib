@@ -13,6 +13,7 @@ const List<int> _hex = [
 /// string: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`. Only the low 32 bits of
 /// each word are read, so the same code runs on the VM and the web.
 @pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 @pragma('vm:unsafe:no-bounds-checks')
 String $formatUuid(int a, int b, int c, int d) {
   // In range: [out] has 36 bytes, and each index into the 16 of [_hex] is

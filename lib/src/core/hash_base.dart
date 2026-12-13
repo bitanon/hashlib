@@ -23,6 +23,7 @@ abstract class HashDigestSink implements Sink<List<int>> {
 
   /// Returns true if the sink is closed or disposed, false otherwise
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   bool get closed => _disposed || _digest != null;
 
   /// The length of generated hash in bytes
@@ -58,6 +59,7 @@ abstract class HashDigestSink implements Sink<List<int>> {
   /// valid range of [data].
   @override
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void add(List<int> data, [int start = 0, int? end]) {
     if (closed) {
       throw StateError(
@@ -93,6 +95,7 @@ abstract class HashDigestSink implements Sink<List<int>> {
   /// Finalizes the message-digest. It calls [digest] method internally.
   @override
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   void close() => digest();
 }
 
@@ -112,10 +115,12 @@ abstract class HashBase<T extends HashDigestSink>
 
   /// Process the byte array [input] and returns a [HashDigest].
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   HashDigest convert(List<int> input) => (createSink()..add(input)).digest();
 
   /// Process the byte array [input] and returns a hash in hexadecimal.
   @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   String hex(List<int> input) => convert(input).hex();
 
   /// Process the [input] string and returns a [HashDigest].
