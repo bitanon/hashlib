@@ -51,7 +51,13 @@ final class SHA1Hash extends BlockHashSink implements ChainingStateSink {
   }
 
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   void $update(List<int> block, [int offset = 0, bool last = false]) {
+    // In range: the check leaves [offset] to [offset] + 63 inside [block];
+    // [chunk] has 80 words and [state] 5, both made in the constructor.
+    if (offset < 0 || offset > block.length - 64) {
+      throw RangeError.range(offset, 0, block.length - 64, 'offset');
+    }
     var w = chunk;
 
     int a, b, c, d, e;

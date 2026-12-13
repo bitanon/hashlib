@@ -82,7 +82,10 @@ final class MD4Hash extends BlockHashSink implements ChainingStateSink {
   }
 
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   void $update([List<int>? block, int offset = 0, bool last = false]) {
+    // In range: [sbuffer] views the 64-byte [buffer] as 16 words, and every
+    // [f] is below 16; [state] has 4 words and [_rc] 48.
     int a, b, c, d, e, f, g, h, t;
     var x = sbuffer;
 

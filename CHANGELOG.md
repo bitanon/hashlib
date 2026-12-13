@@ -1,3 +1,11 @@
+# _next_
+
+SHA-1, SHA-224, SHA-256 and MD4 are faster on the VM.
+
+- ⚡ **Performance**
+  - On the VM, SHA-1 is about 1.1-1.17x faster, SHA-224 and SHA-256
+    1.06-1.1x and MD4 1.06-1.13x, for 10 bytes, 1 KB and 2 MB.
+
 # 4.2.0
 
 Every `encoding` is a convertlib `Charset`, secrets are wiped after use,
