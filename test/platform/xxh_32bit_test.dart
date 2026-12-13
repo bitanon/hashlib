@@ -8,10 +8,10 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:hashlib/src/algorithms/xxh3/xxh3_128_32bit.dart' as w128;
-import 'package:hashlib/src/algorithms/xxh3/xxh3_128_64bit.dart' as n128;
-import 'package:hashlib/src/algorithms/xxh3/xxh3_64_32bit.dart' as w3;
-import 'package:hashlib/src/algorithms/xxh3/xxh3_64_64bit.dart' as n3;
+import 'package:hashlib/src/algorithms/xxh3/xxh3_32bit.dart' as w128;
+import 'package:hashlib/src/algorithms/xxh3/xxh3_64bit.dart' as n128;
+import 'package:hashlib/src/algorithms/xxh3/xxh3_32bit.dart' as w3;
+import 'package:hashlib/src/algorithms/xxh3/xxh3_64bit.dart' as n3;
 import 'package:hashlib/src/algorithms/xxh64/xxh64_32bit.dart' as w64;
 import 'package:hashlib/src/algorithms/xxh64/xxh64_64bit.dart' as n64;
 import 'package:hashlib/src/core/block_hash.dart';

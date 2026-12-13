@@ -1,47 +1,29 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:typed_data';
+part of 'xxh3_32bit.dart';
 
-import 'package:hashlib/src/core/uint64.dart';
-import 'package:hashlib/src/core/block_hash.dart';
+const int _stripeLen = 64;
+const int _midsizeMax = 240;
+const int _minSecretSize = 136;
 
-/// The stripe length in bytes.
-const int stripeLen = 64;
+const int _prime32_1 = 0x9E3779B1;
+const int _prime32_2 = 0x85EBCA77;
+const int _prime32_3 = 0xC2B2AE3D;
 
-/// The longest input hashed without the striped loop.
-const int midsizeMax = 240;
-
-/// The shortest secret accepted.
-const int minSecretSize = 136;
-
-/// The first 32-bit xxHash prime.
-const int prime32_1 = 0x9E3779B1;
-
-/// The second 32-bit xxHash prime.
-const int prime32_2 = 0x85EBCA77;
-
-/// The third 32-bit xxHash prime.
-const int prime32_3 = 0xC2B2AE3D;
 // prime64_1 = 0x9E3779B185EBCA87
-/// The high and low halves of `prime64_1 = 0x9E3779B185EBCA87`.
-const int p1h = 0x9E3779B1, p1l = 0x85EBCA87;
+const int _p1h = 0x9E3779B1, _p1l = 0x85EBCA87;
 // prime64_2 = 0xC2B2AE3D27D4EB4F
-/// The high and low halves of `prime64_2 = 0xC2B2AE3D27D4EB4F`.
-const int p2h = 0xC2B2AE3D, p2l = 0x27D4EB4F;
+const int _p2h = 0xC2B2AE3D, _p2l = 0x27D4EB4F;
 // prime64_3 = 0x165667B19E3779F9
-/// The high and low halves of `prime64_3 = 0x165667B19E3779F9`.
-const int p3h = 0x165667B1, p3l = 0x9E3779F9;
+const int _p3h = 0x165667B1, _p3l = 0x9E3779F9;
 // prime64_4 = 0x85EBCA77C2B2AE63
-/// The high and low halves of `prime64_4 = 0x85EBCA77C2B2AE63`.
-const int p4h = 0x85EBCA77, p4l = 0xC2B2AE63;
+const int _p4h = 0x85EBCA77, _p4l = 0xC2B2AE63;
 // prime64_5 = 0x27D4EB2F165667C5
-/// The high and low halves of `prime64_5 = 0x27D4EB2F165667C5`.
-const int p5h = 0x27D4EB2F, p5l = 0x165667C5;
+const int _p5h = 0x27D4EB2F, _p5l = 0x165667C5;
 
 // Pseudorandom secret taken directly from FARSH (little-endian)
-/// The default secret, taken from FARSH (little-endian).
-const List<int> kSecret = <int>[
+const List<int> _kSecret = <int>[
   0xb8, 0xfe, 0x6c, 0x39, 0x23, 0xa4, 0x4b, 0xbe, 0x7c, 0x01, 0x81, 0x2c, //
   0xf7, 0x21, 0xad, 0x1c, 0xde, 0xd4, 0x6d, 0xe9, 0x83, 0x90, 0x97, 0xdb,
   0x72, 0x40, 0xa4, 0xa4, 0xb7, 0xb3, 0x67, 0x1f, 0xcb, 0x79, 0xe6, 0x4e,
@@ -60,16 +42,13 @@ const List<int> kSecret = <int>[
   0x95, 0x16, 0x04, 0x28, 0xaf, 0xd7, 0xfb, 0xca, 0xbb, 0x4b, 0x40, 0x7e,
 ];
 
-/// The default secret, shared by every unseeded sink: they never write it.
-final Uint8List kSecretBytes = Uint8List.fromList(kSecret);
-
-/// The default secret, ready to be read with [Uint64.read].
-final ByteData kSecretBD = kSecretBytes.buffer.asByteData();
+/// A new copy of the default secret, for one sink.
+Uint8List _defaultSecret() => Uint8List.fromList(_kSecret);
 
 /// Derives the secret for a non-zero [seed]: even 64-bit lanes get the seed
 /// added, odd lanes get it subtracted.
-Uint8List deriveSecret(Uint64 seed) {
-  final secret = Uint8List.fromList(kSecret);
+Uint8List _deriveSecret(Uint64 seed) {
+  final secret = Uint8List.fromList(_kSecret);
   final bd = secret.buffer.asByteData();
   final v = Uint64();
   for (int i = 0; i < secret.length; i += 8) {
@@ -86,10 +65,10 @@ Uint8List deriveSecret(Uint64 seed) {
 }
 
 /// Validates and copies a user-supplied secret.
-Uint8List copySecret(List<int> secret) {
+Uint8List _copySecret(List<int> secret) {
   final key = Uint8List.fromList(secret);
-  if (key.lengthInBytes < minSecretSize) {
-    throw ArgumentError('The secret length must be at least $minSecretSize');
+  if (key.lengthInBytes < _minSecretSize) {
+    throw ArgumentError('The secret length must be at least $_minSecretSize');
   }
   return key;
 }
@@ -97,7 +76,7 @@ Uint8List copySecret(List<int> secret) {
 /// The parts shared by the 64-bit and 128-bit XXH3 sinks on platforms
 /// without 64-bit integers (the web). It mirrors the 64-bit implementations
 /// in `xxh3_64_64bit.dart` and `xxh3_128_64bit.dart` operation by operation.
-abstract class XXH3SinkBase32 extends BlockHashSink {
+abstract class _XXH3SinkBase32 extends BlockHashSink {
   /// The seed of this hash.
   final int seed;
 
@@ -133,23 +112,23 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
   final Uint64 t3 = Uint64();
 
   /// Creates a sink over [secret], remembering [seed].
-  XXH3SinkBase32(this.seed, this.secret)
+  _XXH3SinkBase32(this.seed, this.secret)
       : seed64 = Uint64.of(seed),
-        rounds = (secret.lengthInBytes - stripeLen) >>> 3,
-        super((secret.lengthInBytes - stripeLen) >>> 3 << 6) {
+        rounds = (secret.lengthInBytes - _stripeLen) >>> 3,
+        super((secret.lengthInBytes - _stripeLen) >>> 3 << 6) {
     reset();
   }
 
   @override
   void reset() {
-    acc[0].set(0, prime32_3);
-    acc[1].set(p1h, p1l);
-    acc[2].set(p2h, p2l);
-    acc[3].set(p3h, p3l);
-    acc[4].set(p4h, p4l);
-    acc[5].set(0, prime32_2);
-    acc[6].set(p5h, p5l);
-    acc[7].set(0, prime32_1);
+    acc[0].set(0, _prime32_3);
+    acc[1].set(_p1h, _p1l);
+    acc[2].set(_p2h, _p2l);
+    acc[3].set(_p3h, _p3l);
+    acc[4].set(_p4h, _p4l);
+    acc[5].set(0, _prime32_2);
+    acc[6].set(_p5h, _p5l);
+    acc[7].set(0, _prime32_1);
     super.reset();
   }
 
@@ -203,13 +182,13 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
       accumulateStripe(bdata, n << 6, n << 3);
     }
     // scramble
-    k = secret.lengthInBytes - stripeLen;
+    k = secret.lengthInBytes - _stripeLen;
     for (i = 0; i < 8; ++i) {
       s.read(secretBD, k + (i << 3));
       acc[i]
         ..xorShr(47)
         ..xor(s)
-        ..mulParts(0, prime32_1);
+        ..mulParts(0, _prime32_1);
     }
   }
 
@@ -218,14 +197,14 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
     const int lastAccStart = 7;
     int t, n;
     // last partial block
-    for (t = n = 0; t + stripeLen < pos; n++, t += stripeLen) {
+    for (t = n = 0; t + _stripeLen < pos; n++, t += _stripeLen) {
       accumulateStripe(bdata, n << 6, n << 3);
     }
     // last stripe
     accumulateStripe(
       stripe,
       0,
-      secret.lengthInBytes - stripeLen - lastAccStart,
+      secret.lengthInBytes - _stripeLen - lastAccStart,
     );
   }
 
@@ -279,9 +258,9 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
   static void midsizeAvalanche(Uint64 h) {
     h
       ..xorShr(33)
-      ..mulParts(p2h, p2l)
+      ..mulParts(_p2h, _p2l)
       ..xorShr(29)
-      ..mulParts(p3h, p3l)
+      ..mulParts(_p3h, _p3l)
       ..xorShr(32);
   }
 
@@ -292,7 +271,7 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
   /// the 64-bit implementations do) and `-1` is returned.
   int collectInput(Uint8List input8) {
     int i, j;
-    if (messageLength <= midsizeMax) {
+    if (messageLength <= _midsizeMax) {
       // The block is at least 576 bytes, so no block was processed yet and
       // the whole message is in the buffer.
       input8.setRange(0, messageLength, buffer);
@@ -300,9 +279,9 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
     }
     // When the buffer holds fewer than 64 bytes, the rest are the tail of
     // the previous block, which is still in place after them.
-    j = pos - stripeLen;
+    j = pos - _stripeLen;
     if (j < 0) j += blockLength;
-    for (i = 0; i < stripeLen; ++i) {
+    for (i = 0; i < _stripeLen; ++i) {
       if (j == blockLength) j = 0;
       input8[i] = buffer[j++];
     }
@@ -311,5 +290,11 @@ abstract class XXH3SinkBase32 extends BlockHashSink {
 
   /// The key used by the short-input paths: the seed is applied on the fly
   /// there, so a seeded hash reads the default secret.
-  ByteData get shortKey => seed == 0 ? secretBD : kSecretBD;
+  ByteData get shortKey => seed == 0
+      ? secretBD
+      : (_defaultKey ??= _defaultSecret().buffer.asByteData());
+
+  /// The default secret as [ByteData], made on the first short hash of a
+  /// seeded sink.
+  ByteData? _defaultKey;
 }

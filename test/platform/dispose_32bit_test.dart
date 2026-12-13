@@ -17,8 +17,8 @@ import 'package:hashlib/src/algorithms/sha2/sha2.dart' show SHA512Hash;
 import 'package:hashlib/src/algorithms/sha2/sha2_1024_32bit.dart' as sha2;
 import 'package:hashlib/src/algorithms/streebog/streebog_32bit.dart' as gost;
 import 'package:hashlib/src/algorithms/whirlpool/whirlpool_32bit.dart' as wp;
-import 'package:hashlib/src/algorithms/xxh3/xxh3_128_32bit.dart' as xxh128;
-import 'package:hashlib/src/algorithms/xxh3/xxh3_64_32bit.dart' as xxh3;
+import 'package:hashlib/src/algorithms/xxh3/xxh3_32bit.dart' as xxh128;
+import 'package:hashlib/src/algorithms/xxh3/xxh3_32bit.dart' as xxh3;
 import 'package:hashlib/src/algorithms/xxh64/xxh64_32bit.dart' as xxh64;
 import 'package:test/test.dart';
 

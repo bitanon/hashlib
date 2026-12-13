@@ -1,18 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:typed_data';
-
-import 'package:hashlib/src/core/block_hash.dart';
-import 'package:hashlib/src/core/wipe.dart';
-
-import 'xxh3_common_64bit.dart';
-
-const int _mask32 = 0xFFFFFFFF;
-
-const int _stripeLen = 64;
-const int _midsizeMax = 240;
-const int _minSecretSize = 136;
+part of 'xxh3_64bit.dart';
 
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
@@ -23,8 +12,16 @@ final class XXH3Sink64bit extends BlockHashSink {
   /// The number of stripes in one block: `(secret length - 64) / 8`.
   final int rounds;
 
+  /// The length of the secret in bytes.
+  final int _secretLength;
+
+  /// Whether the secret is custom: the default one, seeded or not, is read
+  /// from constants for inputs of up to 240 bytes.
+  final bool _custom;
+
   /// The secret used to scramble the input.
-  final Uint8List secret;
+  late final Uint8List secret =
+      Uint8List.view(secret64.buffer, 0, _secretLength);
 
   /// The eight 64-bit accumulators.
   final Uint64List acc = Uint64List(8);
@@ -34,12 +31,15 @@ final class XXH3Sink64bit extends BlockHashSink {
   /// The block buffer viewed as 64-bit words.
   late final Uint64List qbuffer = Uint64List.view(buffer.buffer);
 
-  /// The [secret] viewed as 64-bit words.
+  /// The [secret] as little-endian 64-bit words, with zeros after its end.
   final Uint64List secret64;
 
   /// The [secret] viewed as [ByteData], for unaligned reads.
-  final ByteData secretBD;
-  final Uint64List _scrambleKey;
+  late final ByteData secretBD =
+      ByteData.view(secret64.buffer, 0, _secretLength);
+
+  /// The last stripe of the [secret], which scrambles the accumulators.
+  late final Uint64List _scrambleKey = _lastStripe(secret64, _secretLength);
 
   @override
   final int hashLength = 8;
@@ -69,26 +69,19 @@ final class XXH3Sink64bit extends BlockHashSink {
   static const int prime64_5 = 0x27D4EB2F165667C5;
 
   /// Creates a sink with [seed], or with a custom [secret], which replaces
-  /// the seed. The default secret is shared, not copied.
+  /// the seed.
   ///
   /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
   factory XXH3Sink64bit({int seed = 0, List<int>? secret}) {
     if (secret != null) {
-      return XXH3Sink64bit._(0, XXH3Secret.custom(secret));
+      return XXH3Sink64bit._(0, _customSecret(secret), secret.length, true);
     }
-    if (seed == 0) {
-      return XXH3Sink64bit._(0, XXH3Secret.standard);
-    }
-    return XXH3Sink64bit._(seed, XXH3Secret.seeded(seed));
+    return XXH3Sink64bit._(seed, _seededSecret(seed), _secretSize, false);
   }
 
-  XXH3Sink64bit._(this.seed, XXH3Secret key)
-      : secret = key.bytes,
-        rounds = key.rounds,
-        secret64 = key.words,
-        secretBD = key.data,
-        _scrambleKey = key.scramble,
-        super(key.rounds << 6) {
+  XXH3Sink64bit._(this.seed, this.secret64, this._secretLength, this._custom)
+      : rounds = (_secretLength - _stripeLen) >>> 3,
+        super(((_secretLength - _stripeLen) >>> 3) << 6) {
     reset();
   }
 
@@ -102,15 +95,14 @@ final class XXH3Sink64bit extends BlockHashSink {
     if (n > _midsizeMax) {
       return (XXH3Sink64bit(seed: seed, secret: secret)..add(input))._finish();
     }
-    // Up to 240 bytes, a seed is applied on the fly to the default secret.
-    final ByteData key;
-    if (secret == null) {
-      key = XXH3Secret.standard.data;
-    } else {
-      key = secretData(secret);
+    // Up to 240 bytes, the default secret is read from constants (a null
+    // key), and a seed is applied to it on the fly.
+    ByteData? key;
+    if (secret != null) {
+      key = _secretData(secret);
       seed = 0;
     }
-    return _finalizeShort(bytesData(input), n, key, seed);
+    return _finalizeShort(_bytesData(input), n, key, seed);
   }
 
   /// The digest of [input]: [codeOf] as 8 big-endian bytes.
@@ -329,6 +321,7 @@ final class XXH3Sink64bit extends BlockHashSink {
     // void hash_long_internal_loop
     int hash;
     int t, i, v, a, b;
+    final s = secret64;
     const int lastAccStart = 7;
     const int mergeAccStart = 11;
 
@@ -338,11 +331,11 @@ final class XXH3Sink64bit extends BlockHashSink {
     }
 
     // last stripe
-    t = secret.lengthInBytes - _stripeLen - lastAccStart;
+    t = _secretLength - _stripeLen - lastAccStart;
     for (i = 0; i < acc.length; i++, t += 8) {
       v = stripe.getUint64(at + (i << 3), Endian.little);
       acc[i ^ 1] += v;
-      v ^= secretBD.getUint64(t, Endian.little);
+      v ^= _wordAt(s, t);
       acc[i] += _crossSwap(v);
     }
 
@@ -350,8 +343,8 @@ final class XXH3Sink64bit extends BlockHashSink {
     hash = messageLength * prime64_1;
     t = mergeAccStart;
     for (i = 0; i < 8; i += 2, t += 16) {
-      a = acc[i] ^ secretBD.getUint64(t, Endian.little);
-      b = acc[i + 1] ^ secretBD.getUint64(t + 8, Endian.little);
+      a = acc[i] ^ _wordAt(s, t);
+      b = acc[i + 1] ^ _wordAt(s, t + 8);
       hash += _mul128fold64(a, b);
     }
 
@@ -403,35 +396,40 @@ final class XXH3Sink64bit extends BlockHashSink {
     return upper ^ lower;
   }
 
-  static int _mix16B(ByteData input, int i, ByteData key, int j, int seed) {
+  /// Mixes 16 bytes of [input] at [i] with the 16 bytes of the secret at
+  /// [j]: of [key], or the default secret's words [k0] and [k1].
+  static int _mix16B(
+      ByteData input, int i, ByteData? key, int j, int k0, int k1, int seed) {
     int lhs, rhs;
     lhs = input.getUint64(i, Endian.little);
     rhs = input.getUint64(i + 8, Endian.little);
-    lhs ^= key.getUint64(j, Endian.little) + seed;
-    rhs ^= key.getUint64(j + 8, Endian.little) - seed;
+    lhs ^= _secretWord(key, j, k0) + seed;
+    rhs ^= _secretWord(key, j + 8, k1) - seed;
     return _mul128fold64(lhs, rhs);
   }
 
+  /// The hash of the first [length] bytes of [input], at most 240, with the
+  /// secret [key], or the default secret when [key] is null.
   static int _finalizeShort(
     ByteData input,
     int length,
-    ByteData key,
+    ByteData? key,
     int seed,
   ) {
-    int hash, lhs, rhs, a, b, c, i;
+    int hash, lhs, rhs, a, b, c;
     if (length == 0) {
       // hash_t<N> len_0to16
       hash = seed;
-      hash ^= key.getUint64(56, Endian.little);
-      hash ^= key.getUint64(64, Endian.little);
+      hash ^= _secretWord(key, 56, _kSecretAt56);
+      hash ^= _secretWord(key, 64, _kSecretAt64);
       return _midsizeAvalanche(hash);
     } else if (length <= 3) {
       // hash_t<N> len_1to3
       a = input.getUint8(0);
       b = input.getUint8(length >>> 1);
       c = input.getUint8(length - 1);
-      hash = key.getUint32(0, Endian.little);
-      hash ^= key.getUint32(4, Endian.little);
+      hash = _secretHalf(key, 0, _kSecretAt0 & _mask32);
+      hash ^= _secretHalf(key, 4, _kSecretAt0 >>> 32);
       hash += seed;
       hash ^= (a << 16) | (b << 24) | (c) | (length << 8);
       return _midsizeAvalanche(hash);
@@ -439,19 +437,19 @@ final class XXH3Sink64bit extends BlockHashSink {
       // hash_t<N> len_4to8
       lhs = input.getUint32(0, Endian.little);
       rhs = input.getUint32(length - 4, Endian.little);
-      hash = key.getUint64(8, Endian.little);
-      hash ^= key.getUint64(16, Endian.little);
+      hash = _secretWord(key, 8, _kSecretAt8);
+      hash ^= _secretWord(key, 16, _kSecretAt16);
       hash -= seed ^ ((_swap32(seed) & _mask32) << 32);
       hash ^= (lhs << 32) | rhs;
       return _rrmxmx(hash, length);
     } else if (length <= 16) {
       // hash_t<N> len_9to16
-      lhs = key.getUint64(24, Endian.little);
-      lhs ^= key.getUint64(32, Endian.little);
+      lhs = _secretWord(key, 24, _kSecretAt24);
+      lhs ^= _secretWord(key, 32, _kSecretAt32);
       lhs += seed;
 
-      rhs = key.getUint64(40, Endian.little);
-      rhs ^= key.getUint64(48, Endian.little);
+      rhs = _secretWord(key, 40, _kSecretAt40);
+      rhs ^= _secretWord(key, 48, _kSecretAt48);
       rhs -= seed;
 
       lhs ^= input.getUint64(0, Endian.little);
@@ -465,36 +463,62 @@ final class XXH3Sink64bit extends BlockHashSink {
       if (length > 32) {
         if (length > 64) {
           if (length > 96) {
-            hash += _mix16B(input, 48, key, 96, seed);
-            hash += _mix16B(input, length - 64, key, 112, seed);
+            hash +=
+                _mix16B(input, 48, key, 96, _kSecretAt96, _kSecretAt104, seed);
+            hash += _mix16B(input, length - 64, key, 112, _kSecretAt112,
+                _kSecretAt120, seed);
           }
-          hash += _mix16B(input, 32, key, 64, seed);
-          hash += _mix16B(input, length - 48, key, 80, seed);
+          hash += _mix16B(input, 32, key, 64, _kSecretAt64, _kSecretAt72, seed);
+          hash += _mix16B(
+              input, length - 48, key, 80, _kSecretAt80, _kSecretAt88, seed);
         }
-        hash += _mix16B(input, 16, key, 32, seed);
-        hash += _mix16B(input, length - 32, key, 48, seed);
+        hash += _mix16B(input, 16, key, 32, _kSecretAt32, _kSecretAt40, seed);
+        hash += _mix16B(
+            input, length - 32, key, 48, _kSecretAt48, _kSecretAt56, seed);
       }
-      hash += _mix16B(input, 0, key, 0, seed);
-      hash += _mix16B(input, length - 16, key, 16, seed);
+      hash += _mix16B(input, 0, key, 0, _kSecretAt0, _kSecretAt8, seed);
+      hash += _mix16B(
+          input, length - 16, key, 16, _kSecretAt16, _kSecretAt24, seed);
       return _avalanche(hash);
     } else {
-      // hash_t<N> len_129to240
-      const int startOffset = 3;
-      const int lastOffset = 17;
+      // hash_t<N> len_129to240, unrolled so that each offset into the
+      // secret is a constant
       hash = length * prime64_1;
       // first 128 bytes
-      for (i = 0; i < 128; i += 16) {
-        hash += _mix16B(input, i, key, i, seed);
-      }
+      hash += _mix16B(input, 0, key, 0, _kSecretAt0, _kSecretAt8, seed);
+      hash += _mix16B(input, 16, key, 16, _kSecretAt16, _kSecretAt24, seed);
+      hash += _mix16B(input, 32, key, 32, _kSecretAt32, _kSecretAt40, seed);
+      hash += _mix16B(input, 48, key, 48, _kSecretAt48, _kSecretAt56, seed);
+      hash += _mix16B(input, 64, key, 64, _kSecretAt64, _kSecretAt72, seed);
+      hash += _mix16B(input, 80, key, 80, _kSecretAt80, _kSecretAt88, seed);
+      hash += _mix16B(input, 96, key, 96, _kSecretAt96, _kSecretAt104, seed);
+      hash += _mix16B(input, 112, key, 112, _kSecretAt112, _kSecretAt120, seed);
       hash = _avalanche(hash);
-      // remaining bytes
-      for (i = 128; i + 16 <= length; i += 16) {
-        c = startOffset + i - 128;
-        hash += _mix16B(input, i, key, c, seed);
+      // each further 16 bytes, from 3 bytes into the secret
+      if (length >= 144) {
+        hash += _mix16B(input, 128, key, 3, _kSecretAt3, _kSecretAt11, seed);
       }
-      // last byte
-      c = _minSecretSize - lastOffset;
-      hash += _mix16B(input, length - 16, key, c, seed);
+      if (length >= 160) {
+        hash += _mix16B(input, 144, key, 19, _kSecretAt19, _kSecretAt27, seed);
+      }
+      if (length >= 176) {
+        hash += _mix16B(input, 160, key, 35, _kSecretAt35, _kSecretAt43, seed);
+      }
+      if (length >= 192) {
+        hash += _mix16B(input, 176, key, 51, _kSecretAt51, _kSecretAt59, seed);
+      }
+      if (length >= 208) {
+        hash += _mix16B(input, 192, key, 67, _kSecretAt67, _kSecretAt75, seed);
+      }
+      if (length >= 224) {
+        hash += _mix16B(input, 208, key, 83, _kSecretAt83, _kSecretAt91, seed);
+      }
+      if (length >= 240) {
+        hash += _mix16B(input, 224, key, 99, _kSecretAt99, _kSecretAt107, seed);
+      }
+      // the last 16 bytes, 17 bytes before the end of the minimum secret
+      hash += _mix16B(
+          input, length - 16, key, 119, _kSecretAt119, _kSecretAt127, seed);
       return _avalanche(hash);
     }
   }
@@ -504,18 +528,14 @@ final class XXH3Sink64bit extends BlockHashSink {
 
   /// The hash of the message added so far.
   int _finish() {
-    ByteData key;
     int i, j, hash;
-
     if (messageLength <= _midsizeMax) {
       // The block is at least 576 bytes, so no block was processed yet and
       // the whole message is in the buffer.
-      if (seed == 0) {
-        key = secretBD;
-      } else {
-        key = XXH3Secret.standard.data;
-      }
-      hash = _finalizeShort(bdata, messageLength, key, seed);
+      // Only a custom secret is read from memory: the default one comes
+      // from constants, with the seed applied on the fly.
+      hash =
+          _finalizeShort(bdata, messageLength, _custom ? secretBD : null, seed);
     } else {
       // The last 64 bytes of the message, read in place when the buffer
       // holds them. When it holds fewer, the rest are the tail of the

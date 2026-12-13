@@ -1,12 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:typed_data';
-
-import 'package:hashlib/src/core/hash_digest.dart';
-import 'package:hashlib/src/core/uint64.dart';
-
-import 'xxh3_common_32bit.dart';
+part of 'xxh3_32bit.dart';
 
 /// 64-bit XXH3 for platforms without 64-bit integers (the web).
 ///
@@ -15,7 +10,7 @@ import 'xxh3_common_32bit.dart';
 ///
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
-final class XXH3Sink64bit extends XXH3SinkBase32 {
+final class XXH3Sink64bit extends _XXH3SinkBase32 {
   @override
   final int hashLength = 8;
 
@@ -39,12 +34,12 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
   /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
   factory XXH3Sink64bit({int seed = 0, List<int>? secret}) {
     if (secret != null) {
-      return XXH3Sink64bit._(0, copySecret(secret));
+      return XXH3Sink64bit._(0, _copySecret(secret));
     }
     if (seed == 0) {
-      return XXH3Sink64bit._(0, kSecretBytes);
+      return XXH3Sink64bit._(0, _defaultSecret());
     }
-    return XXH3Sink64bit._(seed, deriveSecret(Uint64.of(seed)));
+    return XXH3Sink64bit._(seed, _deriveSecret(Uint64.of(seed)));
   }
 
   /// The digest of [input], with [seed], or with a custom [secret], which
@@ -69,9 +64,9 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
     // converge into final hash: uint64_t merge_accs
     _hash
       ..setInt(messageLength)
-      ..mulParts(p1h, p1l);
+      ..mulParts(_p1h, _p1l);
     mergeAccs(_hash, mergeAccStart);
-    XXH3SinkBase32.avalanche(_hash);
+    _XXH3SinkBase32.avalanche(_hash);
   }
 
   /// `hash += mix16B(...)`
@@ -89,7 +84,7 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
       hash.copy(seed64);
       hash.xor(_mix..read(key, 56));
       hash.xor(_mix..read(key, 64));
-      XXH3SinkBase32.midsizeAvalanche(hash);
+      _XXH3SinkBase32.midsizeAvalanche(hash);
     } else if (length <= 3) {
       // hash_t<N> len_1to3
       a = input.getUint8(0);
@@ -100,7 +95,7 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
       hash.add(seed64);
       hash.xorParts(
           0, ((a << 16) | (b << 24) | c | (length << 8)) & 0xFFFFFFFF);
-      XXH3SinkBase32.midsizeAvalanche(hash);
+      _XXH3SinkBase32.midsizeAvalanche(hash);
     } else if (length <= 8) {
       // hash_t<N> len_4to8
       a = input.getUint32(0, Endian.little);
@@ -135,12 +130,12 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
       hash.add(rhs);
       Uint64.mul128fold64(lhs, rhs, _mix, v);
       hash.add(_mix);
-      XXH3SinkBase32.avalanche(hash);
+      _XXH3SinkBase32.avalanche(hash);
     } else if (length <= 128) {
       // hash_t<N> len_17to128
       hash
         ..set(0, length)
-        ..mulParts(p1h, p1l);
+        ..mulParts(_p1h, _p1l);
       if (length > 32) {
         if (length > 64) {
           if (length > 96) {
@@ -155,26 +150,26 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
       }
       _addMix16B(input, 0, key, 0);
       _addMix16B(input, length - 16, key, 16);
-      XXH3SinkBase32.avalanche(hash);
+      _XXH3SinkBase32.avalanche(hash);
     } else {
       // hash_t<N> len_129to240
       const int startOffset = 3;
       const int lastOffset = 17;
       hash
         ..set(0, length)
-        ..mulParts(p1h, p1l);
+        ..mulParts(_p1h, _p1l);
       // first 128 bytes
       for (i = 0; i < 128; i += 16) {
         _addMix16B(input, i, key, i);
       }
-      XXH3SinkBase32.avalanche(hash);
+      _XXH3SinkBase32.avalanche(hash);
       // remaining bytes
       for (i = 128; i + 16 <= length; i += 16) {
         _addMix16B(input, i, key, startOffset + i - 128);
       }
       // last byte
-      _addMix16B(input, length - 16, key, minSecretSize - lastOffset);
-      XXH3SinkBase32.avalanche(hash);
+      _addMix16B(input, length - 16, key, _minSecretSize - lastOffset);
+      _XXH3SinkBase32.avalanche(hash);
     }
   }
 
@@ -204,7 +199,7 @@ final class XXH3Sink64bit extends XXH3SinkBase32 {
 
   @override
   Uint8List $finalize() {
-    final input8 = Uint8List(midsizeMax);
+    final input8 = Uint8List(_midsizeMax);
     final input = input8.buffer.asByteData();
     final length = collectInput(input8);
     if (length >= 0) {

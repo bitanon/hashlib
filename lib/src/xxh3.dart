@@ -3,7 +3,7 @@
 
 import 'package:convertlib/convertlib.dart' show Charset;
 
-import 'package:hashlib/src/algorithms/xxh3/xxh3_64.dart';
+import 'package:hashlib/src/algorithms/xxh3/xxh3.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
 

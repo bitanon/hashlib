@@ -1,11 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:typed_data';
-
-import 'package:hashlib/src/core/uint64.dart';
-
-import 'xxh3_common_32bit.dart';
+part of 'xxh3_32bit.dart';
 
 /// 128-bit XXH3 for platforms without 64-bit integers (the web).
 ///
@@ -14,7 +10,7 @@ import 'xxh3_common_32bit.dart';
 ///
 /// This implementation is derived from
 /// https://github.com/RedSpah/xxhash_cpp/blob/master/include/xxhash.hpp
-final class XXH3Sink128bit extends XXH3SinkBase32 {
+final class XXH3Sink128bit extends _XXH3SinkBase32 {
   @override
   final int hashLength = 16;
 
@@ -42,12 +38,12 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
   /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
   factory XXH3Sink128bit({int seed = 0, List<int>? secret}) {
     if (secret != null) {
-      return XXH3Sink128bit._(0, copySecret(secret));
+      return XXH3Sink128bit._(0, _copySecret(secret));
     }
     if (seed == 0) {
-      return XXH3Sink128bit._(0, kSecretBytes);
+      return XXH3Sink128bit._(0, _defaultSecret());
     }
-    return XXH3Sink128bit._(seed, deriveSecret(Uint64.of(seed)));
+    return XXH3Sink128bit._(seed, _deriveSecret(Uint64.of(seed)));
   }
 
   /// The digest of [input], with [seed], or with a custom [secret], which
@@ -65,15 +61,15 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
     // converge into final hash
     _low
       ..setInt(messageLength)
-      ..mulParts(p1h, p1l);
+      ..mulParts(_p1h, _p1l);
     _high
       ..setInt(messageLength)
-      ..mulParts(p2h, p2l)
+      ..mulParts(_p2h, _p2l)
       ..not();
     mergeAccs(_low, mergeAccStart);
-    mergeAccs(_high, secret.lengthInBytes - stripeLen - mergeAccStart);
-    XXH3SinkBase32.avalanche(_low);
-    XXH3SinkBase32.avalanche(_high);
+    mergeAccs(_high, secret.lengthInBytes - _stripeLen - mergeAccStart);
+    _XXH3SinkBase32.avalanche(_low);
+    _XXH3SinkBase32.avalanche(_high);
   }
 
   /// `acc0 += mix16B(a, c); acc0 ^= input[b] + input[b + 8];`
@@ -96,15 +92,15 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
   void _mixHigh(int length) {
     _high
       ..copy(_acc0)
-      ..mulParts(p1h, p1l);
+      ..mulParts(_p1h, _p1l);
     _x
       ..copy(_acc1)
-      ..mulParts(p4h, p4l);
+      ..mulParts(_p4h, _p4l);
     _high.add(_x);
     _x
       ..setInt(length)
       ..sub(seed64)
-      ..mulParts(p2h, p2l);
+      ..mulParts(_p2h, _p2l);
     _high.add(_x);
   }
 
@@ -121,8 +117,8 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
       high.xor(_x..read(key, 80));
       high.xor(_x..read(key, 88));
 
-      XXH3SinkBase32.midsizeAvalanche(low);
-      XXH3SinkBase32.midsizeAvalanche(high);
+      _XXH3SinkBase32.midsizeAvalanche(low);
+      _XXH3SinkBase32.midsizeAvalanche(high);
     } else if (length <= 3) {
       // hash_t<N> len_1to3
       a = input.getUint8(0);
@@ -142,8 +138,8 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
       high.sub(seed64);
       high.xorParts(0, y);
 
-      XXH3SinkBase32.midsizeAvalanche(low);
-      XXH3SinkBase32.midsizeAvalanche(high);
+      _XXH3SinkBase32.midsizeAvalanche(low);
+      _XXH3SinkBase32.midsizeAvalanche(high);
     } else if (length <= 8) {
       // hash_t<N> len_4to8
       a = input.getUint32(0, Endian.little);
@@ -161,7 +157,7 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
 
       // (low, high) = x * (prime64_1 + (length << 2))
       _y
-        ..set(p1h, p1l)
+        ..set(_p1h, _p1l)
         ..addParts(0, length << 2);
       Uint64.mul128(_x, _y, low, high);
 
@@ -180,7 +176,7 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
         ..mulParts(0x9FB21C65, 0x1E98DF25)
         ..xorShr(28);
 
-      XXH3SinkBase32.avalanche(high);
+      _XXH3SinkBase32.avalanche(high);
     } else if (length <= 16) {
       // hash_t<N> len_9to16
       _acc0.read(key, 32);
@@ -195,13 +191,13 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
       _acc1.xor(_x..read(input, length - 8));
 
       // (low, high) = lhs * prime64_1
-      _y.set(p1h, p1l);
+      _y.set(_p1h, _p1l);
       Uint64.mul128(_acc0, _y, low, high);
       // low += (length - 1) << 54
       low.addParts((length - 1) << 22, 0);
-      // high += (rhs & 0xFFFFFFFF00000000) + (rhs & 0xFFFFFFFF) * prime32_2
+      // high += (rhs & 0xFFFFFFFF00000000) + (rhs & 0xFFFFFFFF) * _prime32_2
       high.addParts(_acc1.hi, 0);
-      Uint64.mul32(_acc1.lo, prime32_2, _x);
+      Uint64.mul32(_acc1.lo, _prime32_2, _x);
       high.add(_x);
 
       // low ^= swap64(high)
@@ -210,18 +206,18 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
         ..swap();
       low.xor(_x);
       // (low, t) = low * prime64_2; high = t + high * prime64_2
-      _y.set(p2h, p2l);
-      high.mulParts(p2h, p2l);
+      _y.set(_p2h, _p2l);
+      high.mulParts(_p2h, _p2l);
       Uint64.mul128(low, _y, low, _x);
       high.add(_x);
 
-      XXH3SinkBase32.avalanche(low);
-      XXH3SinkBase32.avalanche(high);
+      _XXH3SinkBase32.avalanche(low);
+      _XXH3SinkBase32.avalanche(high);
     } else if (length <= 128) {
       // hash_t<N> len_17to128
       _acc0
         ..set(0, length)
-        ..mulParts(p1h, p1l);
+        ..mulParts(_p1h, _p1l);
       _acc1.set(0, 0);
       if (length > 32) {
         if (length > 64) {
@@ -238,8 +234,8 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
         ..copy(_acc0)
         ..add(_acc1);
       _mixHigh(length);
-      XXH3SinkBase32.avalanche(low);
-      XXH3SinkBase32.avalanche(high);
+      _XXH3SinkBase32.avalanche(low);
+      _XXH3SinkBase32.avalanche(high);
       high.negate();
     } else {
       // hash_t<N> len_129to240
@@ -247,14 +243,14 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
       const int lastOffset = 17;
       _acc0
         ..set(0, length)
-        ..mulParts(p1h, p1l);
+        ..mulParts(_p1h, _p1l);
       _acc1.set(0, 0);
       // first 128 bytes
       for (i = 0; i < 128; i += 32) {
         _mix32B(input, i, i + 16, key, i, seed64);
       }
-      XXH3SinkBase32.avalanche(_acc0);
-      XXH3SinkBase32.avalanche(_acc1);
+      _XXH3SinkBase32.avalanche(_acc0);
+      _XXH3SinkBase32.avalanche(_acc1);
       // remaining bytes
       for (i = 128; i + 32 <= length; i += 32) {
         _mix32B(input, i, i + 16, key, startOffset + i - 128, seed64);
@@ -268,23 +264,23 @@ final class XXH3Sink128bit extends XXH3SinkBase32 {
         length - 16,
         length - 32,
         key,
-        minSecretSize - lastOffset - 16,
+        _minSecretSize - lastOffset - 16,
         negSeed,
       );
       // mid-range avalanche
       low
         ..copy(_acc0)
         ..add(_acc1);
-      XXH3SinkBase32.avalanche(low);
+      _XXH3SinkBase32.avalanche(low);
       _mixHigh(length);
-      XXH3SinkBase32.avalanche(high);
+      _XXH3SinkBase32.avalanche(high);
       high.negate();
     }
   }
 
   @override
   Uint8List $finalize() {
-    final input8 = Uint8List(midsizeMax);
+    final input8 = Uint8List(_midsizeMax);
     final input = input8.buffer.asByteData();
     final length = collectInput(input8);
     if (length >= 0) {
