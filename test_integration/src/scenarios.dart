@@ -64,7 +64,8 @@ void passwords() {
 void webhooks() {
   final secret = randomBytes(32);
   final body = jsonEncode({'event': 'order.paid', 'id': 42, 'amount': 9.99});
-  final header = 'sha256=${sha256.hmac.by(secret).string(body, utf8).hex()}';
+  final header =
+      'sha256=${sha256.hmac.by(secret).string(body, Codecs.utf8).hex()}';
 
   bool accept(String body, String header) {
     final tag = fromHex(header.substring('sha256='.length));

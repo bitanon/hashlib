@@ -28,7 +28,12 @@ void main() {
 
     test('code with a string', () {
       expect(adler32.code("Wikipedia"), 300286872);
-      expect(adler32.code("Wikipedia", utf8), 300286872);
+      expect(adler32.code("Wikipedia", Codecs.utf8), 300286872);
+    });
+
+    test('code with another encoding hashes the bytes it gives', () {
+      // 'é' is 0xE9 in Latin-1; the value is from Python's zlib.adler32.
+      expect(adler32.code("Wikipédia", Codecs.latin1), 334890012);
     });
 
     test('codeBytes with bytes', () {
@@ -52,7 +57,8 @@ void main() {
     test('adler32code matches string().number()', () {
       const text = 'héllo \u{1F600} wörld';
       expect(adler32code(text), adler32.string(text).number());
-      expect(adler32code(text, utf8), adler32.string(text, utf8).number());
+      expect(adler32code(text, Codecs.utf8),
+          adler32.string(text, Codecs.utf8).number());
     });
   });
 

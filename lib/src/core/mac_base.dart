@@ -4,7 +4,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/core/hash_base.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
@@ -51,9 +51,7 @@ abstract mixin class MACHashBase<T extends HashDigestSink>
 
   @override
   HashDigest string(String input, [Charset encoding = Charset.utf8]) =>
-      convert(identical(encoding, Charset.utf8)
-          ? toUtf8(input)
-          : encoding.encode(input));
+      convert(encoding.encode(input));
 
   @override
   Stream<HashDigest> bind(Stream<List<int>> stream) async* {
@@ -117,8 +115,8 @@ abstract class MACHash<T extends HashDigestSink> {
   /// If [encoding] is not specified, the string is encoded as UTF-8, and an
   /// unpaired surrogate throws a [FormatException].
   @pragma('vm:prefer-inline')
-  MACHashBase<T> byString(String key, [Encoding? encoding]) =>
-      by(encoding != null ? encoding.encode(key) : toUtf8(key));
+  MACHashBase<T> byString(String key, [Charset encoding = Charset.utf8]) =>
+      by(encoding.encode(key));
 
   /// Signing the [message] using a [key] to generate a tag.
   @pragma('vm:prefer-inline')

@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/keccak/keccak.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -40,7 +40,7 @@ class _Keccak384 extends BlockHashBase {
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String keccak384sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return keccak384.string(input, encoding).hex(uppercase);

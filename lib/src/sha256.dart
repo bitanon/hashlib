@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/sha2/sha2.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -34,7 +34,7 @@ class _SHA256 extends BlockHashBase {
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String sha256sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return sha256.string(input, encoding).hex(uppercase);

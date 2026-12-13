@@ -1,9 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/crc/crc16.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -39,8 +37,8 @@ final class CRC16 extends HashBase {
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
-  int code(String input, [Encoding? encoding]) => crc16Code(
-      params, encoding == null ? toUtf8(input) : encoding.encode(input));
+  int code(String input, [Charset encoding = Charset.utf8]) =>
+      crc16Code(params, encoding.encode(input));
 
   /// Gets the CRC-16 code for a byte array: the value
   /// `convert(input).number()` gives, without creating a sink or a digest.
@@ -59,7 +57,7 @@ final class CRC16 extends HashBase {
 /// - The [params] is the parameters to use. Default: [CRC16Params.ansi]
 int crc16code(
   String input, {
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   CRC16Params params = CRC16Params.ansi,
 }) =>
     CRC16(params).code(input, encoding);

@@ -70,7 +70,12 @@ void main() {
     });
 
     test('code with a string', () {
-      expect(crc32.code("Wikipedia", utf8), 0xadaac02e);
+      expect(crc32.code("Wikipedia", Codecs.utf8), 0xadaac02e);
+    });
+
+    test('code with another encoding hashes the bytes it gives', () {
+      // 'é' is 0xE9 in Latin-1; the value is from Python's zlib.crc32.
+      expect(crc32.code("Wikipédia", Codecs.latin1), 0x0a25c9ad);
     });
 
     test('codeBytes with bytes', () {
@@ -181,10 +186,11 @@ void main() {
         final algo = CRC32(params);
         expect(algo.code(text), algo.string(text).number(),
             reason: params.name);
-        expect(algo.code(text, utf8), algo.string(text, utf8).number(),
+        expect(algo.code(text, Codecs.utf8),
+            algo.string(text, Codecs.utf8).number(),
             reason: params.name);
-        expect(crc32code(text, encoding: utf8, params: params),
-            algo.string(text, utf8).number(),
+        expect(crc32code(text, encoding: Codecs.utf8, params: params),
+            algo.string(text, Codecs.utf8).number(),
             reason: params.name);
       }
     });

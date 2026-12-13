@@ -1,9 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/crc/crc64.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -41,8 +39,8 @@ final class CRC64 extends HashBase {
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
-  int code(String input, [Encoding? encoding]) => crc64Code(
-      params, encoding == null ? toUtf8(input) : encoding.encode(input));
+  int code(String input, [Charset encoding = Charset.utf8]) =>
+      crc64Code(params, encoding.encode(input));
 
   /// Gets the CRC-64 code for a byte array: the value
   /// `convert(input).number()` gives, without creating a sink or a digest.
@@ -60,7 +58,7 @@ final class CRC64 extends HashBase {
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
-  String checksum(String input, [Encoding? encoding]) =>
+  String checksum(String input, [Charset encoding = Charset.utf8]) =>
       string(input, encoding).hex();
 }
 
@@ -72,7 +70,7 @@ final class CRC64 extends HashBase {
 /// - The [params] is the parameters to use. Default: [CRC64Params.iso]
 int crc64code(
   String input, {
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   CRC64Params params = CRC64Params.iso,
 }) =>
     CRC64(params).code(input, encoding);
@@ -85,7 +83,7 @@ int crc64code(
 /// - The [params] is the parameters to use. Default: [CRC64Params.iso]
 String crc64sum(
   String input, {
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   CRC64Params params = CRC64Params.iso,
 }) =>
     CRC64(params).checksum(input, encoding);

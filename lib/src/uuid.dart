@@ -89,7 +89,8 @@ class _UUID {
   ///
   /// The [namespace] must be a valid UUID. Some predefined namespaces are
   /// available in [Namespace]. i.e.: `Namespace.dns.value`. A random namespace
-  /// is used if not provided.
+  /// is used if not provided. The [name] is encoded as UTF-8, and an
+  /// unpaired surrogate throws a [FormatException].
   @pragma('vm:prefer-inline')
   String v3({
     String? namespace,
@@ -108,7 +109,8 @@ class _UUID {
   ///
   /// The [namespace] must be a valid UUID. Some predefined namespaces are
   /// available in [Namespace]. i.e.: `Namespace.dns.value`. A random namespace
-  /// is used if not provided.
+  /// is used if not provided. The [name] is encoded as UTF-8, and an
+  /// unpaired surrogate throws a [FormatException].
   @pragma('vm:prefer-inline')
   String v5({
     String? namespace,

@@ -83,6 +83,28 @@ void main() {
       expect(res, equals(out));
     });
 
+    test('UUID v3 and v5: a non-ASCII name hashes as UTF-8', () {
+      // Python's uuid.uuid3 and uuid.uuid5, which encode the name as UTF-8
+      final namespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+      final name = 'bücher.example';
+      expect(uuid.v3(name: name, namespace: namespace),
+          '934d43af-3c3e-3fd6-8d29-da3feb0bbbf3');
+      expect(uuid.v5(name: name, namespace: namespace),
+          '849d4d8f-6c8e-59fa-9721-89ccba396bf9');
+    });
+
+    test('UUID v3 and v5: an unpaired surrogate in the name throws', () {
+      final namespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+      expect(
+          () => uuid.v3(name: 'a\uD800b', namespace: namespace),
+          throwsWith<FormatException>(
+              'FormatException: Invalid surrogate pair at 2'));
+      expect(
+          () => uuid.v5(name: '\uDC00', namespace: namespace),
+          throwsWith<FormatException>(
+              'FormatException: Unpaired low surrogate at 0'));
+    });
+
     test('UUID v6: known value', () {
       final time = DateTime.parse('2022-02-22T14:22:22-0500').toUtc();
       final clockSeq = 0x33C8;

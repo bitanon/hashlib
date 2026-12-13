@@ -87,7 +87,12 @@ void main() {
     });
 
     test('code with a string', () {
-      expect(crc16.code("Wikipedia", utf8), 0xee3e);
+      expect(crc16.code("Wikipedia", Codecs.utf8), 0xee3e);
+    });
+
+    test('code with another encoding hashes the bytes it gives', () {
+      // 'é' is 0xE9 in Latin-1; the value is from a bitwise CRC-16/ARC.
+      expect(crc16.code("Wikipédia", Codecs.latin1), 0x7e14);
     });
 
     test('codeBytes with bytes', () {
@@ -175,10 +180,11 @@ void main() {
         final algo = CRC16(params);
         expect(algo.code(text), algo.string(text).number(),
             reason: params.name);
-        expect(algo.code(text, utf8), algo.string(text, utf8).number(),
+        expect(algo.code(text, Codecs.utf8),
+            algo.string(text, Codecs.utf8).number(),
             reason: params.name);
-        expect(crc16code(text, encoding: utf8, params: params),
-            algo.string(text, utf8).number(),
+        expect(crc16code(text, encoding: Codecs.utf8, params: params),
+            algo.string(text, Codecs.utf8).number(),
             reason: params.name);
       }
     });

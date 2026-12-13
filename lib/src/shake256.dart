@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/shake.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -87,7 +87,7 @@ final class Shake256 extends BlockHashBase {
 String shake256sum(
   String input,
   int outputSize, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return Shake256(outputSize).string(input, encoding).hex(uppercase);

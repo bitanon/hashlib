@@ -2,11 +2,12 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:collection';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
+
+import '../utils.dart';
 
 class TestKDF extends KeyDerivatorBase {
   @override
@@ -19,6 +20,17 @@ class TestKDF extends KeyDerivatorBase {
   HashDigest convert(List<int> password) {
     password = List.filled(derivedKeyLength, password.length);
     return HashDigest(Uint8List.fromList(password));
+  }
+}
+
+/// A [TestKDF] that keeps the password bytes it was given.
+class KeepingKDF extends TestKDF {
+  List<int>? seen;
+
+  @override
+  HashDigest convert(List<int> password) {
+    seen = password;
+    return super.convert(password);
   }
 }
 
@@ -66,8 +78,26 @@ void main() {
     });
 
     test('string method works correctly with encoding', () {
-      expect(TestKDF().string('', utf8).bytes, equals([0, 0, 0]));
-      expect(TestKDF().string('abcd', utf8).bytes, equals([4, 4, 4]));
+      expect(TestKDF().string('', Codecs.utf8).bytes, equals([0, 0, 0]));
+      expect(TestKDF().string('abcd', Codecs.utf8).bytes, equals([4, 4, 4]));
+      expect(TestKDF().string('é', Codecs.latin1).bytes, equals([1, 1, 1]));
+      expect(TestKDF().string('é', Codecs.utf16le).bytes, equals([2, 2, 2]));
+    });
+
+    test('an encoding error names the position, not the password', () {
+      expect(
+          () => TestKDF().string('pässword', Codecs.ascii),
+          throwsWith<FormatException>(
+              'FormatException: Invalid character at 1'));
+    });
+
+    test('string zeroes the encoded password after use', () {
+      for (final encoding in [Codecs.utf8, Codecs.latin1, Codecs.utf16]) {
+        final kdf = KeepingKDF();
+        expect(kdf.string('pässword', encoding).bytes[0], greaterThan(0));
+        expect(kdf.seen, isNotEmpty, reason: '$encoding');
+        expect(kdf.seen, everyElement(0), reason: '$encoding');
+      }
     });
 
     test('verify method works correctly', () {

@@ -1,11 +1,12 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'dart:typed_data' show Uint8List;
 
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/core/hash_digest.dart';
+import 'package:hashlib/src/core/wipe.dart';
 
 /// Base class for key generator algorithms
 abstract class KeyDerivatorBase {
@@ -28,11 +29,18 @@ abstract class KeyDerivatorBase {
   /// Process the [password] string and returns derived key as [HashDigest].
   ///
   /// If [encoding] is not specified, the string is encoded as UTF-8, and an
-  /// unpaired surrogate throws a [FormatException].
-  @pragma('vm:prefer-inline')
-  HashDigest string(String password, [Encoding? encoding]) => convert(
-        encoding != null ? encoding.encode(password) : toUtf8(password),
-      );
+  /// unpaired surrogate throws a [FormatException]. The encoded bytes are
+  /// zeroed once used; the [String] itself cannot be.
+  HashDigest string(String password, [Charset encoding = Charset.utf8]) {
+    final bytes = encoding.encode(password);
+    try {
+      return convert(bytes);
+    } finally {
+      if (bytes is Uint8List) {
+        wipe(bytes);
+      }
+    }
+  }
 
   /// Verify if the [derivedKey] was derived from the original [password]
   /// using the current parameters.
@@ -43,11 +51,12 @@ abstract class KeyDerivatorBase {
     if (derivedKey.length != derivedKeyLength) {
       return false;
     }
-    int i, diff;
-    var other = convert(password).bytes;
-    for (i = diff = 0; i < other.length; ++i) {
+    int i = 0, diff = 0;
+    final other = convert(password).bytes;
+    for (; i < other.length; ++i) {
       diff |= derivedKey[i] ^ other[i];
     }
+    wipe(other);
     return diff == 0;
   }
 }

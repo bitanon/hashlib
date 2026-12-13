@@ -67,7 +67,7 @@ void main() {
       final text = String.fromCharCodes(_input(8));
       expect(blake3sum(text), (v.$2).substring(0, 64));
       expect(
-        blake3sum(text, null, true),
+        blake3sum(text, Codecs.utf8, true),
         (v.$2).substring(0, 64).toUpperCase(),
       );
     });

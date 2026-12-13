@@ -123,7 +123,8 @@ void main() {
 
   group('Whirlpool paths agree', () {
     test('uppercase output', () {
-      expect(whirlpoolsum("abc", null, true), tests["abc"]!.toUpperCase());
+      expect(
+          whirlpoolsum("abc", Codecs.utf8, true), tests["abc"]!.toUpperCase());
     });
 
     test('with stream', () async {

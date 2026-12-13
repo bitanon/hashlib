@@ -65,6 +65,12 @@ void main() {
       expect(crc64code("Wikipedia"), (0x352d6c9d << 32) | 0x31566506);
     }, tags: ['vm-only']);
 
+    test('code with another encoding hashes the bytes it gives', () {
+      // 'é' is 0xE9 in Latin-1; the value is from a bitwise CRC-64/ISO-HDLC.
+      expect(crc64.code("Wikipédia", Codecs.latin1),
+          (0x352d6c4e << 32) | 0x71566506);
+    }, tags: ['vm-only']);
+
     test('codeBytes with bytes', () {
       expect(crc64.codeBytes(utf8.encode("Wikipedia")),
           (0x352d6c9d << 32) | 0x31566506);
@@ -215,10 +221,11 @@ void main() {
         final algo = CRC64(params);
         expect(algo.code(text), algo.string(text).number(),
             reason: params.name);
-        expect(algo.code(text, utf8), algo.string(text, utf8).number(),
+        expect(algo.code(text, Codecs.utf8),
+            algo.string(text, Codecs.utf8).number(),
             reason: params.name);
-        expect(crc64code(text, encoding: utf8, params: params),
-            algo.string(text, utf8).number(),
+        expect(crc64code(text, encoding: Codecs.utf8, params: params),
+            algo.string(text, Codecs.utf8).number(),
             reason: params.name);
       }
     });

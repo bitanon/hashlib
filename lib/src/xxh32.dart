@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/xxh32/xxh32.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -47,7 +47,7 @@ final class XXHash32 extends HashBase<XXHash32Sink> {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-int xxh32code(String input, [Encoding? encoding]) {
+int xxh32code(String input, [Charset encoding = Charset.utf8]) {
   return xxh32.string(input, encoding).number();
 }
 
@@ -56,6 +56,6 @@ int xxh32code(String input, [Encoding? encoding]) {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-String xxh32sum(String input, [Encoding? encoding]) {
+String xxh32sum(String input, [Charset encoding = Charset.utf8]) {
   return xxh32.string(input, encoding).hex();
 }

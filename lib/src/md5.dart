@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/md5.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -32,7 +32,7 @@ class _MD5 extends BlockHashBase {
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String md5sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return md5.string(input, encoding).hex(uppercase);

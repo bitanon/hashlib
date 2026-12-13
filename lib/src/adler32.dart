@@ -1,9 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/adler32.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -41,8 +39,8 @@ final class Adler32 extends HashBase {
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
-  int code(String input, [Encoding? encoding]) =>
-      adler32Code(encoding == null ? toUtf8(input) : encoding.encode(input));
+  int code(String input, [Charset encoding = Charset.utf8]) =>
+      adler32Code(encoding.encode(input));
 
   /// Gets the Adler-32 code for a byte array: the value
   /// `convert(input).number()` gives, without creating a sink or a digest.
@@ -58,5 +56,5 @@ final class Adler32 extends HashBase {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-int adler32code(String input, [Encoding? encoding]) =>
+int adler32code(String input, [Charset encoding = Charset.utf8]) =>
     adler32.code(input, encoding);

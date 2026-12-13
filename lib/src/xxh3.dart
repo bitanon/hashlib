@@ -1,9 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/xxh3/xxh3_64.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -66,8 +64,8 @@ final class XXH3 extends HashBase<XXH3Sink64bit> {
 
   @override
   @pragma('vm:prefer-inline')
-  HashDigest string(String input, [Encoding? encoding]) =>
-      convert(encoding == null ? toUtf8(input) : encoding.encode(input));
+  HashDigest string(String input, [Charset encoding = Charset.utf8]) =>
+      convert(encoding.encode(input));
 
   /// Gets the XXH3 code for a String
   ///
@@ -77,8 +75,8 @@ final class XXH3 extends HashBase<XXH3Sink64bit> {
   /// - [input] is the string to hash
   /// - The [encoding] is the encoding to use. Default is UTF-8.
   @pragma('vm:prefer-inline')
-  int code(String input, [Encoding? encoding]) =>
-      codeBytes(encoding == null ? toUtf8(input) : encoding.encode(input));
+  int code(String input, [Charset encoding = Charset.utf8]) =>
+      codeBytes(encoding.encode(input));
 
   /// Gets the XXH3 code for a byte array: the value `convert(input).number()`
   /// gives, without creating a digest, nor a sink for up to 240 bytes.
@@ -105,7 +103,7 @@ final class XXH3 extends HashBase<XXH3Sink64bit> {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-int xxh3code(String input, [Encoding? encoding]) {
+int xxh3code(String input, [Charset encoding = Charset.utf8]) {
   return xxh3.code(input, encoding);
 }
 
@@ -114,6 +112,6 @@ int xxh3code(String input, [Encoding? encoding]) {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-String xxh3sum(String input, [Encoding? encoding]) {
+String xxh3sum(String input, [Charset encoding = Charset.utf8]) {
   return xxh3.string(input, encoding).hex();
 }

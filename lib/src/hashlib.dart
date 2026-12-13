@@ -1,6 +1,9 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
+// The type of every `encoding` parameter, and its values.
+export 'package:convertlib/convertlib.dart' show Charset, Codecs;
+
 export 'adler32.dart';
 export 'argon2.dart';
 export 'bcrypt.dart';

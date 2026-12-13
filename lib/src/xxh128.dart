@@ -1,9 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
-import 'package:convertlib/convertlib.dart' show toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/xxh3/xxh3_128.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -66,8 +64,8 @@ final class XXH128 extends HashBase<XXH3Sink128bit> {
 
   @override
   @pragma('vm:prefer-inline')
-  HashDigest string(String input, [Encoding? encoding]) =>
-      convert(encoding == null ? toUtf8(input) : encoding.encode(input));
+  HashDigest string(String input, [Charset encoding = Charset.utf8]) =>
+      convert(encoding.encode(input));
 
   /// Get an instance of [xxh128] with an specific seed
   XXH128 withSeed(int seed) => XXH128(seed: seed, secret: secret);
@@ -81,6 +79,6 @@ final class XXH128 extends HashBase<XXH3Sink128bit> {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
-String xxh128sum(String input, [Encoding? encoding]) {
+String xxh128sum(String input, [Charset encoding = Charset.utf8]) {
   return xxh128.string(input, encoding).hex();
 }

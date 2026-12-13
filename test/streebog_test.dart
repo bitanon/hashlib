@@ -181,7 +181,8 @@ void main() {
     });
 
     test('Streebog-256: uppercase hex', () {
-      expect(streebog256sum('abc', null, true), tests256['abc']!.toUpperCase());
+      expect(streebog256sum('abc', Codecs.utf8, true),
+          tests256['abc']!.toUpperCase());
     });
 
     test('Streebog-256: reset restores the initial state', () {

@@ -1,9 +1,28 @@
 # _next_
 
 Checksums and XXH3 of a byte list as an `int`, without a digest, XXH3
-and XXH128 hash short input without a sink, and secrets no longer stay in
-memory after a password hash, KDF or MAC call.
+and XXH128 hash short input without a sink, secrets no longer stay in
+memory after a password hash, KDF or MAC call, and every `encoding` is a
+convertlib `Charset`.
 
+- 💥 **Breaking Changes**
+  - Every `encoding` parameter takes convertlib's `Charset` in place of
+    `dart:convert`'s `Encoding`: `string`, `stringStream`, `code`,
+    `checksum`, the `*sum` and `*code` helpers, a KDF's `string(password)`
+    and a MAC's `byString(key)`. `package:hashlib/hashlib.dart` exports
+    `Charset` and `Codecs`, whose values name the encodings. Migrate with
+    `md5sum(text, latin1)` -> `md5sum(text, Codecs.latin1)`, and the same
+    for `utf8`, `ascii`, `Codecs.utf16le` and the other character
+    encodings. The `encoding` defaults to `Charset.utf8` and is no longer
+    nullable: a `null` passed to reach `uppercase` becomes `Codecs.utf8`,
+    as in `md5sum(text, Codecs.utf8, true)`. A character convertlib cannot
+    encode throws an error that names its position only, where
+    `dart:convert`'s `latin1` and `ascii` put the whole string, such as a
+    password or key, in the error, and logs keep it.
+  - `uuid.v3` and `uuid.v5` encode the `name` with convertlib's UTF-8
+    encoder, like every other string in hashlib: a name with an unpaired
+    surrogate throws a `FormatException`, where it hashed as U+FFFD. Other
+    names give the same UUID as before.
 - ✨ **New**
   - `crc16`, `crc32`, `crc64` and `adler32` have `codeBytes(bytes)`: the
     checksum of a byte list as an `int`, the value `convert(bytes).number()`
@@ -49,7 +68,7 @@ memory after a password hash, KDF or MAC call.
     faster for 10 bytes and 1.3x for 1 KB than `convert` was; 2 MB is
     unchanged.
 - 📦 **Dependencies**
-  - Bump `convertlib` to `^4.2.0`.
+  - Bump `convertlib` to `^4.4.1`.
 
 # 4.1.0
 

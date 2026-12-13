@@ -1,7 +1,6 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
@@ -95,7 +94,7 @@ void main() {
     });
 
     test('rapidhashSum with an encoding', () {
-      expect(rapidhashSum('Hello, World!', utf8), '75bff66af6ba4d5b');
+      expect(rapidhashSum('Hello, World!', Codecs.utf8), '75bff66af6ba4d5b');
     });
   });
 

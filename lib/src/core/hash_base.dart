@@ -2,10 +2,9 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:async';
-import 'dart:convert' show Encoding;
 import 'dart:typed_data' show Uint8List;
 
-import 'package:convertlib/convertlib.dart' show UTF8Encoder, toUtf8;
+import 'package:convertlib/convertlib.dart' show Charset, IterableCodec;
 import 'package:hashlib/src/core/hash_digest.dart';
 
 export 'hash_base_stub.dart' if (dart.library.io) 'hash_base_io.dart';
@@ -123,13 +122,9 @@ abstract class HashBase<T extends HashDigestSink>
   ///
   /// If [encoding] is not specified, the string is encoded as UTF-8, and an
   /// unpaired surrogate throws a [FormatException].
-  HashDigest string(String input, [Encoding? encoding]) {
+  HashDigest string(String input, [Charset encoding = Charset.utf8]) {
     var sink = createSink();
-    if (encoding != null) {
-      sink.add(encoding.encode(input));
-    } else {
-      sink.add(toUtf8(input));
-    }
+    sink.add(encoding.encode(input));
     return sink.digest();
   }
 
@@ -188,14 +183,13 @@ abstract class HashBase<T extends HashDigestSink>
   /// split between two strings.
   Future<HashDigest> stringStream(
     Stream<String> stream, [
-    Encoding? encoding,
+    Charset encoding = Charset.utf8,
   ]) {
-    if (encoding == null) {
-      final codeUnits = stream.map<Iterable<int>>((s) => s.codeUnits);
-      return bind(codeUnits.transform(const UTF8Encoder()).cast()).first;
-    } else {
-      return bind(stream.transform(encoding.encoder)).first;
-    }
+    // Every [Charset] wraps an [IterableCodec], whose encoder takes code
+    // units.
+    final encoder = (encoding.codec as IterableCodec).encoder;
+    final codeUnits = stream.map<Iterable<int>>((s) => s.codeUnits);
+    return bind(codeUnits.transform(encoder).cast()).first;
   }
 
   @override

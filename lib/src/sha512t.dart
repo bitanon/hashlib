@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/sha2/sha2.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -42,7 +42,7 @@ class _SHA512t224 extends BlockHashBase {
 /// - [uppercase] defines whether the hexadecimal output should be in uppercase
 String sha512t256sum(
   final String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return sha512t256.string(input, encoding).hex(uppercase);
@@ -56,7 +56,7 @@ String sha512t256sum(
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String sha512t224sum(
   final String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return sha512t224.string(input, encoding).hex(uppercase);

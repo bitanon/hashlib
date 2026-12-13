@@ -54,7 +54,7 @@ void main() {
 
     test('string method with custom encoding', () {
       final hash = TestHashBase();
-      final digest = hash.string('test', utf8);
+      final digest = hash.string('test', Codecs.utf8);
       expect(digest.bytes,
           equals(List.filled(16, utf8.encode('test').reduce((a, b) => a ^ b))));
     });
@@ -89,11 +89,22 @@ void main() {
     test('stringStream method with custom encoding', () async {
       final hash = TestHashBase();
       final stream = Stream.fromIterable(['hello', 'world']);
-      final digest = await hash.stringStream(stream, utf8);
+      final digest = await hash.stringStream(stream, Codecs.utf8);
       expect(
           digest.bytes,
           equals(List.filled(
               16, utf8.encode('helloworld').reduce((a, b) => a ^ b))));
+    });
+
+    test('stringStream with UTF-16 and UTF-32 matches the whole encoding', () {
+      // One byte order mark, and a surrogate pair split between two strings.
+      const text = 'hé\u{1F600}llo';
+      for (final encoding in [Codecs.utf16, Codecs.utf16be, Codecs.utf32]) {
+        final chunks = Stream.fromIterable(['hé\uD83D', '\uDE00llo']);
+        expect(sha256.stringStream(chunks, encoding).then((d) => d.hex()),
+            completion(sha256.convert(encoding.encode(text)).hex()),
+            reason: encoding.name);
+      }
     });
 
     test('cast throws error', () {

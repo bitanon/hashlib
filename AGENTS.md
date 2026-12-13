@@ -132,10 +132,15 @@ If a task requires breaking one, the task is wrong: stop and say so.
   `<algo><size>` (`blake2b256`, `shake128_256`, `sha512t224`); dots become `d`
   (`SHA3d256`).
 - **API shape:** crypto hash → `const` instance + `<name>sum(String,
-[Encoding?, bool uppercase])`; non-crypto → also `<name>code()` returning
-  `int`, plus a not-cryptographically-secure WARNING (copy `md5.dart`);
-  parameterized → const builder with `.of(...)` (`shake128.dart`); MAC →
-  extension getter (`sha256.hmac.by(key)`); KDF → extensions (`pbkdf2.dart`).
+  [Charset encoding = Charset.utf8, bool uppercase = false])`, where
+  `Charset` is convertlib's (`Codecs.utf8` and the other character
+  encodings), never dart:convert's `Encoding` and never nullable. A body
+  encodes with `encoding.encode(input)`, with no `toUtf8` shortcut: from
+  convertlib 4.4.1 it costs what `toUtf8` costs on the VM and on node.
+  Non-crypto → also `<name>code()` returning `int`, plus a
+  not-cryptographically-secure WARNING (copy `md5.dart`); parameterized →
+  const builder with `.of(...)` (`shake128.dart`); MAC → extension getter
+  (`sha256.hmac.by(key)`); KDF → extensions (`pbkdf2.dart`).
 - **Hot paths** (the `optimize` skill has the measured details): state in
   `Uint32List`/`Uint64List`; reuse `BlockHashSink`'s `sbuffer`/`bdata` views;
   hoist state into `int` locals in `$update` and write back once; allocate

@@ -1,8 +1,7 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
+import 'package:convertlib/convertlib.dart' show Charset, toUtf8;
 import 'package:hashlib/src/algorithms/blake3.dart';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/mac_base.dart';
@@ -58,7 +57,7 @@ final class Blake3 extends BlockHashBase<Blake3Hash>
   /// `"example.com 2026-01-01 12:00:00 session tokens v1"`. The material to
   /// derive a key from is then given to [convert].
   Blake3 deriveKey(String context) =>
-      Blake3._(outputLength, null, utf8.encode(context), 'BLAKE3/KDF');
+      Blake3._(outputLength, null, toUtf8(context), 'BLAKE3/KDF');
 
   @override
   Blake3Hash createSink() {
@@ -98,7 +97,7 @@ final class Blake3MAC extends MACHash<Blake3Hash> {
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String blake3sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return blake3.string(input, encoding).hex(uppercase);

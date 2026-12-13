@@ -1,8 +1,6 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
-
 import 'dart:math';
 
 import 'package:hashlib/hashlib.dart';
@@ -68,7 +66,7 @@ void main() {
           '6bd022e87d92407bdc51339598d8578ce666e8f33dcce747bfdebae2b5d9459b';
       expect(sha256sum('ł'), hash);
       expect(sha256.string('ł').hex(), hash);
-      expect(sha256.string('ł', utf8).hex(), hash);
+      expect(sha256.string('ł', Codecs.utf8).hex(), hash);
     });
 
     test('a string stream is UTF-8 by default, across chunks', () async {
@@ -85,16 +83,16 @@ void main() {
       expect(
           () => sha256.string('a\uD800b'),
           throwsWith<FormatException>(
-              'FormatException: Invalid surrogate pair (55296, 98) at 2'));
+              'FormatException: Invalid surrogate pair at 2'));
       expect(
           () => sha256sum('\uDC00'),
           throwsWith<FormatException>(
-              'FormatException: Unpaired low surrogate 56320 at 0'));
+              'FormatException: Unpaired low surrogate at 0'));
       final dangling = Stream.fromIterable(['a', '\uD83D']);
       expect(
           sha256.stringStream(dangling),
           throwsWith<FormatException>(
-              'FormatException: Unpaired high surrogate 55357 at 0'));
+              'FormatException: Unpaired high surrogate at 0'));
     });
   });
 

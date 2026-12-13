@@ -37,13 +37,13 @@ void main() {
     test("xxh3code", () {
       var input = String.fromCharCodes(cases.take(12));
       final expected = 0xa713daf0dfbb77e7;
-      expect(xxh3code(input, latin1), expected);
+      expect(xxh3code(input, Codecs.latin1), expected);
     });
 
     test("xxh3sum", () {
       var input = String.fromCharCodes(cases.take(12));
       final expected = 'a713daf0dfbb77e7';
-      expect(xxh3sum(input, latin1), expected);
+      expect(xxh3sum(input, Codecs.latin1), expected);
     });
 
     test("with input length = 0", () {
@@ -255,9 +255,9 @@ void main() {
       final input = String.fromCharCodes(cases.take(300));
       for (int n = 0; n <= input.length; n += 13) {
         final text = input.substring(0, n);
-        final expected = xxh3.string(text, latin1).number();
-        expect(xxh3.code(text, latin1), expected, reason: '$n');
-        expect(xxh3code(text, latin1), expected, reason: '$n');
+        final expected = xxh3.string(text, Codecs.latin1).number();
+        expect(xxh3.code(text, Codecs.latin1), expected, reason: '$n');
+        expect(xxh3code(text, Codecs.latin1), expected, reason: '$n');
       }
       expect(xxh3.code('Happy Hashing!'),
           xxh3.convert(utf8.encode('Happy Hashing!')).number());

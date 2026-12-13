@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/md2/md2.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -31,7 +31,7 @@ class _MD2 extends BlockHashBase {
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String md2sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return md2.string(input, encoding).hex(uppercase);

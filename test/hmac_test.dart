@@ -40,8 +40,35 @@ void main() {
       final key = "key";
       final msg = "The quick brown fox jumps over the lazy dog";
       final expected = "80070713463e7749b90c2dc24911e275";
-      final actual = md5.hmac.byString(key, utf8).string(msg).hex();
+      final actual = md5.hmac.byString(key).string(msg).hex();
       expect(actual, expected);
+      expect(md5.hmac.byString(key, Codecs.utf8).string(msg).hex(), expected);
+    });
+
+    test('string with another encoding hashes the bytes it gives', () {
+      // 'ö' is 0xF6 in Latin-1; the value is from Python's hmac module.
+      final mac = md5.hmac.byString('key');
+      expect(
+          mac
+              .string(
+                  'The quick brown fox jumps over the lazy dög', Codecs.latin1)
+              .hex(),
+          '60b6f57dac3dd9e323f9809d32304c21');
+    });
+
+    test('byString with an encoding uses the bytes it gives', () {
+      final msg = 'The quick brown fox jumps over the lazy dog'.codeUnits;
+      expect(md5.hmac.byString('kéy', Codecs.latin1).convert(msg).hex(),
+          md5.hmac.by([0x6B, 0xE9, 0x79]).convert(msg).hex());
+      expect(md5.hmac.byString('kéy', Codecs.utf16le).convert(msg).hex(),
+          md5.hmac.by([0x6B, 0, 0xE9, 0, 0x79, 0]).convert(msg).hex());
+    });
+
+    test('an encoding error names the position, not the key', () {
+      expect(
+          () => md5.hmac.byString('kłey', Codecs.latin1),
+          throwsWith<FormatException>(
+              'FormatException: Invalid character at 1'));
     });
 
     test("with SHA-1", () {

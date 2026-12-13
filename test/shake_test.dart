@@ -1,7 +1,6 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
 import 'dart:async';
 
 import 'package:hashlib/hashlib.dart';
@@ -117,14 +116,14 @@ void main() {
   group('SHAKE paths agree', () {
     test('shake128sum with encoding', () {
       expect(
-        shake128sum('a test message', 32, utf8, true),
+        shake128sum('a test message', 32, Codecs.utf8, true),
         "763CD3748D2C24843F8F1C9B1AE78514F10E1E9A964E81E1295609FC81C936E0",
       );
     });
 
     test('shake256sum with encoding', () {
       expect(
-        shake256sum('a test message', 32, utf8, true),
+        shake256sum('a test message', 32, Codecs.utf8, true),
         "06CD8095B01A33A20E67C1C265AF4079A8B861687D6E87E447861C4221DBE83D",
       );
     });

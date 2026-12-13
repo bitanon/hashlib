@@ -1,7 +1,7 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/ripemd/ripemd160.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -27,11 +27,11 @@ class _RIPEMD160 extends BlockHashBase {
 ///
 /// Parameters:
 /// - [input] is the message string
-/// - [encoding] specifies the character encoding. Default is [utf8].
+/// - [encoding] specifies the character encoding. Default is [Charset.utf8].
 /// - [uppercase] flag indicates whether the output should be in uppercase.
 String ripemd160sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return ripemd160.string(input, encoding).hex(uppercase);

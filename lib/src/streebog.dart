@@ -1,7 +1,7 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/streebog/streebog.dart';
 import 'package:hashlib/src/core/block_hash.dart';
@@ -53,7 +53,7 @@ class _Streebog extends BlockHashBase<StreebogHash> {
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String streebog256sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return streebog256.string(input, encoding).hex(uppercase);
@@ -67,7 +67,7 @@ String streebog256sum(
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
 String streebog512sum(
   String input, [
-  Encoding? encoding,
+  Charset encoding = Charset.utf8,
   bool uppercase = false,
 ]) {
   return streebog512.string(input, encoding).hex(uppercase);

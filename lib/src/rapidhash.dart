@@ -1,7 +1,7 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:convert';
+import 'package:convertlib/convertlib.dart' show Charset;
 
 import 'package:hashlib/src/algorithms/rapidhash/rapidhash.dart';
 import 'package:hashlib/src/core/hash_base.dart';
@@ -59,7 +59,7 @@ final class Rapidhash extends HashBase<RapidhashSink> {
 /// Parameters:
 /// - [input] is the string to hash.
 /// - [encoding] is the encoding to use. Default is UTF-8.
-int rapidhashCode(String input, [Encoding? encoding]) {
+int rapidhashCode(String input, [Charset encoding = Charset.utf8]) {
   return rapidhash.string(input, encoding).number();
 }
 
@@ -72,7 +72,7 @@ int rapidhashCode(String input, [Encoding? encoding]) {
 /// Parameters:
 /// - [input] is the string to hash.
 /// - [encoding] is the encoding to use. Default is UTF-8.
-String rapidhashSum(String input, [Encoding? encoding]) {
+String rapidhashSum(String input, [Charset encoding = Charset.utf8]) {
   final hex = rapidhash.string(input, encoding).hex();
   final units = hex.codeUnits;
   int i = 0;

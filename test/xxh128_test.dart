@@ -206,7 +206,7 @@ void main() {
       final input = String.fromCharCodes(cases.take(300));
       for (int n = 0; n <= input.length; n += 13) {
         final text = input.substring(0, n);
-        expect(xxh128.string(text, latin1).hex(),
+        expect(xxh128.string(text, Codecs.latin1).hex(),
             xxh128.convert(latin1.encode(text)).hex(),
             reason: '$n');
       }

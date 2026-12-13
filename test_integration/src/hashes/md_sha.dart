@@ -15,6 +15,6 @@ void mdAndSha() {
   hashApi(sha512, 64, sum: sha512sum);
   hashApi(sha512t224, 28, sum: sha512t224sum);
   hashApi(sha512t256, 32, sum: sha512t256sum);
-  check(
-      'md5sum uppercase', md5sum(text, null, true), md5sum(text).toUpperCase());
+  check('md5sum uppercase', md5sum(text, Codecs.utf8, true),
+      md5sum(text).toUpperCase());
 }

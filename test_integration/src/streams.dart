@@ -117,9 +117,10 @@ Future<void> streams() async {
       sha256sum(text));
   check(
       'stringStream UTF-8',
-      (await sha256.stringStream(Stream.fromIterable(['hé', 'llo']), utf8))
+      (await sha256.stringStream(
+              Stream.fromIterable(['hé', 'llo']), Codecs.utf8))
           .hex(),
-      sha256.string('héllo', utf8).hex());
+      sha256.string('héllo', Codecs.utf8).hex());
   check(
       'lines through utf8.encoder',
       (await Stream.fromIterable(parts)
@@ -127,7 +128,7 @@ Future<void> streams() async {
               .transform(md5)
               .single)
           .hex(),
-      md5sum(text, utf8));
+      md5sum(text, Codecs.utf8));
 
   // misuse is reported
   final closedSink = sha1.createSink()..close();
