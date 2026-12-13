@@ -1,96 +1,70 @@
-# _next_
+# 4.2.0
 
-Every `encoding` is a convertlib `Charset`, secrets are wiped after use and
-everything that holds one has `dispose()`, checksums and XXH3 give an `int`
-without a digest, and MD5, CRC-64 and XXH3 are faster.
+Every `encoding` is a convertlib `Charset`, secrets are wiped after use,
+checksums and XXH3 give an `int` without a digest, and MD5, CRC-64, XXH3,
+Whirlpool and Streebog are faster.
 
 - 💥 **Breaking Changes**
-  - Every `encoding` parameter takes convertlib's `Charset` instead of
-    `dart:convert`'s `Encoding`: `string`, `stringStream`, `code`,
-    `checksum`, the `*sum` and `*code` helpers, a KDF's `string(password)`
-    and a MAC's `byString(key)`. `package:hashlib/hashlib.dart` exports
-    `Charset` and `Codecs`. Migrate `md5sum(text, latin1)` ->
-    `md5sum(text, Codecs.latin1)`, and likewise for `utf8`, `ascii` and the
-    other encodings, such as `Codecs.utf16le`. `encoding` defaults to
-    `Charset.utf8` and is no longer nullable: where you passed `null` to
-    reach `uppercase`, pass `Codecs.utf8`, as in
-    `md5sum(text, Codecs.utf8, true)`. A character the encoding cannot hold
-    throws an error that names only its position, where `dart:convert`'s
-    `latin1` and `ascii` put the whole string, such as a password, in the
-    error.
-  - `uuid.v3` and `uuid.v5` encode the `name` with convertlib's UTF-8
-    encoder: a name with an unpaired surrogate throws a `FormatException`
-    instead of hashing as U+FFFD. Other names give the same UUID.
+  - Every `encoding` parameter takes convertlib's `Charset`, not
+    `dart:convert`'s `Encoding`, and is no longer nullable: it defaults to
+    `Charset.utf8`, and `package:hashlib/hashlib.dart` exports `Charset`
+    and `Codecs`. Migrate `md5sum(text, latin1)` to
+    `md5sum(text, Codecs.latin1)`, and a `null` passed to reach `uppercase`
+    to `Codecs.utf8`. A character the encoding cannot hold throws an error
+    that names only its position, not the whole string (a password).
+  - `uuid.v3` and `uuid.v5` throw a `FormatException` for a name with an
+    unpaired surrogate, which hashed as U+FFFD.
   - MAC instances, `HOTP`, `TOTP` and `Argon2` keep their own copy of the
-    key passed to `by(key)`, `byString(key)`, `HOTP`, `TOTP` or
-    `Argon2(key:)`: changing your list afterwards no longer changes their
-    output, as it did for a `Uint8List`. `HOTP.secret`, `Argon2.key`,
-    `Argon2Context.key` and the `ctx.key` of a digest from `argon2d`,
-    `argon2i` or `argon2id` called with a `key` return that copy, and throw
-    a `StateError` after `dispose()`. A `MACHash` subclass outside hashlib
-    must copy the key in `by`: `byString` zeroes the bytes it passes once
-    `by` returns.
+    key: changing your list afterwards no longer changes their output.
+    `HOTP.secret`, `Argon2.key`, `Argon2Context.key` and a digest's
+    `ctx.key` return that copy and throw a `StateError` after `dispose()`.
+    A `MACHash` subclass outside hashlib must copy the key in `by`.
 - ✨ **New**
-  - `crc16`, `crc32`, `crc64`, `adler32` and `XXH3` have `codeBytes(bytes)`:
-    the checksum or hash as an `int`, the value `convert(bytes).number()`
-    gives, without a digest. `XXH3` also has `code(String)`, which
-    `xxh3code` uses, and `adler32` is an `Adler32`, a public class like the
-    CRC ones. On the VM, `codeBytes` is about 2.6x faster than
-    `convert(bytes).number()` for 10 bytes with CRC-16 and CRC-32 and 3.5x
-    with Adler-32, and the same from 2 MB.
-  - `dispose()` on every sink zeroes its buffers, state and copies of a key,
-    then makes it unusable: `add`, `digest`, `close` and `reset` throw a
-    `StateError`. Call it after hashing a secret with `createSink()`; a
-    digest it already returned is not changed. `HashDigest.dispose()`
-    zeroes the bytes of a derived key or tag that is no longer needed.
-  - MAC instances (`sha256.hmac.by(key)`, `blake2b512.mac.by(key)`,
-    `blake3.mac.by(key)`, `poly1305.by(keypair)` and the others), `HOTP`,
-    `TOTP`, `Argon2` and `Argon2Context` have `dispose()`: it zeroes their
-    copy of the key, and later calls that need the key throw a
-    `StateError`. `TOTP.dispose()` also closes `stream`. A sink made before
-    keeps working until it is disposed. An object that holds no copy, such
-    as `blake2b256` or `Poly1305(keypair)`, is not changed.
+  - `crc16`, `crc32`, `crc64`, `adler32` (now a public `Adler32`) and
+    `XXH3` have `codeBytes(bytes)`: the `int` without a digest, on the VM
+    about 2.6x faster for 10 bytes with CRC-16 and CRC-32 and 3.5x with
+    Adler-32. `XXH3` also has `code(String)`.
+  - `dispose()` on every sink zeroes its buffers, state and key copies, and
+    later calls throw a `StateError`. `HashDigest.dispose()` zeroes a
+    derived key or tag.
+  - `dispose()` on MAC instances, `HOTP`, `TOTP`, `Argon2` and
+    `Argon2Context` zeroes their key copy, and later calls that need the key
+    throw a `StateError`; `TOTP` also closes `stream`. Sinks made before
+    keep working, and objects without a copy, such as `blake2b256`, are not
+    changed.
 - 🔧 **Improvements**
-  - `Argon2`, `Scrypt` and `Bcrypt` zero their working memory and their
-    copies of the password before they return. Until that memory was
-    reused, anyone able to read the process memory (a crash dump, swap, a
-    debugger) could get Argon2's tag without the password, test password
-    guesses against scrypt without its cost, and read bcrypt's password.
-  - MACs (HMAC, BLAKE2, BLAKE3, Poly1305) dispose the sink they make in
-    `convert`, `sign`, `verify`, `string` and the stream methods, and
-    `verify` zeroes the tag it computed. `MACHash.sign` and `verify`,
-    `poly1305auth`, `PBKDF2`, `HKDF`, and `argon2d`, `argon2i` and
-    `argon2id` with a `key` dispose the instance they make. `PBKDF2`,
-    `HKDF`, `HOTP`, `TOTP` and every KDF's `verify` and `string` zero their
-    intermediate values: HMAC key pads (as good as the key), PBKDF2 blocks
-    that test a password guess for the price of one HMAC, and the HKDF
-    pseudorandom key. `byString` zeroes the encoded key, and BLAKE2b and
-    BLAKE2s sinks zero their own copy of the key in `dispose()`. Plain
-    hashes such as `sha256.convert` do not wipe, so they stay as fast; use
-    `createSink()` and `dispose()` for a secret.
-  - Nothing stays in memory between calls: every lookup table is a
-    compile-time constant, and on the web XXH3 and XXH128 no longer keep a
-    192-byte copy of the default secret after their first use.
+  - Argon2, scrypt and bcrypt zero their working memory and password copies
+    before they return, so a memory dump no longer gives away Argon2's tag,
+    cheap scrypt guesses or bcrypt's password.
+  - MACs, `poly1305auth`, PBKDF2, HKDF, HOTP, TOTP and every KDF's `verify`
+    and `string` dispose the sinks and instances they make and zero their
+    intermediate secrets: HMAC key pads, PBKDF2 blocks, the HKDF key,
+    computed tags and encoded keys. Plain hashes such as `sha256.convert`
+    do not wipe and stay as fast; use `createSink()` and `dispose()` for a
+    secret.
+  - Large lookup tables are built on first use instead of being loaded at
+    startup: a native app that can call Whirlpool starts with about 80 KiB
+    less memory, Streebog 108 KiB, CRC-16 36 KiB and CRC-32 24 KiB. CRC-64
+    `iso` and `goIso` need no table, and on the web XXH3 and XXH128 no
+    longer keep a copy of the default secret.
 - ⚡ **Performance**
-  - MD5 is about 1.8x faster for 2 MB, 1.7x for 1 KB and 1.4x for 10 bytes
-    on the VM.
-  - CRC-64 with the `iso`, `goIso`, `xz` and `goEcma` presets reads a byte
-    list 8 bytes at a time, and `iso` and `goIso` need no lookup table. On
-    the VM, `codeBytes` is about 6.5x faster than `convert(bytes).number()`
-    was for 10 bytes, 10x for 1 KB and 2.1x for 2 MB with `iso`, and 3.2x,
-    3x and 1.4x with `xz`.
-  - `XXH3` and `XXH128` hash up to 240 bytes straight from the input in
-    `convert`, `string`, `hex` and the `xxh3code`, `xxh3sum` and `xxh128sum`
-    helpers, without a sink, a 1 KB buffer or a copy of the secret, and
-    read a `Uint8List` secret in place. On the VM, XXH128 is about 3.9x
-    faster for 10 bytes and 1.1x for 1 KB, and XXH3's `codeBytes` 6.3x and
-    1.1x, than `convert` was; 2 MB is unchanged.
+  - On the VM, MD5 is about 1.8x faster for 2 MB, 1.7x for 1 KB and 1.4x
+    for 10 bytes.
+  - CRC-64 reads 8 bytes at a time. On the VM, `codeBytes` is about 6.5x
+    faster than `convert(bytes).number()` was for 10 bytes, 10x for 1 KB
+    and 2.1x for 2 MB with `iso`, and 5.2x, 4.6x and 1.6x with `xz`.
+  - XXH3 and XXH128 hash up to 240 bytes straight from the input. On the
+    VM, XXH128 is about 3.9x faster for 10 bytes and 1.1x for 1 KB, and
+    XXH3's `codeBytes` 6.3x and 1.1x; 2 MB is unchanged.
+  - On the VM, Whirlpool is about 2.1x and Streebog 1.7x faster at every
+    size, CRC-16 1.26x for 1 KB and 2 MB and 1.1x for 10 bytes, and CRC-32
+    1.09x for 10 bytes.
 - 🐛 **Fixes**
-  - On the web (dart2js), a KDF's `verify` (Argon2, scrypt, bcrypt,
-    PBKDF2) accepted a `derivedKey` value of 2^32 or more whose low 32
-    bits matched the byte, such as `0x100000002` for `2`. It now compares
-    whole values in constant time, as `isEqual` does. Byte values, the VM
-    and wasm were never affected.
+  - On dart2js, a KDF's `verify` accepted a `derivedKey` value of 2^32 or
+    more whose low 32 bits matched, such as `0x100000002` for `2`. It now
+    compares whole values in constant time.
+- 📝 **Documentation**
+  - The README has a Memory footprint section.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.4.1`.
 

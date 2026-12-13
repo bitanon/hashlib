@@ -25,6 +25,7 @@ presets:
   wasm:
     platforms: [chrome]
     compilers: [dart2wasm]
+    concurrency: 2
 
   # Runs only the VM, the one platform coverage is collected on. Used by
   # scripts/coverage.sh and .bat, because `coverage:test_with_coverage` rejects

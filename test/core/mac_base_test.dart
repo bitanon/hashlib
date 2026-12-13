@@ -4,6 +4,16 @@
 import 'package:hashlib/hashlib.dart';
 import 'package:test/test.dart';
 
+// A MAC that holds no copy of a key, so it keeps the default dispose.
+final class _Unkeyed extends HashBase<HashDigestSink>
+    with MACHashBase<HashDigestSink> {
+  @override
+  String get name => 'unkeyed';
+
+  @override
+  HashDigestSink createSink() => blake2b256.createSink();
+}
+
 void main() {
   group('MACSinkBase', () {
     test('derivedKeyLength should be defined', () {
@@ -53,6 +63,16 @@ void main() {
   });
 
   group('MACHashBase', () {
+    test('dispose does not change an instance that holds no key', () {
+      final mac = _Unkeyed();
+      final message = [1, 2, 3];
+      final tag = blake2b256.convert(message).bytes;
+      mac.dispose();
+      mac.dispose(); // again: no error
+      expect(mac.sign(message).bytes, tag);
+      expect(mac.verify(tag, message), isTrue);
+    });
+
     test('by create a MACHash', () {
       expect(sha1.hmac.by([2]), isA<MACHashBase>());
     });

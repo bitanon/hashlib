@@ -45,6 +45,17 @@ void main() {
     test("name", () {
       expect(crc32.name, 'CRC-32/IEEE');
     });
+
+    test('a built-in polynomial still has its byte-wise table', () {
+      // entries of the reflected 0x04C11DB7 table in zlib's crc32.h
+      final table = crc32.createSink().table;
+      expect(table[1], 0x77073096);
+      expect(table[0x80], 0xEDB88320);
+      expect(table[0xFF], 0x2D02EF8D);
+      // a copy: changing it does not change the code
+      table.fillRange(0, 256, 0);
+      expect(crc32.string('123456789').number(), 0xCBF43926);
+    });
   });
 
   group('CRC-32 known answers', () {

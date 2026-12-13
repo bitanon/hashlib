@@ -1,8 +1,10 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-// Streebog lookup tables, split into 32-bit halves so that both the 64-bit
-// and the 32-bit implementations can share them (as with Whirlpool).
+// Streebog lookup tables, split into 32-bit halves for the 32-bit
+// implementation used on the web; the 64-bit one reads only the iteration
+// constants C here, and builds A0..A7 as one Int64List on first use
+// (streebog_64bit.dart).
 //
 // Ak[x] = l(Pi(x) << 8k): one byte through the S-box Pi, placed at byte k of
 // a 64-bit lane and multiplied by the matrix A of the linear map l. A whole

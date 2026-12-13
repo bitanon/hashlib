@@ -44,6 +44,14 @@ void main() {
       expect(res, equals(out));
     });
 
+    test('UUID v1: a time before 1970', () {
+      // 100 ns intervals since 1582-10-15 for 1600-01-01, computed outside
+      // the library; the time fields were wrong for negative epoch times.
+      final time = DateTime.utc(1600);
+      final res = uuid.v1(node: 0, clockSeq: 0, utc: time);
+      expect(res, equals('9b124000-4c58-1013-8000-000000000000'));
+    });
+
     test('UUID v1: random node has the multicast bit set', () {
       // RFC 9562, section 6.10: the least significant bit of the first node
       // octet is 1. It used to be random, so about half missed it.
@@ -112,6 +120,14 @@ void main() {
       final out = '1ec9414c-232a-6b00-b3c8-9f6bdeced846';
       final res = uuid.v6(node: node, clockSeq: clockSeq, utc: time);
       expect(res, equals(out));
+    });
+
+    test('UUID v6: a time before 1970', () {
+      // 100 ns intervals since 1582-10-15 for 1600-01-01, computed outside
+      // the library; the time fields were wrong for negative epoch times.
+      final time = DateTime.utc(1600);
+      final res = uuid.v6(node: 0, clockSeq: 0, utc: time);
+      expect(res, equals('0134c589-b124-6000-8000-000000000000'));
     });
 
     test('UUID v6: random node has the multicast bit set', () {

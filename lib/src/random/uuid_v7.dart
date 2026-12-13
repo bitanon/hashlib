@@ -4,6 +4,8 @@
 import 'generators.dart' show secureRandom;
 import 'uuid_format.dart';
 
+const bool _isJs = identical(0, 0.0);
+
 const int _mask32 = 0xFFFFFFFF;
 const int _pow16 = 0x10000;
 const int _pow32 = 0x100000000;
@@ -34,30 +36,20 @@ final class UUIDv7 {
     int ra, rbh, rbl, tl, th;
     final rng = secureRandom();
 
-    now ??= DateTime.now().toUtc();
     ra = rng.nextInt(_pow16);
     rbh = rng.nextInt(_pow32);
     rbl = rng.nextInt(_pow32);
-    tl = now.millisecondsSinceEpoch & _mask32;
-    th = now.millisecondsSinceEpoch ~/ _pow32;
 
-    return $formatUuid([
-      th >>> 8,
-      th,
-      tl >>> 24,
-      tl >>> 16,
-      tl >>> 8,
-      tl,
-      0x70 ^ ((ra >>> 8) & 0xF),
-      ra,
-      0x80 ^ ((rbh >>> 24) & 0x3F),
-      rbh >>> 16,
-      rbh >>> 8,
-      rbh,
-      rbl >>> 24,
-      rbl >>> 16,
-      rbl >>> 8,
+    now ??= DateTime.now().toUtc();
+    final ms = now.millisecondsSinceEpoch;
+    tl = ms & _mask32;
+    th = _isJs ? ms ~/ _pow32 : ms >>> 32;
+
+    return $formatUuid(
+      ((th & 0xFFFF) << 16) | ((tl >>> 16) & 0xFFFF),
+      ((tl & 0xFFFF) << 16) | 0x7000 | (ra & 0xFFF),
+      0x80000000 | (rbh & 0x3FFFFFFF),
       rbl,
-    ]);
+    );
   }
 }

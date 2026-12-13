@@ -67,6 +67,17 @@ void main() {
     test("name", () {
       expect(crc16.name, 'CRC-16/ARC');
     });
+
+    test('a built-in polynomial still has its byte-wise table', () {
+      // entries of the reflected 0x8005 table in Linux's lib/crc16.c
+      final table = crc16.createSink().table;
+      expect(table[1], 0xC0C1);
+      expect(table[0x80], 0xA001);
+      expect(table[0xFF], 0x4040);
+      // a copy: changing it does not change the code
+      table.fillRange(0, 256, 0);
+      expect(crc16.string('123456789').number(), 0xBB3D);
+    });
   });
 
   group('CRC-16 known answers', () {

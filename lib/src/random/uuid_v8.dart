@@ -35,10 +35,10 @@ final class UUIDv8 {
       if (nonce.length != 16) {
         throw ArgumentError('Nonce length must be 16-byte');
       }
-      a = nonce[0] | (nonce[1] << 8) | (nonce[2] << 16) | (nonce[3] << 24);
-      b = nonce[4] | (nonce[5] << 8) | (nonce[6] << 16) | (nonce[7] << 24);
-      c = nonce[8] | (nonce[9] << 8) | (nonce[10] << 16) | (nonce[11] << 24);
-      d = nonce[12] | (nonce[13] << 8) | (nonce[14] << 16) | (nonce[15] << 24);
+      a = (nonce[0] << 24) | (nonce[1] << 16) | (nonce[2] << 8) | nonce[3];
+      b = (nonce[4] << 24) | (nonce[5] << 16) | (nonce[6] << 8) | nonce[7];
+      c = (nonce[8] << 24) | (nonce[9] << 16) | (nonce[10] << 8) | nonce[11];
+      d = (nonce[12] << 24) | (nonce[13] << 16) | (nonce[14] << 8) | nonce[15];
     } else {
       a = rng.nextInt(_pow32);
       b = rng.nextInt(_pow32);
@@ -46,23 +46,11 @@ final class UUIDv8 {
       d = rng.nextInt(_pow32);
     }
 
-    return $formatUuid([
+    return $formatUuid(
       a,
-      a >>> 8,
-      a >>> 16,
-      a >>> 24,
-      b,
-      b >>> 8,
-      0x80 ^ ((b >>> 16) & 0xF),
-      b >>> 24,
-      0x80 ^ (c & 0x3F),
-      c >>> 8,
-      c >>> 16,
-      c >>> 24,
+      (b & 0xFFFF0FFF) | 0x8000, // version 8
+      (c & 0x3FFFFFFF) | 0x80000000, // variant 10
       d,
-      d >>> 8,
-      d >>> 16,
-      d >>> 24,
-    ]);
+    );
   }
 }

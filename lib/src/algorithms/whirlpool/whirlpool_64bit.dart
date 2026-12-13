@@ -6,18 +6,66 @@ import 'dart:typed_data';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/wipe.dart';
 
-import 'whirlpool_tables.dart';
+/// The Whirlpool tables, built on first use and then kept: a top-level or
+/// static `final` costs no memory before its first read, where a `const`
+/// table is in memory from the start of every program that can call it.
+abstract final class _Whirlpool {
+  /// C0..C7 at `t << 8`, then the 10 round constants at 0x800: 16 KiB. A
+  /// typed list reads each 64-bit entry in one load.
+  static final tables = _buildTables();
+}
 
-const List<int> _c0h = whirlpoolC0h;
-const List<int> _c0l = whirlpoolC0l;
-const List<int> _c1h = whirlpoolC1h;
-const List<int> _c1l = whirlpoolC1l;
-const List<int> _c2h = whirlpoolC2h;
-const List<int> _c2l = whirlpoolC2l;
-const List<int> _c3h = whirlpoolC3h;
-const List<int> _c3l = whirlpoolC3l;
-const List<int> _rch = whirlpoolRCh;
-const List<int> _rcl = whirlpoolRCl;
+/// The mini-box E of the S-box, from the Whirlpool specification.
+const List<int> _e = [1, 11, 9, 12, 13, 6, 15, 3, 14, 8, 7, 4, 10, 2, 5, 0];
+
+/// The mini-box R of the S-box, from the Whirlpool specification.
+const List<int> _r = [7, 12, 11, 13, 14, 4, 9, 15, 6, 3, 8, 10, 2, 5, 1, 0];
+
+/// Builds [_Whirlpool.tables]. The S-box comes from the mini-boxes E, its
+/// inverse and R; `C0[x]` is `S[x]` times the circulant row
+/// (1, 1, 4, 1, 8, 5, 2, 9) over GF(2^8), `Ct[x]` is `C0[x]` rotated right
+/// by 8t bits, and the round constant of round r is `S[8r .. 8r + 7]`.
+Int64List _buildTables() {
+  final ei = Uint8List(16);
+  for (int i = 0; i < 16; i++) {
+    ei[_e[i]] = i;
+  }
+  final s = Uint8List(256);
+  for (int u = 0; u < 256; u++) {
+    final a = _e[u >>> 4], b = ei[u & 15], r = _r[a ^ b];
+    s[u] = (_e[a ^ r] << 4) | ei[b ^ r];
+  }
+  final t = Int64List(0x800 + 10);
+  for (int x = 0; x < 256; x++) {
+    final v = s[x], v2 = _xtime(v), v4 = _xtime(v2), v8 = _xtime(v4);
+    final c = (v << 56) |
+        (v << 48) |
+        (v4 << 40) |
+        (v << 32) |
+        (v8 << 24) |
+        ((v4 ^ v) << 16) |
+        (v2 << 8) |
+        (v8 ^ v);
+    t[x] = c;
+    for (int k = 1; k < 8; k++) {
+      t[(k << 8) + x] = (c >>> (k << 3)) | (c << (64 - (k << 3)));
+    }
+  }
+  for (int r = 0; r < 10; r++) {
+    int w = 0;
+    for (int j = 0; j < 8; j++) {
+      w = (w << 8) | s[(r << 3) + j];
+    }
+    t[0x800 + r] = w;
+  }
+  return t;
+}
+
+/// [v] times x over GF(2^8) modulo x^8 + x^4 + x^3 + x^2 + 1.
+int _xtime(int v) {
+  v <<= 1;
+  return (v & 0x100) != 0 ? v ^ 0x11D : v;
+}
 
 /// Implementation of the Whirlpool hash function, as standardized in
 /// [ISO/IEC 10118-3:2018][iso].
@@ -96,6 +144,7 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
     s6 = m6 ^ k6;
     s7 = m7 ^ k7;
 
+    final t = _Whirlpool.tables;
     for (int r = 0; r < 10; r++) {
       // the key schedule: K = rho[c(r)](K)
       x0 = k0 >>> 56;
@@ -106,25 +155,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k3 >>> 16) & 0xFF;
       x6 = (k2 >>> 8) & 0xFF;
       x7 = k1 & 0xFF;
-      l0 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7] ^
-                  _rch[r]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7] ^
-              _rcl[r]);
+      l0 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7])) ^
+          t[0x800 + r];
       x0 = k1 >>> 56;
       x1 = (k0 >>> 48) & 0xFF;
       x2 = (k7 >>> 40) & 0xFF;
@@ -133,23 +166,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k4 >>> 16) & 0xFF;
       x6 = (k3 >>> 8) & 0xFF;
       x7 = k2 & 0xFF;
-      l1 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l1 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       x0 = k2 >>> 56;
       x1 = (k1 >>> 48) & 0xFF;
       x2 = (k0 >>> 40) & 0xFF;
@@ -158,23 +176,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k5 >>> 16) & 0xFF;
       x6 = (k4 >>> 8) & 0xFF;
       x7 = k3 & 0xFF;
-      l2 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l2 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       x0 = k3 >>> 56;
       x1 = (k2 >>> 48) & 0xFF;
       x2 = (k1 >>> 40) & 0xFF;
@@ -183,23 +186,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k6 >>> 16) & 0xFF;
       x6 = (k5 >>> 8) & 0xFF;
       x7 = k4 & 0xFF;
-      l3 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l3 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       x0 = k4 >>> 56;
       x1 = (k3 >>> 48) & 0xFF;
       x2 = (k2 >>> 40) & 0xFF;
@@ -208,23 +196,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k7 >>> 16) & 0xFF;
       x6 = (k6 >>> 8) & 0xFF;
       x7 = k5 & 0xFF;
-      l4 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l4 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       x0 = k5 >>> 56;
       x1 = (k4 >>> 48) & 0xFF;
       x2 = (k3 >>> 40) & 0xFF;
@@ -233,23 +206,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k0 >>> 16) & 0xFF;
       x6 = (k7 >>> 8) & 0xFF;
       x7 = k6 & 0xFF;
-      l5 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l5 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       x0 = k6 >>> 56;
       x1 = (k5 >>> 48) & 0xFF;
       x2 = (k4 >>> 40) & 0xFF;
@@ -258,23 +216,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k1 >>> 16) & 0xFF;
       x6 = (k0 >>> 8) & 0xFF;
       x7 = k7 & 0xFF;
-      l6 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l6 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       x0 = k7 >>> 56;
       x1 = (k6 >>> 48) & 0xFF;
       x2 = (k5 >>> 40) & 0xFF;
@@ -283,23 +226,8 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x5 = (k2 >>> 16) & 0xFF;
       x6 = (k1 >>> 8) & 0xFF;
       x7 = k0 & 0xFF;
-      l7 = ((_c0h[x0] ^
-                  _c1h[x1] ^
-                  _c2h[x2] ^
-                  _c3h[x3] ^
-                  _c0l[x4] ^
-                  _c1l[x5] ^
-                  _c2l[x6] ^
-                  _c3l[x7]) <<
-              32) |
-          (_c0l[x0] ^
-              _c1l[x1] ^
-              _c2l[x2] ^
-              _c3l[x3] ^
-              _c0h[x4] ^
-              _c1h[x5] ^
-              _c2h[x6] ^
-              _c3h[x7]);
+      l7 = ((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+          ((t[0x400 + x4] ^ t[0x500 + x5]) ^ (t[0x600 + x6] ^ t[0x700 + x7]));
       k0 = l0;
       k1 = l1;
       k2 = l2;
@@ -319,23 +247,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s2 >>> 8) & 0xFF;
       x7 = s1 & 0xFF;
       l0 = k0 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s1 >>> 56;
       x1 = (s0 >>> 48) & 0xFF;
       x2 = (s7 >>> 40) & 0xFF;
@@ -345,23 +259,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s3 >>> 8) & 0xFF;
       x7 = s2 & 0xFF;
       l1 = k1 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s2 >>> 56;
       x1 = (s1 >>> 48) & 0xFF;
       x2 = (s0 >>> 40) & 0xFF;
@@ -371,23 +271,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s4 >>> 8) & 0xFF;
       x7 = s3 & 0xFF;
       l2 = k2 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s3 >>> 56;
       x1 = (s2 >>> 48) & 0xFF;
       x2 = (s1 >>> 40) & 0xFF;
@@ -397,23 +283,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s5 >>> 8) & 0xFF;
       x7 = s4 & 0xFF;
       l3 = k3 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s4 >>> 56;
       x1 = (s3 >>> 48) & 0xFF;
       x2 = (s2 >>> 40) & 0xFF;
@@ -423,23 +295,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s6 >>> 8) & 0xFF;
       x7 = s5 & 0xFF;
       l4 = k4 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s5 >>> 56;
       x1 = (s4 >>> 48) & 0xFF;
       x2 = (s3 >>> 40) & 0xFF;
@@ -449,23 +307,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s7 >>> 8) & 0xFF;
       x7 = s6 & 0xFF;
       l5 = k5 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s6 >>> 56;
       x1 = (s5 >>> 48) & 0xFF;
       x2 = (s4 >>> 40) & 0xFF;
@@ -475,23 +319,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s0 >>> 8) & 0xFF;
       x7 = s7 & 0xFF;
       l6 = k6 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       x0 = s7 >>> 56;
       x1 = (s6 >>> 48) & 0xFF;
       x2 = (s5 >>> 40) & 0xFF;
@@ -501,23 +331,9 @@ final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
       x6 = (s1 >>> 8) & 0xFF;
       x7 = s0 & 0xFF;
       l7 = k7 ^
-          (((_c0h[x0] ^
-                      _c1h[x1] ^
-                      _c2h[x2] ^
-                      _c3h[x3] ^
-                      _c0l[x4] ^
-                      _c1l[x5] ^
-                      _c2l[x6] ^
-                      _c3l[x7]) <<
-                  32) |
-              (_c0l[x0] ^
-                  _c1l[x1] ^
-                  _c2l[x2] ^
-                  _c3l[x3] ^
-                  _c0h[x4] ^
-                  _c1h[x5] ^
-                  _c2h[x6] ^
-                  _c3h[x7]));
+          (((t[x0] ^ t[0x100 + x1]) ^ (t[0x200 + x2] ^ t[0x300 + x3])) ^
+              ((t[0x400 + x4] ^ t[0x500 + x5]) ^
+                  (t[0x600 + x6] ^ t[0x700 + x7])));
       s0 = l0;
       s1 = l1;
       s2 = l2;

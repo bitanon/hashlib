@@ -23,9 +23,8 @@ const polynomials = {
 
 void main() {
   final random = Random(42);
-  // around the slicing steps, the 64-byte switch to braids, the 4096-byte
-  // switch to braid tables built for the call, and the ends of their 32-byte
-  // blocks
+  // around the slicing steps, the 64-byte switch to braids and the ends of
+  // their 32-byte blocks
   final lengths = [
     ...[for (int i = 0; i <= 140; i++) i],
     ...[for (int i = 248; i <= 300; i++) i],

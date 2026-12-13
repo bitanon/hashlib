@@ -1,8 +1,6 @@
 // Copyright (c) 2024, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:typed_data';
-
 import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/algorithms/md5.dart';
 import 'package:hashlib/src/random.dart';
@@ -44,29 +42,12 @@ final class UUIDv3 {
     if (name != null) {
       sink.add(toUtf8(name));
     }
-    final hash = Uint32List.view(sink.digest().buffer);
-    int h0 = hash[0];
-    int h1 = hash[1];
-    int h2 = hash[2];
-    int h3 = hash[3];
-
-    return $formatUuid([
-      h0,
-      h0 >>> 8,
-      h0 >>> 16,
-      h0 >>> 24,
-      h1,
-      h1 >>> 8,
-      0x30 ^ ((h1 >>> 16) & 0xF),
-      h1 >>> 24,
-      0x80 ^ (h2 & 0x3F),
-      h2 >>> 8,
-      h2 >>> 16,
-      h2 >>> 24,
-      h3,
-      h3 >>> 8,
-      h3 >>> 16,
-      h3 >>> 24,
-    ]);
+    final h = sink.digest().bytes;
+    return $formatUuid(
+      (h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3],
+      (h[4] << 24) | (h[5] << 16) | 0x3000 | ((h[6] & 0xF) << 8) | h[7],
+      0x80000000 | ((h[8] & 0x3F) << 24) | (h[9] << 16) | (h[10] << 8) | h[11],
+      (h[12] << 24) | (h[13] << 16) | (h[14] << 8) | h[15],
+    );
   }
 }

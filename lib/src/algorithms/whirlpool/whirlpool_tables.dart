@@ -1,10 +1,10 @@
 // Copyright (c) 2026, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-// Whirlpool lookup tables, split into 32-bit halves so that both the 64-bit
-// and the 32-bit implementations can share them. On the VM, lookups in
-// const lists of full 64-bit values measured erratic: up to 5x slower on
-// long messages.
+// Whirlpool lookup tables, split into 32-bit halves for the 32-bit
+// implementation used on the web. The 64-bit one builds the same tables as
+// one Int64List on first use (whirlpool_64bit.dart): one load per entry, and
+// no memory before the first call.
 //
 // C0[x] is S[x] multiplied by the circulant row (1, 1, 4, 1, 8, 5, 2, 9) over
 // GF(2^8) mod x^8 + x^4 + x^3 + x^2 + 1, and Ct[x] = C0[x] rotated right by

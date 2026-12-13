@@ -4,6 +4,8 @@
 import 'generators.dart' show secureRandom;
 import 'uuid_format.dart';
 
+const bool _isJs = identical(0, 0.0);
+
 const int _mask32 = 0xFFFFFFFF;
 const int _pow16 = 0x10000;
 const int _pow32 = 0x100000000;
@@ -36,52 +38,39 @@ final class UUIDv1 {
     int? clockSeq,
     int? node,
   }) {
+    int r, tl, th, nl, nh;
+
     // the epoch times below do not depend on the time zone
-    now ??= DateTime.now();
+    final us = (now ?? DateTime.now()).microsecondsSinceEpoch;
 
-    int tl, th, t0, t1, t2;
-    t0 = now.millisecondsSinceEpoch & _mask32;
-    t1 = now.millisecondsSinceEpoch ~/ _pow32;
-    t2 = now.microsecondsSinceEpoch % 1000;
-
-    tl = (10000 * t0 + 10 * t2 + _g0);
-    th = (10000 * t1 + _g1);
-    th += tl ~/ _pow32;
+    // 100 ns intervals = 10 * microseconds. The halves of the microsecond
+    // count are multiplied apart, so no value exceeds 2^53 on the web.
+    tl = us & _mask32;
+    th = _isJs ? (us - tl) ~/ _pow32 : us >>> 32;
+    tl = 10 * tl + _g0;
+    th = 10 * th + _g1 + (_isJs ? tl ~/ _pow32 : tl >>> 32);
     tl &= _mask32;
 
-    int nl, nh;
     final rng = secureRandom();
     if (node != null) {
       nl = node & _mask32;
-      nh = node ~/ _pow32;
+      nh = _isJs ? node ~/ _pow32 : node >>> 32;
       clockSeq ??= rng.nextInt(_pow16);
     } else {
       // one draw gives the clock sequence (low 16 bits; 14 are used) and the
       // node's high 16 bits
-      final r = rng.nextInt(_pow32);
+      r = rng.nextInt(_pow32);
       clockSeq ??= r & 0xFFFF;
-      nl = rng.nextInt(_pow32);
       // Random node: set the multicast bit (RFC 9562, section 6.10).
+      nl = rng.nextInt(_pow32);
       nh = (r >>> 16) | 0x0100;
     }
 
-    return $formatUuid([
-      tl >>> 24,
-      tl >>> 16,
-      tl >>> 8,
+    return $formatUuid(
       tl,
-      th >>> 8,
-      th,
-      0x10 ^ ((th >>> 24) & 0xF),
-      th >>> 16,
-      0x80 ^ ((clockSeq >>> 8) & 0x3F),
-      clockSeq,
-      nh >>> 8,
-      nh,
-      nl >>> 24,
-      nl >>> 16,
-      nl >>> 8,
+      ((th & 0xFFFF) << 16) | 0x1000 | ((th >>> 16) & 0xFFF),
+      ((0x8000 | (clockSeq & 0x3FFF)) << 16) | (nh & 0xFFFF),
       nl,
-    ]);
+    );
   }
 }
