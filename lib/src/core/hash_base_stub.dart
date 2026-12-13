@@ -15,7 +15,6 @@ extension HashBaseFileSupport on HashBase {
   ///
   /// If [end] is present, only bytes up to byte-index [end] will be read.
   /// Otherwise, until end of file.
-  @pragma('vm:prefer-inline')
   Future<HashDigest> file(dynamic input, [int start = 0, int? end]) {
     throw UnsupportedError('Unavailable for this platform');
   }

@@ -25,7 +25,6 @@ extension PBKDF2onMACHashBase on MACHash {
   ///   pass of the [iterations]; each further block costs another.
   ///
   /// For a preset, use [PBKDF2.fromSecurity] with `mac: this`.
-  @pragma('vm:prefer-inline')
   PBKDF2 pbkdf2(
     List<int> salt, {
     required int iterations,
@@ -47,7 +46,6 @@ extension PBKDF2onBlockHashBase on BlockHashBase {
   ///   pass of the [iterations]; each further block costs another.
   ///
   /// For a preset, use [PBKDF2.fromSecurity] with `mac: HMAC(this)`.
-  @pragma('vm:prefer-inline')
   PBKDF2 pbkdf2(
     List<int> salt, {
     required int iterations,
@@ -78,7 +76,6 @@ extension PBKDF2onBlockHashBase on BlockHashBase {
 /// - [ArgumentError] if a parameter is out of range (see [PBKDF2.new]).
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc8018.html#section-5.2
-@pragma('vm:prefer-inline')
 HashDigest pbkdf2(
   List<int> password,
   List<int> salt,

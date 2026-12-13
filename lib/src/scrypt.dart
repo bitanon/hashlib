@@ -39,7 +39,6 @@ export 'algorithms/scrypt/security.dart' show ScryptSecurity;
 /// - [ArgumentError] if a parameter is out of range (see [Scrypt.new]).
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc7914.html
-@pragma('vm:prefer-inline')
 HashDigest scrypt(
   List<int> password,
   List<int> salt, {

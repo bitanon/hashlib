@@ -17,7 +17,6 @@ extension HKDFonMACHash on MACHash {
   /// - [salt] is the optional salt. Default: zero bytes of the MAC length.
   /// - [info] is the optional context information. Default: empty.
   /// - [keyLength] is the output length in bytes. Default: the MAC length.
-  @pragma('vm:prefer-inline')
   HKDF hkdf({
     List<int>? salt,
     List<int>? info,
@@ -35,7 +34,6 @@ extension HKDFonBlockHashBase on BlockHashBase {
   /// - [salt] is the optional salt. Default: zero bytes of the hash length.
   /// - [info] is the optional context information. Default: empty.
   /// - [keyLength] is the output length in bytes. Default: the hash length.
-  @pragma('vm:prefer-inline')
   HKDF hkdf({
     List<int>? salt,
     List<int>? info,
@@ -55,7 +53,6 @@ extension HKDFonBlockHashBase on BlockHashBase {
 ///   Default: 32.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc5869
-@pragma('vm:prefer-inline')
 HashDigest hkdf(
   List<int> ikm, {
   List<int>? salt,

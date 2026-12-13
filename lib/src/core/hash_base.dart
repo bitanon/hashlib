@@ -61,17 +61,22 @@ abstract class HashDigestSink implements Sink<List<int>> {
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
   void add(List<int> data, [int start = 0, int? end]) {
-    if (closed) {
-      throw StateError(
-        _disposed
-            ? 'The sink is disposed'
-            : 'The message-digest is already closed',
-      );
-    }
+    if (closed) _throwClosed();
     $process(
       data,
       start,
       RangeError.checkValidRange(start, end, data.length),
+    );
+  }
+
+  /// Throws the [StateError] of [add] after closing or disposing, kept out
+  /// of line so that the inlined [add] does not build it.
+  @pragma('vm:never-inline')
+  Never _throwClosed() {
+    throw StateError(
+      _disposed
+          ? 'The sink is disposed'
+          : 'The message-digest is already closed',
     );
   }
 

@@ -18,6 +18,15 @@ where the two disagree.
 - **Sinks:** `BlockHashSink` keeps reusable `sbuffer` and `qbuffer` views,
   aligned for word reads; never read `bdata` in `$update`. Shared files guard
   the `setRange` input copy with `!_isJS &&` (it loses on dart2js).
+- **Bounds proofs:** `BlockHashSink.pos` and `messageLength` are public
+  fields, and every sink's `$update` and `$process` are public, so a
+  function under `vm:unsafe:no-bounds-checks` checks what it takes from them
+  once per call: the `offset` of the SHA, Whirlpool and Streebog `$update`,
+  XXH3's stripe count, the `$process` range of CRC and Adler-32. The
+  `_32bit` twin gets the same check, so every platform throws the same
+  error, and its `test/platform/` file tests that.
+- **Node:** `benchmark/xxh3.dart` compares with `package:xxh3`, which does
+  not compile to JS; XXH3-128 runs the same 32-bit code without it.
 - **Web multiply:** copy `_mul32`/`_mulLow32` from `lib/src/core/uint64.dart`
   (`_mul32` leaves the high half in a top-level `_mulHigh` instead of
   allocating a pair), and use the `Uint64` register class for 64-bit state.

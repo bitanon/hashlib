@@ -17,7 +17,6 @@ extension HashBaseFileSupport on HashBase {
   ///
   /// If [end] is present, only bytes up to byte-index [end] will be read.
   /// Otherwise, until end of file.
-  @pragma('vm:prefer-inline')
   Future<HashDigest> file(File input, [int start = 0, int? end]) {
     return bind(input.openRead(start, end)).first;
   }
