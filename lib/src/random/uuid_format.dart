@@ -15,6 +15,8 @@ const List<int> _hex = [
 @pragma('vm:prefer-inline')
 @pragma('vm:unsafe:no-bounds-checks')
 String $formatUuid(int a, int b, int c, int d) {
+  // In range: [out] has 36 bytes, and each index into the 16 of [_hex] is
+  // masked to 4 bits.
   final out = Uint8List(36);
   out[0] = _hex[(a >>> 28) & 0xF];
   out[1] = _hex[(a >>> 24) & 0xF];

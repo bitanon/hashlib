@@ -1,7 +1,7 @@
 # _next_
 
 SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool, Streebog, XXH3, rapidhash,
-Adler-32 and the common CRCs are faster on the VM.
+Adler-32, the common CRCs, Argon2 and scrypt are faster on the VM.
 
 - ⚡ **Performance**
   - On the VM, for 10 bytes, 1 KB and 2 MB: Adler-32 is about 1.14-1.64x
@@ -14,6 +14,8 @@ Adler-32 and the common CRCs are faster on the VM.
     default) and ECMA-182 for CRC-64 (XZ).
   - On the VM, for 1 KB and 2 MB: XXH3 is about 1.15-1.47x faster,
     XXH3-128 1.13-1.43x and rapidhash 1.06-1.13x.
+  - On the VM, at every security preset: Argon2 is about 1.09-1.23x faster
+    and scrypt 1.09-1.19x.
 
 # 4.2.0
 

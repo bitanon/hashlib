@@ -118,7 +118,12 @@ final class Scrypt extends KeyDerivatorBase {
 
   /// Generate a derived key using the scrypt algorithm.
   @override
+  @pragma('vm:unsafe:no-bounds-checks')
   HashDigest convert(List<int> password) {
+    // In range: [inp], [out] and each of the [N] blocks of [acc] have
+    // [roLength32] words, a multiple of 32, and [inner32] has [parallelism]
+    // times that. The one constructor keeps [cost] a power of 2, so a block
+    // index masked with N - 1 is below N.
     int N = cost;
     int midRO = (blockSize << 4);
     int roLength = (blockSize << 7);
@@ -142,7 +147,10 @@ final class Scrypt extends KeyDerivatorBase {
 
     /// [length] = 128 * r = 2 * 64 * r = 4 * 32 * r bytes
     @pragma('vm:prefer-inline')
+    @pragma('vm:unsafe:no-bounds-checks')
     void blockMix() {
+      // In range: [t] has 16 words; [p] counts the first half of [out] and
+      // [q] the second, 16 words for each 32 of [inp].
       int i, j, p, q;
       p = 0;
       q = midRO;
@@ -223,7 +231,9 @@ final class Scrypt extends KeyDerivatorBase {
       ((x << n) & _mask32) | ((x & _mask32) >>> (32 - n));
 
   /// size of [b] = 4 * 16 = 64 bytes
+  @pragma('vm:unsafe:no-bounds-checks')
   static void _salsa20(Uint32List b) {
+    // In range: the caller passes its 16-word [t].
     int i, x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15;
 
     x0 = b[0];

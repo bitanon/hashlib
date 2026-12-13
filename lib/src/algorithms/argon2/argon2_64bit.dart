@@ -393,6 +393,7 @@ final class Argon2Internal {
   }
 
   /// Fills a memory block and optionally XORs the old block over it.
+  @pragma('vm:unsafe:no-bounds-checks')
   void _fillBlock(
     Uint64List memory, {
     required int prev,
@@ -400,6 +401,11 @@ final class Argon2Internal {
     required int next,
     bool xor = false,
   }) {
+    // In range: [_blockR] and [_blockT] have 128 words, and [prev], [ref]
+    // and [next] are 128 times a block below ctx.blocks in [memory], which
+    // has ctx.blocks blocks: [_fillSegment] keeps each lane below ctx.lanes
+    // and each column below ctx.columns, and the one constructor of the
+    // context sets ctx.blocks to ctx.lanes * ctx.columns.
     // R = ref ^ prev
     for (int i = 0; i < 128; ++i) {
       _blockT[i] = _blockR[i] = memory[ref + i] ^ memory[prev + i];
@@ -472,6 +478,7 @@ final class Argon2Internal {
   @pragma('vm:prefer-inline')
   static int _rotr(int x, int n) => (x >>> n) ^ (x << (64 - n));
 
+  @pragma('vm:unsafe:no-bounds-checks')
   static void _blake2bMixer(
     Uint64List v,
     int i0,
@@ -491,6 +498,7 @@ final class Argon2Internal {
     int i14,
     int i15,
   ) {
+    // In range: callers pass [_blockR], 128 words, and indices below 128.
     int v0 = v[i0];
     int v1 = v[i1];
     int v2 = v[i2];
