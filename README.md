@@ -21,9 +21,9 @@
   Docs, guides, benchmarks and API reference: <a href="https://bitanon.dev/hashlib/"><b>bitanon.dev/hashlib</b></a>
 </p>
 
-A pure-Dart library of secure hash functions, checksums, MACs, key-derivation
-functions, OTP generators, and secure random — a broad, fast, dependency-light
-toolbox that runs everywhere Dart does.
+A pure-Dart library of hash functions and the tools built on them: checksums,
+MACs, password hashing and key derivation, one-time passwords, and secure
+random. Its only dependency is `convertlib`.
 
 `hashlib` is the middle layer of a three-package family:
 
@@ -35,16 +35,21 @@ toolbox that runs everywhere Dart does.
   <a href="https://pub.dev/packages/cipherlib"><img src="https://img.shields.io/badge/cipherlib-blue?style=for-the-badge&amp;logo=dart" alt="cipherlib"></a>
 </p>
 
+`convertlib` handles encodings such as hex and Base64, and `cipherlib` handles
+encryption. Everything in `hashlib` is a hash or is built on one. HMAC is a
+keyed hash, Argon2, scrypt, bcrypt and PBKDF2 are password hashes, and HKDF,
+HOTP and TOTP are built on HMAC.
+
 ## ✨ Highlights
 
-|     | Feature                               | What you get                                                                                                                                                                                                                                                                      |
-| :-: | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🌍  | **Runs on every platform**            | Pure Dart with no native code or FFI, so the same library works everywhere Dart does — the VM, Flutter (Android, iOS, Windows, macOS, Linux), and the web (dart2js and dart2wasm).                                                                                                |
-| 🔋  | **Batteries included**                | Fourteen hash families (MD, SHA-1, SHA-2, SHA-3, SHAKE, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, Streebog, Whirlpool, xxHash, Rapidhash), checksums (CRC, Adler-32), MACs (HMAC, Poly1305), password KDFs (Argon2, scrypt, bcrypt, PBKDF2), HKDF, TOTP/HOTP, and RNG/UUID generators. |
-| 🌊  | **One-shot or streaming**             | Hash a `String` or byte buffer in a single call, or feed data incrementally through a reusable sink for large or chunked input.                                                                                                                                                   |
-| 🔑  | **Password-grade KDFs**               | Argon2id, scrypt, bcrypt, and PBKDF2 with named `security` presets that make the cost/latency trade-off explicit.                                                                                                                                                                 |
-| ⚡  | **Fast**                              | Outruns `crypto`, `PointyCastle`, and `hash` in most benchmarks (`crypto` stays slightly ahead on some 10-byte inputs), see the [benchmarks](#-benchmarks) below.                                                                                                                 |
-| 🧩  | **Codecs and secure random built in** | Companion `codecs` and `random` libraries ship in the same package.                                                                                                                                                                                                               |
+|     | Feature                          | What you get                                                                                                                                                                 |
+| :-: | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🔋  | **Batteries included**           | Fourteen hash families, CRC and Adler-32 checksums, MACs, password hashing (Argon2, scrypt, bcrypt, PBKDF2), HKDF, HOTP/TOTP, secure random and UUIDs.                       |
+| 🧪  | **Tested against the standards** | Checked against official test vectors, and most algorithms byte for byte against other Dart packages, on the VM, Node.js and WASM. See [testing](#-testing-and-reliability). |
+| ⚡  | **Fast**                         | Faster than `crypto`, `PointyCastle` and `hash` in most benchmarks, though `crypto` stays slightly ahead on some 10-byte inputs. See [benchmarks](#-benchmarks).             |
+| 🌍  | **Runs on every platform**       | Pure Dart with no native code or FFI, so the same code runs on the VM, Flutter mobile and desktop, and the web (dart2js and dart2wasm).                                      |
+| 🧹  | **Secrets wiped after use**      | Password hashes, MACs, HKDF and OTPs zero their working memory and key copies before they return. `dispose()` clears the key an object still holds.                          |
+| 🍃  | **No runtime memory footprint**  | Every lookup table is a compile-time constant, and nothing is cached or kept between calls: a call allocates only its own output and scratch space.                          |
 
 ## 📦 Install
 
@@ -58,9 +63,9 @@ A single import allows access to every algorithm:
 import 'package:hashlib/hashlib.dart';
 ```
 
-Two companion libraries pair well with it — `codecs` for hex/Base/UTF-8
-conversion (re-exported from `convertlib`) and `random` for secure random bytes,
-numbers, and UUIDs:
+Two companion libraries come with it: `codecs` for hex, Base64 and UTF-8
+conversion (re-exported from `convertlib`), and `random` for secure random
+bytes, numbers, and UUIDs.
 
 ```dart
 import 'package:hashlib/codecs.dart'; // toHex, fromHex, toBase64, toUtf8
@@ -72,23 +77,25 @@ Full API reference:
 
 ## 🧭 Which tool do I need?
 
-A hash turns any input — text, a file, bytes — into a short, fixed-size
+A hash turns any input (text, a file, bytes) into a short, fixed-size
 "fingerprint". Different jobs need different tools. Here is the plain-English
 map:
 
-| Your goal                                                | Reach for                            | Examples                  |
-| -------------------------------------------------------- | ------------------------------------ | ------------------------- |
-| Fingerprint data, detect changes, build a cache key      | a **cryptographic hash**             | `sha256`, `blake2b256`    |
-| Store a user password safely                             | a **password KDF** (slow on purpose) | `argon2id`, `bcrypt`      |
-| Prove a message came from someone who knows a secret key | a **MAC**                            | `sha256.hmac`, `poly1305` |
-| Quickly catch accidental corruption (not attackers)      | a **checksum**                       | `crc32`, `adler32`        |
-| Generate 2FA / one-time login codes                      | an **OTP** generator                 | `TOTP`, `HOTP`            |
-| Generate unguessable tokens, keys, or salts              | **secure random**                    | `randomBytes`             |
-| Generate unique IDs (not secrets)                        | a **UUID**                           | `uuid.v4()`               |
+| Your goal                                                | Reach for                            | Examples                   |
+| -------------------------------------------------------- | ------------------------------------ | -------------------------- |
+| Fingerprint data, detect changes, build a cache key      | a **cryptographic hash**             | `sha256`, `blake2b256`     |
+| Store a user password safely                             | a **password KDF** (slow on purpose) | `argon2id`, `bcrypt`       |
+| Prove a message came from someone who knows a secret key | a **MAC**                            | `sha256.hmac`, `poly1305`  |
+| Turn one shared secret into several keys                 | a **key derivation function**        | `hkdf`, `blake3.deriveKey` |
+| Quickly catch accidental corruption (not attackers)      | a **checksum**                       | `crc32`, `adler32`         |
+| Key a hash table or deduplicate data (not attackers)     | a **fast non-cryptographic hash**    | `xxh3`, `rapidhash`        |
+| Generate 2FA / one-time login codes                      | an **OTP** generator                 | `TOTP`, `HOTP`             |
+| Generate unguessable tokens, keys, or salts              | **secure random**                    | `randomBytes`              |
+| Generate unique IDs (not secrets)                        | a **UUID**                           | `uuid.v4()`                |
 
 Three rules of thumb if you are new to this:
 
-- **Never store a password as a plain hash** — not even `sha256`. Use a KDF like
+- **Never store a password as a plain hash,** not even `sha256`. Use a KDF like
   `argon2id`; it is deliberately slow, which makes guessing passwords expensive.
 - **Checksums are not security.** `crc32`, `adler32`, the xxHash family, and
   `rapidhash` are fast but trivial to forge. Use them against accidents, never against an
@@ -102,7 +109,7 @@ Three rules of thumb if you are new to this:
 import 'package:hashlib/hashlib.dart';
 
 void main() {
-  // A hex fingerprint of some text — that's the whole idea.
+  // A hex fingerprint of some text
   print(sha256.string('Happy Hashing!').hex());
 }
 ```
@@ -113,38 +120,46 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 
 ## 🧬 Supported algorithms
 
-### 🧱 Block hash algorithms
+### 🧱 Cryptographic hashes
 
-| Algorithm   | Available methods                                                  |         Source         |
-| ----------- | ------------------------------------------------------------------ | :--------------------: |
-| MD2         | `md2`, `md2sum`                                                    |       [RFC-1319]       |
-| MD4         | `md4`, `md4sum`                                                    |       [RFC-1320]       |
-| MD5         | `md5`, `md5sum`                                                    |       [RFC-1321]       |
-| SHA-1       | `sha1`, `sha1sum`                                                  |       [RFC-3174]       |
-| SHA-2       | `sha224`, `sha256`, `sha384`, `sha512`, `sha512t224`, `sha512t256` |       [RFC-6234]       |
-| SHA-3       | `sha3_224`, `sha3_256`, `sha3_384`, `sha3_512`                     |       [FIPS-202]       |
-| SHAKE-128   | `Shake128`, `shake128`, `shake128_128`, `shake128_256`             |       [FIPS-202]       |
-| SHAKE-256   | `Shake256`, `shake256`, `shake256_256`, `shake256_512`             |       [FIPS-202]       |
-| Keccak      | `keccak224`, `keccak256`, `keccak384`, `keccak512`                 |     [Team Keccak]      |
-| Blake2b     | `blake2b160`, `blake2b256`, `blake2b384`, `blake2b512`             |       [RFC-7693]       |
-| Blake2s     | `blake2s128`, `blake2s160`, `blake2s224`, `blake2s256`             |       [RFC-7693]       |
-| BLAKE3      | `Blake3`, `blake3`, `blake3sum`, `#.of`, `#.deriveKey`             |        [BLAKE3]        |
-| xxHash-32   | `XXHash32`, `xxh32`, `xxh32code`                                   |       [Cyan4973]       |
-| xxHash-64   | `XXHash64`, `xxh64`, `xxh64code`                                   |       [Cyan4973]       |
-| xxHash3-64  | `XXH3`, `xxh3`, `xxh3code`, `#.codeBytes`                          |       [Cyan4973]       |
-| xxHash3-128 | `XXH128`, `xxh128`, `xxh128sum`                                    |       [Cyan4973]       |
-| Rapidhash   | `Rapidhash`, `rapidhash`, `rapidhashCode`, `rapidhashSum`          |       [Nicoshev]       |
-| RIPEMD      | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
-| SM3         | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
-| Streebog    | `streebog256`, `streebog512`, `streebog256sum`, `streebog512sum`   |       [RFC-6986]       |
-| Whirlpool   | `whirlpool`, `whirlpoolsum`                                        | [ISO/IEC 10118-3:2018] |
+| Algorithm | Available methods                                                  |         Source         |
+| --------- | ------------------------------------------------------------------ | :--------------------: |
+| MD2       | `md2`, `md2sum`                                                    |       [RFC-1319]       |
+| MD4       | `md4`, `md4sum`                                                    |       [RFC-1320]       |
+| MD5       | `md5`, `md5sum`                                                    |       [RFC-1321]       |
+| SHA-1     | `sha1`, `sha1sum`                                                  |       [RFC-3174]       |
+| SHA-2     | `sha224`, `sha256`, `sha384`, `sha512`, `sha512t224`, `sha512t256` |       [RFC-6234]       |
+| SHA-3     | `sha3_224`, `sha3_256`, `sha3_384`, `sha3_512`                     |       [FIPS-202]       |
+| SHAKE-128 | `Shake128`, `shake128`, `shake128_128`, `shake128_256`             |       [FIPS-202]       |
+| SHAKE-256 | `Shake256`, `shake256`, `shake256_256`, `shake256_512`             |       [FIPS-202]       |
+| Keccak    | `keccak224`, `keccak256`, `keccak384`, `keccak512`                 |     [Team Keccak]      |
+| Blake2b   | `blake2b160`, `blake2b256`, `blake2b384`, `blake2b512`             |       [RFC-7693]       |
+| Blake2s   | `blake2s128`, `blake2s160`, `blake2s224`, `blake2s256`             |       [RFC-7693]       |
+| BLAKE3    | `Blake3`, `blake3`, `blake3sum`, `#.of`, `#.deriveKey`             |        [BLAKE3]        |
+| RIPEMD    | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
+| SM3       | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
+| Streebog  | `streebog256`, `streebog512`, `streebog256sum`, `streebog512sum`   |       [RFC-6986]       |
+| Whirlpool | `whirlpool`, `whirlpoolsum`                                        | [ISO/IEC 10118-3:2018] |
+
+### ⚡ Fast non-cryptographic hashes
+
+Use these for hash tables, deduplication and caches. They are not secure
+against an attacker and have no `.hmac`, `.pbkdf2` or `.hkdf`.
+
+| Algorithm   | Available methods                                         |   Source   |
+| ----------- | --------------------------------------------------------- | :--------: |
+| xxHash-32   | `XXHash32`, `xxh32`, `xxh32code`                          | [Cyan4973] |
+| xxHash-64   | `XXHash64`, `xxh64`, `xxh64code`                          | [Cyan4973] |
+| xxHash3-64  | `XXH3`, `xxh3`, `xxh3code`, `#.codeBytes`                 | [Cyan4973] |
+| xxHash3-128 | `XXH128`, `xxh128`, `xxh128sum`                           | [Cyan4973] |
+| Rapidhash   | `Rapidhash`, `rapidhash`, `rapidhashCode`, `rapidhashSum` | [Nicoshev] |
 
 > **Note**: On the web, `XXHash64`, `XXH3`, and `XXH128` run on 32-bit
 > implementations with identical output. Seeds must fit in 53 bits there, and
 > `xxh64code`, `xxh3code` and `xxh3.codeBytes` may round results above 2^53;
 > use the `sum`/`hex` variants for exact values.
 
-### 🔑 Password / key derivation algorithms
+### 🔑 Password hashing and key derivation
 
 | Algorithm | Available methods                                                | Source     |
 | --------- | ---------------------------------------------------------------- | ---------- |
@@ -159,8 +174,9 @@ or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
 | Algorithm | Available methods                      | Source     |
 | --------- | -------------------------------------- | ---------- |
 | HMAC      | `HMAC`, `#.hmac`                       | [RFC-2104] |
+| BLAKE2    | `Blake2bMAC`, `Blake2sMAC`, `#.mac`    | [RFC-7693] |
+| BLAKE3    | `Blake3MAC`, `blake3.mac`              | [BLAKE3]   |
 | Poly1305  | `Poly1305`, `poly1305`, `poly1305auth` | [RFC-8439] |
-| BLAKE3    | `blake3.mac`                           | [BLAKE3]   |
 
 ### 📱 One-time passwords (2FA)
 
@@ -217,8 +233,12 @@ for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
 ## 🔐 Security notes
 
 - **Hash passwords with a KDF, not a bare hash.** Store `argon2id` (or `scrypt`
-  / `bcrypt`) output with an appropriate `security` preset — never a plain
-  `sha256` of a password — and check it with `argon2Verify` / `bcryptVerify`.
+  / `bcrypt`) output with an appropriate `security` preset, never a plain
+  `sha256` of a password, and check it with `argon2Verify` / `bcryptVerify`.
+- **Bound the work of a hash you did not make.** The parameters inside an
+  encoded hash set the memory and time a verify spends. For a hash from
+  outside your own store, pass `maxMemoryKB`, `maxIterations` and
+  `maxParallelism` to `argon2Verify`, or `maxCost` to `bcryptVerify`.
 - **Compare digests in constant time.** `HashDigest.isEqual` compares with
   another digest, raw bytes or a hex string in constant time; `==` matches
   only another `HashDigest`. Never compare hex strings or byte lists with `==`
@@ -231,35 +251,49 @@ for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
   are cryptographically broken; use them only for interop or non-security
   checksums, and prefer SHA-256, SHA-3, or BLAKE2 for new work.
 - **Non-cryptographic hashes.** CRC, Adler-32, the xxHash family, and Rapidhash
-  are fast integrity and lookup hashes, not secure against adversaries — do not
+  are fast integrity and lookup hashes, not secure against adversaries. Do not
   use them where collision or preimage resistance matters. They have no
   `.hmac`, `.pbkdf2`, or `.hkdf`, and `HMAC`, `HOTP` and `TOTP` do not take
   them: a key does not make them secure.
+- **Secrets are zeroed after use.** Password hashes, MACs, HKDF
+  and OTPs zero their working memory and their own copies of keys and
+  passwords before they return. An object that keeps a key (a MAC from
+  `by(key)`, `HOTP`, `TOTP`, `Argon2`) holds its own copy: call `dispose()`
+  when you are done with it. Plain hashes do not wipe, so hash a secret
+  through `createSink()` and `dispose()` the sink. A `String` and copies the
+  garbage collector made cannot be zeroed.
 - **Runtime timing.** Pure-Dart execution (JIT, AOT, dart2js) is not guaranteed
   to run in constant time; weigh the deployment environment before relying on it
-  in side-channel-sensitive settings.
+  in side-channel-sensitive settings. Hashes that index tables with their data
+  (MD2, Whirlpool, Streebog) are not hardened against cache timing, and
+  Argon2d reads memory at addresses that depend on the password.
+
+[SECURITY.md](SECURITY.md) describes the security model and how to report a
+vulnerability privately.
 
 ## 🧪 Testing and reliability
 
 Correctness is the first-order goal of this library, and the test suite is built
-to enforce it. There are **700 test cases across 60+ files** that runs after
-every change and before each release across **three platforms: the Dart VM,
-Node.js, and Chrome (WASM)**.
+to enforce it. **Over 1,000 tests in nearly 100 files** run after every change
+and before each release on **three platforms: the Dart VM, Node.js, and Chrome
+(WASM)**.
 
 Every algorithm is checked in several independent ways:
 
 - **Official known-answer vectors.** Digests are pinned against the published
-  test vectors from the relevant standard — RFCs, FIPS/NIST publications, and
+  test vectors of the relevant standard (RFCs, FIPS/NIST publications) and of
   each algorithm's reference implementation. Expected values are never invented;
   each vector cites its source in the test file.
 - **Differential cross-validation.** For every algorithm that a mature,
   independent Dart package also implements, the output is compared byte-for-byte
-  against [`crypto`][crypto] and [`pointycastle`][pointycastle] over hundreds
-  of random inputs. This currently covers MD2, MD4, MD5, SHA-1,
-  SHA-224/256/384/512, SHA-512/224, SHA-512/256, SHA3 (224–512), Keccak
-  (224–512), RIPEMD-128/160/256/320, BLAKE2b, SM3, and HMAC. A subtle
-  divergence in padding, endianness, or a block boundary would fail these tests
-  even if it slipped past a fixed vector.
+  against [`crypto`][crypto], [`pointycastle`][pointycastle],
+  [`cryptography`][cryptography] and single-algorithm packages (`argon2`,
+  `bcrypt`, `sha3`, `xxh3`, `archive`, `otp`, `uuid`) over random inputs of
+  many lengths. This covers MD2, MD4, MD5, SHA-1, the SHA-2 family, SHA-3 and
+  SHAKE, Keccak, RIPEMD, BLAKE2b, BLAKE2s, SM3, Whirlpool, XXH3, CRC-32,
+  CRC-64, Adler-32, HMAC, Poly1305, HKDF, PBKDF2, scrypt, Argon2, bcrypt,
+  HOTP/TOTP and UUIDs. A subtle divergence in padding, endianness, or a block
+  boundary would fail these tests even if it slipped past a fixed vector.
 - **Boundary and edge coverage.** Inputs are exercised at the empty string,
   single bytes, and lengths straddling each algorithm's internal block/rate
   size (e.g. `block−1`, `block`, `block+1`, and multi-block messages) - the
@@ -267,6 +301,9 @@ Every algorithm is checked in several independent ways:
 - **Streaming equals one-shot.** Chunked/streamed input and the incremental
   `Sink` API (including `reset()`, double-`close()`, and use-after-close) are
   verified to produce identical digests to the one-shot path.
+- **Secrets zeroed.** Tests check that `dispose()` zeroes the buffers, state
+  and key copies it owns, and that a disposed object throws instead of
+  working on with zeros.
 - **Argument validation.** Invalid key, salt, digest, and parameter lengths are
   asserted to throw typed errors rather than silently producing weak output.
 
@@ -287,10 +324,11 @@ dart test -p vm        # fast, VM-only iteration
 
 [crypto]: https://pub.dev/packages/crypto
 [pointycastle]: https://pub.dev/packages/pointycastle
+[cryptography]: https://pub.dev/packages/cryptography
 
 ## 🍳 Usage
 
-Short, focused snippets follow — one per task. Every algorithm listed in the
+Short snippets follow, one per task. Every algorithm listed in the
 tables above plugs into the same calls, and full runnable programs live in the
 [example](https://github.com/bitanon/hashlib/tree/main/example) folder.
 
@@ -310,8 +348,8 @@ sha256.convert([1, 2, 3]);      // hash a List<int> of bytes instead
 sha256sum('Happy Hashing!');    // shortcut straight to a hex String
 ```
 
-Swap `sha256` for any hash — `md5`, `sha3_256`, `blake2b512`, `sm3`, and the
-rest all share this exact API.
+Swap `sha256` for any other hash: `md5`, `sha3_256`, `blake2b512`, `sm3` and
+the rest share this API.
 
 ### Hash a large file or stream
 
@@ -323,12 +361,15 @@ final sink = sha256.createSink();
 sink.add(firstChunk);   // each chunk is a List<int>
 sink.add(nextChunk);
 final digest = sink.digest();
+
+// Or let hashlib read it (dart:io platforms: VM, Flutter mobile and desktop)
+final fileDigest = await sha256.file(File('backup.tar'));
 ```
 
 ### Store and verify a password
 
 Hash the password with a slow KDF and a fresh random salt, then store only the
-encoded result. To check a login, verify against that string — nothing is ever
+encoded result. To check a login, verify against that string. Nothing is ever
 decrypted:
 
 ```dart
@@ -358,16 +399,23 @@ final ok = bcryptVerify(stored, toUtf8(password));
 ```
 
 `argon2id` takes a `security:` preset (`test`, `little`, `moderate`, `good`,
-`strong`, or the OWASP ones) that trades speed for resistance to guessing —
-pick the strongest your latency budget allows, e.g.
+`strong`, or the OWASP ones) that trades speed for resistance to guessing.
+Pick the strongest your latency budget allows, for example
 `argon2id(toUtf8(password), salt, security: Argon2Security.good)`. For
 `bcrypt`, pass a salt with a preset:
 `bcrypt(toUtf8(password), bcryptSalt(security: BcryptSecurity.good))`.
 The presets below the OWASP minimums say so in their docs: `little` and
 `moderate`, and `good` for scrypt and PBKDF2.
 
-Verify only hashes from your own store: the parameters inside an encoded
-hash set the memory and time that `argon2Verify` and `bcryptVerify` spend.
+The parameters inside an encoded hash set the memory and time that
+`argon2Verify` and `bcryptVerify` spend. For a hash from outside your own
+store, bound them:
+
+```dart
+final ok = argon2Verify(stored, toUtf8(password),
+    maxMemoryKB: 65536, maxIterations: 3, maxParallelism: 4);
+final okBcrypt = bcryptVerify(stored, toUtf8(password), maxCost: 12);
+```
 
 ### Authenticate a message with a key (HMAC)
 
@@ -375,18 +423,21 @@ A MAC proves a message was not tampered with by anyone who does not know the
 shared key. Attach `.hmac` to any hash:
 
 ```dart
-final tag = sha256.hmac.byString('shared-secret-key').string('transfer 100 coins');
+final mac = sha256.hmac.byString('shared-secret-key');
+final tag = mac.string('transfer 100 coins');
 
 // The receiver recomputes the tag and compares it in constant time:
 final valid = tag.isEqual(receivedTag);
+
+mac.dispose(); // done with the key: zero the MAC's copy of it
 ```
 
 > Compare tags with `isEqual()` (constant-time), never with `==` on the hex
-> string — a plain comparison can leak the answer through timing.
+> string: a plain comparison can leak the answer through timing.
 
 ### Fast checksum for accidental corruption
 
-Cheap integrity checks against bit-rot and transfer errors — not attackers:
+Cheap integrity checks against bit-rot and transfer errors, not attackers:
 
 ```dart
 crc32code('Happy Hashing!');   // => 3003384410 (an int)
@@ -407,6 +458,7 @@ HOTP(secret, counter: counter).value(); // counter-based code (counter is bytes)
 final totp = TOTP(secret, label: 'alice@example.com', issuer: 'Example');
 totp.verify(int.parse(userInput));      // true within +/- 1 period of drift
 totp.uri; // otpauth://totp/Example:alice@example.com?secret=... (for a QR code)
+totp.dispose(); // done: zero its copy of the secret and stop its stream
 ```
 
 `verify` accepts the same code again while it is in the window. RFC 6238
@@ -428,6 +480,7 @@ uuid.v4();                // a random ID, not a secret (v1/v3/v5/v6/v7/v8 too)
 ```
 
 <!-- file: BENCHMARK.md -->
+
 ## 🚀 Benchmarks
 
 ### Libraries
@@ -1430,6 +1483,7 @@ uuid.v4();                // a random ID, not a secret (v1/v3/v5/v6/v7/v8 too)
 </table>
 
 > Measured on AMD Ryzen 7 5800X 8-Core Processor, 16 logical processors; windows "Windows 10 Pro for Workstations" 10.0 (Build 19045); Dart 3.14.3 (stable) (Tue Dec 8 00:01:08 2026 -0800) on "windows_x64", AOT
+
 <!-- end BENCHMARK.md -->
 
 ## 📄 License

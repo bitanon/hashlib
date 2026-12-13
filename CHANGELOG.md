@@ -54,19 +54,26 @@ convertlib `Charset`.
     test a password guess for the price of one HMAC, and the HKDF
     pseudorandom key. Plain hashes such as `sha256.convert` do not wipe, so
     they stay as fast; use `createSink()` and `dispose()` for a secret.
+  - Nothing stays in memory between calls: every lookup table is a
+    compile-time constant, and on the web XXH3 and XXH128 no longer keep a
+    192-byte copy of the default secret after their first use.
 - ⚡ **Performance**
   - CRC-64 with the `iso`, `goIso`, `xz` and `goEcma` presets reads a byte
-    list 8 bytes at a time, in four interleaved lanes from 64 bytes, over
-    tables built once instead of on every call. On the VM, `codeBytes` is
-    about 1.9x faster for 10 bytes, 3.7x for 1 KB and 1.6x for 2 MB.
+    list 8 bytes at a time. `iso` and `goIso` need no lookup table: their
+    polynomial, x^64 + x^4 + x^3 + x + 1, takes a few shifts per 8 bytes.
+    `xz` and `goEcma` read constant tables, in four interleaved lanes from
+    64 bytes, and from 4 KB build tables for the call. On the VM,
+    `codeBytes` is about 6.5x faster than `convert(bytes).number()` was for
+    10 bytes, 10x for 1 KB and 2.1x for 2 MB with `iso`; with `xz`, 3.2x,
+    3x and 1.4x.
   - `XXH3` and `XXH128` hash up to 240 bytes straight from the input in
     `convert`, `string`, `hex` and the `xxh3code`, `xxh3sum` and `xxh128sum`
     helpers, without creating a sink, a 1 KB block buffer or a copy of the
-    secret. A `Uint8List` secret is read in place, and sinks share the
-    default secret instead of copying it. On the VM, XXH128 is about 5.4x
-    faster for 10 bytes and 1.2x for 1 KB, and XXH3's `codeBytes` about 9x
-    faster for 10 bytes and 1.3x for 1 KB than `convert` was; 2 MB is
-    unchanged.
+    secret. A `Uint8List` secret is read in place, and a sink fills its
+    default or seeded secret from constants instead of copying 192 bytes.
+    On the VM, XXH128 is about 3.9x faster for 10 bytes and 1.1x for 1 KB,
+    and XXH3's `codeBytes` about 6.3x faster for 10 bytes and 1.1x for 1 KB
+    than `convert` was; 2 MB is unchanged.
 - 📦 **Dependencies**
   - Bump `convertlib` to `^4.4.1`.
 

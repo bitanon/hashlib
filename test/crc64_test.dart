@@ -42,6 +42,17 @@ void main() {
     test("name", () {
       expect(crc64.name, 'CRC-64/ISO-HDLC');
     });
+
+    test('a built-in polynomial still has its byte-wise table', () {
+      // (high, low) words per entry: entry 0x80 is the reflected polynomial,
+      // and entry 1 is the one in Go's hash/crc64 and archive's tables
+      final iso = crc64.createSink().table;
+      expect(iso.sublist(2, 4), [0x01B00000, 0x00000000]);
+      expect(iso.sublist(0x100, 0x102), [0xD8000000, 0x00000000]);
+      final xz = CRC64(CRC64Params.xz).createSink().table;
+      expect(xz.sublist(2, 4), [0xB32E4CBE, 0x03A75F6F]);
+      expect(xz.sublist(0x100, 0x102), [0xC96C5795, 0xD7870F42]);
+    });
   });
 
   group('CRC-64 known answers', () {

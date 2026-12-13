@@ -7,8 +7,8 @@ import 'package:convertlib/convertlib.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 import 'package:hashlib/src/core/wipe.dart';
 
-import 'crc64_builtin.dart';
-import 'crc64_tables.dart';
+import 'crc64_builtin_64bit.dart'
+    if (dart.library.js_interop) 'crc64_builtin_32bit.dart';
 
 const int _pow32 = 0x100000000;
 const int _mask32 = 0xFFFFFFFF;
@@ -200,12 +200,13 @@ abstract final class CRC64Hash extends HashDigestSink {
   final int xorOutLow;
 
   /// The precomputed lookup table for byte-wise processing (two 32-bit words
-  /// per entry).
-  late final table =
-      _builtin == null ? Uint32List(512) : Uint32List.fromList(_builtin!);
+  /// per entry). A built-in polynomial does not read it, so its table is
+  /// generated only when this is read.
+  late final table = _newTable();
 
-  /// A built-in table for a common polynomial, `null` for the others.
-  List<int>? _builtin;
+  /// Whether the polynomial is the built-in ISO one (`true`) or ECMA one
+  /// (`false`), `null` for the others.
+  bool? _builtin;
 
   /// The CRC register: the high and the low 32-bit halves.
   final Uint32List _state = Uint32List(2);
@@ -243,8 +244,16 @@ abstract final class CRC64Hash extends HashDigestSink {
   /// Generates the lookup table for CRC-64
   void $generate();
 
-  /// The built-in table for [params], if there is one.
-  List<int>? _builtinTable(CRC64Params params) => null;
+  /// The built-in polynomial of [params], as [_builtin] holds it.
+  bool? _builtinTable(CRC64Params params) => null;
+
+  /// The [table]: empty for [$generate] to fill, or for a built-in
+  /// polynomial, which is always reflected, already filled.
+  Uint32List _newTable() {
+    final table = Uint32List(512);
+    if (_builtin != null) _fillReflected(table, polyHigh, polyLow);
+    return table;
+  }
 
   @override
   Uint8List $finalize() {
@@ -282,7 +291,7 @@ final class CRC64ReverseHash extends CRC64Hash {
   CRC64ReverseHash(super.params);
 
   @override
-  List<int>? _builtinTable(CRC64Params params) => _builtinReflected(params);
+  bool? _builtinTable(CRC64Params params) => _builtinReflected(params);
 
   @override
   void $generate() => _fillReflected(table, polyHigh, polyLow);
@@ -325,18 +334,32 @@ int crc64Code(CRC64Params params, List<int> input) {
     _fillNormal(table, params.high, params.low);
     _updateNormal(state, table, input, 0, input.length);
   }
-  return crc64Value(state[0] ^ params.xorOutHigh, state[1] ^ params.xorOutLow);
+  return _crc64Value(state[0] ^ params.xorOutHigh, state[1] ^ params.xorOutLow);
 }
 
-/// The built-in table for the reflected [params], if there is one: the only
-/// ones, as [crc64UpdateBuiltin] slices with their x1..x3 tables.
+/// Whether the reflected [params] have the built-in ISO polynomial (`true`)
+/// or ECMA one (`false`), which [crc64UpdateBuiltin] hashes with its own
+/// tables, or neither (`null`).
 @pragma('vm:prefer-inline')
 @pragma('dart2js:prefer-inline')
-List<int>? _builtinReflected(CRC64Params params) {
+bool? _builtinReflected(CRC64Params params) {
   final h = params.high, l = params.low;
-  if (h == 0 && l == 0x1B) return reflected000000000000001B;
-  if (h == 0x42F0E1EB && l == 0xA9EA3693) return reflected42F0E1EBA9EA3693;
+  if (h == 0 && l == 0x1B) return true;
+  if (h == 0x42F0E1EB && l == 0xA9EA3693) return false;
   return null;
+}
+
+/// The CRC-64 value of the register halves ([high], [low]) as `number()`
+/// reads it from the digest: byte by byte, so that the web rounds the same
+/// way.
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
+int _crc64Value(int high, int low) {
+  low &= _mask32;
+  return (((high * 256 + (low >>> 24)) * 256 + ((low >>> 16) & 0xFF)) * 256 +
+              ((low >>> 8) & 0xFF)) *
+          256 +
+      (low & 0xFF);
 }
 
 /// Fills [table] for the normal polynomial ([polyHigh], [polyLow]).
