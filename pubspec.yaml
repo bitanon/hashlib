@@ -12,12 +12,12 @@ topics:
   - security
 
 screenshots:
-  - description: A tour of hashlib in a terminal, with digests, an HMAC tag,
-      an Argon2id password hash, HKDF, HOTP and a UUID.
-    path: screenshots/showcase.png
   - description: Hashing speed against other Dart packages, as GitHub shows
       BENCHMARK.md.
     path: screenshots/benchmark.png
+  - description: A tour of hashlib in a terminal, with digests, an HMAC tag,
+      an Argon2id password hash, HKDF, HOTP and a UUID.
+    path: screenshots/showcase.png
 
 environment:
   sdk: ^3.0.0
@@ -31,7 +31,7 @@ platforms:
   windows:
 
 dependencies:
-  convertlib: ^4.4.1
+  convertlib: ^4.4.2
 
 # Ranges span the newest release usable on the 3.0 SDK floor up to the
 # current major, so CI on 3.0 still resolves and a new major can't land
