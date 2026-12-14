@@ -1,27 +1,27 @@
-# _next_
+# 4.2.1
 
 SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool, Streebog, XXH3, rapidhash,
-Adler-32, the common CRCs, Argon2 and scrypt are faster on the VM, and
-RIPEMD and bcrypt are several times faster on the web.
+Adler-32, the default CRCs, Argon2 and scrypt are faster on the VM, and
+RIPEMD and bcrypt several times faster on the web.
 
 - ⚡ **Performance**
   - On the VM, for 10 bytes, 1 KB and 2 MB: Adler-32 is about 1.14-1.64x
     faster, BLAKE3 1.2-1.4x, Streebog 1.23-1.35x, Whirlpool 1.17-1.26x,
     CRC-16 1.19-1.22x, CRC-32 1.12-1.23x, SHA-1 1.1-1.17x, BLAKE2s
     1.05-1.17x, MD4 1.06-1.13x, SHA-224 and SHA-256 1.06-1.1x, CRC-64
-    1.05-1.07x, and SHA-384, SHA-512 and SHA-512/t 1.04-1.06x. The CRCs
-    gain with the reflected polynomials of their built-in tables: 0x8005
+    1.05-1.07x, and SHA-384, SHA-512 and SHA-512/t 1.04-1.06x. The CRC
+    gains need the reflected polynomials of the built-in tables: 0x8005
     for CRC-16 (ARC, the default), 0x04C11DB7 for CRC-32 (IEEE, the
     default) and ECMA-182 for CRC-64 (XZ).
-  - On the VM, for 1 KB and 2 MB: XXH3 is about 1.15-1.47x faster,
-    XXH3-128 1.13-1.43x and rapidhash 1.06-1.13x.
+  - On the VM, for 1 KB and 2 MB: XXH3 is about 1.15-1.47x faster, XXH128
+    1.13-1.43x and rapidhash 1.06-1.13x.
   - On the VM, at every security preset: Argon2 is about 1.09-1.23x faster
     and scrypt 1.09-1.19x.
-  - On node (dart2js), for 10 bytes, 1 KB and 2 MB: RIPEMD-160 and
-    RIPEMD-320 are about 2.5-9x faster, and RIPEMD-128 and RIPEMD-256
-    1.12-1.73x; at 10 bytes and 1 KB, SHA-384 and SHA-512 are 1.07-1.13x
-    faster and HMAC 1.06x. bcrypt is 3.4-3.8x faster at every security
-    preset, HOTP and TOTP 1.13-1.18x, and UUID v1 and v6 1.04-1.06x.
+  - On node (dart2js): RIPEMD-160 and RIPEMD-320 are about 2.5-9x faster
+    and RIPEMD-128 and RIPEMD-256 1.12-1.73x at every size; SHA-384 and
+    SHA-512 1.07-1.13x and HMAC 1.06x for 10 bytes and 1 KB; bcrypt
+    3.4-3.8x at every security preset; HOTP and TOTP 1.13-1.18x; UUID v1
+    and v6 1.04-1.06x.
 
 # 4.2.0
 
