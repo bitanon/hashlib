@@ -12,12 +12,12 @@ topics:
   - security
 
 screenshots:
-  - description: A tour of hashlib in a terminal, with digests, an HMAC tag,
-      an Argon2id password hash, HKDF, HOTP and a UUID.
-    path: screenshots/showcase.png
   - description: Hashing speed against other Dart packages, as GitHub shows
       BENCHMARK.md.
     path: screenshots/benchmark.png
+  - description: A tour of hashlib in a terminal, with digests, an HMAC tag,
+      an Argon2id password hash, HKDF, HOTP and a UUID.
+    path: screenshots/showcase.png
 
 environment:
   sdk: ^3.0.0
