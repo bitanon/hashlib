@@ -51,7 +51,7 @@ class Sha3Benchmark extends SyncBenchmark {
   }
 }
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes('Keccak-224', {
         'Keccak-224': (size) => [
               HashlibBenchmark(size),

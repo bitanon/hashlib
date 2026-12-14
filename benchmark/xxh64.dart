@@ -21,7 +21,7 @@ class HashlibBenchmark extends SyncBenchmark {
   }
 }
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes('XXH64', {
         'XXH64': (size) => [
               HashlibBenchmark(size),

@@ -48,7 +48,7 @@ const levels = [
   BcryptSecurity.owasp,
 ];
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureTable<BcryptSecurity>(
         'bcrypt',
         levels,

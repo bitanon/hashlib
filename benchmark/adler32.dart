@@ -34,7 +34,7 @@ class ArchiveBenchmark extends SyncBenchmark {
   }
 }
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes('Adler-32', {
         'Adler-32': (size) => [
               HashlibBenchmark(size),

@@ -39,7 +39,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
 /// HKDF-SHA256 allows (255 x 32 bytes).
 const keySizes = [32, 256, 8160];
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes(
         'HKDF',
         {

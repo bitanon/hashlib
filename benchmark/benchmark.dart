@@ -1,8 +1,6 @@
 // Copyright (c) 2023, Sudipto Chandra
 // All rights reserved. Check LICENSE file for details.
 
-import 'dart:io';
-
 import 'package:hashlib/hashlib.dart';
 import 'package:microbench/microbench.dart';
 
@@ -62,12 +60,12 @@ import 'xxh32.dart' as xxh32;
 import 'xxh64.dart' as xxh64;
 
 // ---------------------------------------------------------------------
-// Groups
+// Suites
 // ---------------------------------------------------------------------
 
-/// Every hash, HMAC and checksum group, with its rows for a message of
+/// Every hash, HMAC and checksum suite, with its rows for a message of
 /// `size` bytes. hashlib comes first in each, so it is the baseline of the
-/// ratios. A group is built only when its column is measured: building every
+/// ratios. Each suite builds its rows one column at a time. Building every
 /// input up front kept gigabytes alive, and the garbage collector then
 /// charged that heap to the libraries that allocate.
 final hashFunctions = <String, List<Benchmark> Function(int size)>{
@@ -367,8 +365,7 @@ final keyDerivators = <String, List<Benchmark> Function(KdfLevel level)>{
         argon2.HashlibArgon2idBenchmark(l.argon2),
         unless(l.name == 'strong', 'argon2',
             () => argon2.Argon2Argon2idBenchmark(l.argon2)),
-        unless(l.name == 'strong', 'cryptography',
-            () => argon2.CryptographyArgon2idBenchmark(l.argon2)),
+        argon2.cryptographyArgon2id(l.argon2),
       ],
 };
 
@@ -402,8 +399,8 @@ void writeHeaders(StringSink out) {
 /// Writes every table. `scripts/benchmark.sh` runs it compiled, as
 /// `benchmark --full --format=html --out=BENCHMARK.md`; while developing,
 /// try `dart run benchmark/benchmark.dart --quick --filter=SHA-256`.
-Future<void> main(List<String> args) => runMain(args, () async {
-      writeHeaders(BenchmarkSettings.current.out ?? stdout);
+Future<void> main(List<String> args) => microbench(args, () async {
+      writeHeaders(RunSettings.current.out!);
       await measureSizes('Hash Functions', hashFunctions);
       await measureSizes('Key Expansion', keyExpansion,
           sizes: hkdf.keySizes, unit: 'key');

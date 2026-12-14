@@ -25,7 +25,7 @@ where the two disagree.
   checksum (CRC, Adler-32) returns its `int` with `codeBytes(input)`, as
   `archive` does, and XXH3 too, as package:xxh3 does; a `String` input made both rows read `codeUnits`, which
   hid each library's speed.
-- **Sizes:** `messageSizes` (2 MB, 1 KB, 10 B).
+- **Sizes:** `messageSizes` (2 MiB, 1 KiB, 10 B).
 
 ### Not throughput
 
@@ -41,18 +41,18 @@ where the two disagree.
 
 ### Registration
 
-- **Hash, MAC or checksum:** a group in `hashFunctions`, next to its family
+- **Hash, MAC or checksum:** a suite in `hashFunctions`, next to its family
   (MD, SHA-1, SHA-2, SHA-3, RIPEMD, BLAKE2, Poly1305, xxHash, SM3).
-- **KDF:** a group in `keyDerivators`. Its columns are the `kdfLevels`
+- **KDF:** a suite in `keyDerivators`. Its columns are the `kdfLevels`
   records (`little`, `moderate`, `good`, `strong`); add the algorithm's
   preset as a field of the `KdfLevel` record type and of each level. Wrap
   competitors in `unless(l.name == 'strong', ...)`.
-- **One value per run:** a group in `generators`.
+- **One value per run:** a suite in `generators`.
 
 ## Measuring a change
 
 - **Files:** one `benchmark/<algo>.dart` per algorithm, measuring the
-  standard sizes 2 MB, 1 KB and 10 B. Suite filter example:
+  standard sizes 2 MiB, 1 KiB and 10 B. Suite filter example:
   `--filter='Hash Functions / SHA-256 /'`.
 - **Shared code:** a change to `BlockHashSink.$process` or another base
   class affects everything. Benchmark one 32-bit hash (sha256), one 64-bit
@@ -73,3 +73,7 @@ where the two disagree.
 from `benchmark/benchmark.dart` and saves the run to `build/benchmark.jsonl`;
 then `dart run tool/sync_benchmark_readme.dart` re-embeds it in README
 between `<!-- file: BENCHMARK.md -->` and `<!-- end BENCHMARK.md -->`.
+
+Use a fresh saved run after upgrading from microbench 0.9. The payload labels
+now use IEC units (`2 MiB message`, `1 KiB message`), and comparisons match
+columns by label.

@@ -76,7 +76,7 @@ const levels = [
   PBKDF2Security.owasp,
 ];
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureTable<PBKDF2Security>(
         'PBKDF2',
         levels,

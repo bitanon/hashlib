@@ -93,14 +93,37 @@ class Argon2Argon2idBenchmark extends SyncBenchmark {
   }
 }
 
-class CryptographyArgon2idBenchmark extends AsyncBenchmark {
-  final Argon2Security security;
+typedef _CryptographyArgon2id = cg.DartArgon2id Function({
+  required int parallelism,
+  required int memory,
+  required int iterations,
+  required int hashLength,
+  int? maxIsolates,
+});
 
-  CryptographyArgon2idBenchmark(this.security) : super('cryptography', 0);
+/// Builds the cryptography row for [security], when available.
+///
+/// Cryptography 2.5 on Dart 3.0 has an unfinished Argon2id implementation
+/// with a different constructor, so its cells are empty.
+Benchmark cryptographyArgon2id(Argon2Security security) {
+  final Function constructor = cg.DartArgon2id.new;
+  if (security == Argon2Security.strong ||
+      constructor is! _CryptographyArgon2id) {
+    return SkippedBenchmark('cryptography');
+  }
+  return _CryptographyArgon2idBenchmark(security, constructor);
+}
+
+class _CryptographyArgon2idBenchmark extends AsyncBenchmark {
+  final Argon2Security security;
+  final _CryptographyArgon2id constructor;
+
+  _CryptographyArgon2idBenchmark(this.security, this.constructor)
+      : super('cryptography', 0);
 
   @override
   Future<Object?> run() async {
-    final algo = cg.DartArgon2id(
+    final algo = constructor(
       parallelism: security.p,
       memory: security.m,
       iterations: security.t,
@@ -124,7 +147,7 @@ const levels = [
   Argon2Security.owasp,
 ];
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureTable<Argon2Security>(
         'Argon2',
         levels,
@@ -134,8 +157,7 @@ void main(List<String> args) => runMain(args, () async {
                 HashlibArgon2idBenchmark(s),
                 unless(s == Argon2Security.strong, 'argon2',
                     () => Argon2Argon2idBenchmark(s)),
-                unless(s == Argon2Security.strong, 'cryptography',
-                    () => CryptographyArgon2idBenchmark(s)),
+                cryptographyArgon2id(s),
               ],
           'Argon2i': (s) => [HashlibArgon2iBenchmark(s)],
           'Argon2d': (s) => [HashlibArgon2dBenchmark(s)],

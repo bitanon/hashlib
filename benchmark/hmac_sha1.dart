@@ -55,7 +55,7 @@ class CryptographyBenchmark extends SyncBenchmark {
   }
 }
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes('HMAC(SHA-1)', {
         'HMAC(SHA-1)': (size) => [
               HashlibBenchmark(size),

@@ -35,7 +35,7 @@ class PointyCastleBenchmark extends SyncBenchmark {
   }
 }
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes('RIPEMD-320', {
         'RIPEMD-320': (size) => [
               HashlibBenchmark(size),

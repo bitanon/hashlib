@@ -52,7 +52,7 @@ class HashBenchmark extends SyncBenchmark {
   }
 }
 
-void main(List<String> args) => runMain(args, () async {
+Future<void> main(List<String> args) => microbench(args, () async {
       await measureSizes('HMAC(MD5)', {
         'HMAC(MD5)': (size) => [
               HashlibBenchmark(size),
