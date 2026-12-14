@@ -71,9 +71,13 @@ class _Poly1305 extends MACHash<Poly1305Sink> {
 
 /// The Poly1305 MAC (message authentication code) generator for an input
 /// message using a 32-byte one-time key.
+///
+/// {@category Message authentication}
 const poly1305 = _Poly1305();
 
 /// Poly1305 MAC generator with a custom 32-byte one-time keypair.
+///
+/// {@category Message authentication}
 final class Poly1305 extends HashBase<Poly1305Sink>
     with MACHashBase<Poly1305Sink> {
   /// The 32-byte authentication keypair: the key `r` in the first 16 bytes,
@@ -142,6 +146,8 @@ final class Poly1305 extends HashBase<Poly1305Sink>
 /// final keypair = randomBytes(32);
 /// print('TAG(signed): ${poly1305auth(message, keypair)}');
 /// ```
+///
+/// {@category Message authentication}
 @pragma('vm:prefer-inline')
 HashDigest poly1305auth(List<int> message, List<int> keypair) =>
     poly1305.sign(keypair, message);

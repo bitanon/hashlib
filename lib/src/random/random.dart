@@ -28,6 +28,8 @@ const List<int> _punctuations = [
 /// Only [HashlibRandom.secure], or [RNG.secure], is cryptographically
 /// secure. The other generators are for tests and simulations: never use them
 /// for keys, salts, nonces, tokens or passwords.
+///
+/// {@category Random and UUID}
 final class HashlibRandom {
   final NextIntFunction _nextInt;
 

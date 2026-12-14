@@ -7,6 +7,8 @@ import 'package:hashlib/src/algorithms/xxh32/xxh32.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 
 /// An instance of [XXHash32] with seed = 0
+///
+/// {@category Checksums and fast hashes}
 const XXHash32 xxh32 = XXHash32(0);
 
 /// XXHash32 is a fast and efficient non-cryptographic hash function for
@@ -22,6 +24,8 @@ const XXHash32 xxh32 = XXHash32(0);
 /// **WARNING: It should not be used for cryptographic purposes.** It has no
 /// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
 /// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+///
+/// {@category Checksums and fast hashes}
 final class XXHash32 extends HashBase<XXHash32Sink> {
   /// The 32-bit seed mixed into the hash.
   final int seed;
@@ -47,6 +51,8 @@ final class XXHash32 extends HashBase<XXHash32Sink> {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 int xxh32code(String input, [Charset encoding = Charset.utf8]) {
   return xxh32.string(input, encoding).number();
 }
@@ -56,6 +62,8 @@ int xxh32code(String input, [Charset encoding = Charset.utf8]) {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 String xxh32sum(String input, [Charset encoding = Charset.utf8]) {
   return xxh32.string(input, encoding).hex();
 }

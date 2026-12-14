@@ -10,6 +10,8 @@ import 'package:hashlib/src/hmac.dart';
 export 'algorithms/hkdf.dart' show HKDF;
 
 /// Extension to derive keys with [HKDF] from a [MACHash] instance.
+///
+/// {@category Key derivation}
 extension HKDFonMACHash on MACHash {
   /// Creates an [HKDF] instance using this MAC algorithm.
   ///
@@ -27,6 +29,8 @@ extension HKDFonMACHash on MACHash {
 
 /// Extension to derive keys with [HKDF] from a [BlockHashBase] instance,
 /// using HMAC with that hash algorithm.
+///
+/// {@category Key derivation}
 extension HKDFonBlockHashBase on BlockHashBase {
   /// Creates an [HKDF] instance using HMAC with this hash algorithm.
   ///
@@ -53,6 +57,8 @@ extension HKDFonBlockHashBase on BlockHashBase {
 ///   Default: 32.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc5869
+///
+/// {@category Key derivation}
 HashDigest hkdf(
   List<int> ikm, {
   List<int>? salt,

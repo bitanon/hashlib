@@ -24,6 +24,8 @@ void main() {
   print('CRC32 of bytes => ${crc32.codeBytes(toUtf8(text))}');
   print('Adler32 => ${adler32code(text)}');
   print('CRC16 => ${crc16code(text)}');
+  print('CRC32C => ${CRC32(CRC32Params.castagnoli).code(text)}');
+  print('CRC16/MODBUS => ${CRC16(CRC16Params.modbus).code(text)}');
   print('');
 
   // Examples of Hash generation
@@ -66,6 +68,13 @@ void main() {
   print("BLAKE-2b-MAC/224 => ${Blake2b(28).mac.by(pw).string(text)}");
   print('');
 
+  // Examples of key derivation and output of any length
+  print('HKDF => ${hkdf(pw, salt: iv, info: toUtf8('enc'), keyLength: 32)}');
+  print('BLAKE3-KDF => ${blake3.deriveKey('example 2026 keys').convert(pw)}');
+  print('SHAKE-256/64 => ${shake256.of(64).string(text)}');
+  print('BLAKE3/64 => ${blake3.of(64).string(text)}');
+  print('');
+
   // Examples of OTP generation
   int nw = DateTime.now().millisecondsSinceEpoch ~/ 30000;
   var counter = fromHex(nw.toRadixString(16).padLeft(16, '0'));
@@ -78,4 +87,6 @@ void main() {
 
   var random = randomString(16, lower: true, upper: true, numeric: true);
   print('Random => $random');
+  print(
+      'UUIDv5 => ${uuid.v5(namespace: Namespace.url.value, name: 'https://bitanon.dev')}');
 }

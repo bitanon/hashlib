@@ -20,6 +20,8 @@ const int _mask32 = 0xFFFFFFFF;
 /// - https://crcmod.sourceforge.net/crcmod.predefined.html
 /// - https://en.wikipedia.org/wiki/Cyclic_redundancy_check
 /// - https://github.com/emn178/js-crc/blob/master/src/models.js
+///
+/// {@category Checksums and fast hashes}
 final class CRC64Params {
   /// Defined in ISO 3309 (HDLC), Swiss-Prot/TrEMBL.
   ///
@@ -180,6 +182,8 @@ final class CRC64Params {
 }
 
 /// A CRC-64 code generator with a polynomial.
+///
+/// {@category Checksums and fast hashes}
 abstract final class CRC64Hash extends HashDigestSink {
   /// The most significant 32 bits of the generator polynomial.
   final int polyHigh;

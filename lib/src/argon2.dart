@@ -22,6 +22,8 @@ const _defaultSecurity = Argon2Security.good;
 /// Throws:
 /// - [FormatException] if [encoded] is not a complete Argon2 hash with
 ///   valid parameters, or if `m`, `t` or `p` is above its limit.
+///
+/// {@category Password hashing}
 bool argon2Verify(
   String encoded,
   List<int> password, {
@@ -57,6 +59,8 @@ bool argon2Verify(
 /// - [key] is an optional key bytes to use; the copy made of it is zeroed
 ///   before this returns
 /// - [personalization] is optional additional data bytes
+///
+/// {@category Password hashing}
 Argon2HashDigest argon2d(
   List<int> password,
   List<int> salt, {
@@ -92,6 +96,8 @@ Argon2HashDigest argon2d(
 /// - [key] is an optional key bytes to use; the copy made of it is zeroed
 ///   before this returns
 /// - [personalization] is optional additional data bytes
+///
+/// {@category Password hashing}
 Argon2HashDigest argon2i(
   List<int> password,
   List<int> salt, {
@@ -124,6 +130,8 @@ Argon2HashDigest argon2i(
 /// - [key] is an optional key bytes to use; the copy made of it is zeroed
 ///   before this returns
 /// - [personalization] is optional additional data bytes
+///
+/// {@category Password hashing}
 Argon2HashDigest argon2id(
   List<int> password,
   List<int> salt, {

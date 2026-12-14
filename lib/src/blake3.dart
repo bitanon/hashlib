@@ -10,6 +10,8 @@ import 'package:hashlib/src/core/mac_base.dart';
 export 'algorithms/blake3.dart' show Blake3Hash;
 
 /// An instance of [Blake3] with the default 256-bit output.
+///
+/// {@category Hash functions}
 const Blake3 blake3 = Blake3._(32);
 
 /// BLAKE3 is a fast cryptographic hash function, derived from BLAKE2 and the
@@ -25,6 +27,8 @@ const Blake3 blake3 = Blake3._(32);
 ///
 /// [spec]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
 /// [vectors]: https://github.com/BLAKE3-team/BLAKE3/blob/master/test_vectors/test_vectors.json
+///
+/// {@category Hash functions}
 final class Blake3 extends BlockHashBase<Blake3Hash>
     with MACHashBase<Blake3Hash> {
   /// The output length in bytes.
@@ -81,6 +85,8 @@ final class Blake3 extends BlockHashBase<Blake3Hash>
 }
 
 /// The keyed hashing mode of [Blake3], a MAC with a 32-byte key.
+///
+/// {@category Message authentication}
 final class Blake3MAC extends MACHash<Blake3Hash> {
   /// The output length in bytes.
   final int outputLength;
@@ -104,6 +110,8 @@ final class Blake3MAC extends MACHash<Blake3Hash> {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String blake3sum(
   String input, [
   Charset encoding = Charset.utf8,

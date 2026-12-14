@@ -7,6 +7,8 @@ import 'package:hashlib/src/algorithms/xxh64/xxh64.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 
 /// An instance of [XXHash64] with seed = 0
+///
+/// {@category Checksums and fast hashes}
 const XXHash64 xxh64 = XXHash64(0);
 
 /// XXHash64 is a fast and efficient non-cryptographic hash function for
@@ -26,6 +28,8 @@ const XXHash64 xxh64 = XXHash64(0);
 /// **WARNING: It should not be used for cryptographic purposes.** It has no
 /// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
 /// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+///
+/// {@category Checksums and fast hashes}
 final class XXHash64 extends HashBase<XXHash64Sink> {
   /// The 64-bit seed mixed into the hash.
   final int seed;
@@ -54,6 +58,8 @@ final class XXHash64 extends HashBase<XXHash64Sink> {
 /// Parameters:
 /// - [input] is the string to hash.
 /// - The [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 int xxh64code(String input, [Charset encoding = Charset.utf8]) {
   return xxh64.string(input, encoding).number();
 }
@@ -63,6 +69,8 @@ int xxh64code(String input, [Charset encoding = Charset.utf8]) {
 /// Parameters:
 /// - [input] is the string to hash.
 /// - The [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 String xxh64sum(String input, [Charset encoding = Charset.utf8]) {
   return xxh64.string(input, encoding).hex();
 }

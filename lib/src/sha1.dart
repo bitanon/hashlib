@@ -13,6 +13,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 /// data integrity.
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
+///
+/// {@category Hash functions}
 const BlockHashBase sha1 = _SHA1();
 
 class _SHA1 extends BlockHashBase {
@@ -31,6 +33,8 @@ class _SHA1 extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String sha1sum(
   String input, [
   Charset encoding = Charset.utf8,

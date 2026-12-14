@@ -7,6 +7,8 @@ import 'package:hashlib/src/algorithms/rapidhash/rapidhash.dart';
 import 'package:hashlib/src/core/hash_base.dart';
 
 /// Default instance of [Rapidhash] with seed = 0.
+///
+/// {@category Checksums and fast hashes}
 const Rapidhash rapidhash = Rapidhash(0);
 
 /// Rapidhash is a very fast, high quality, platform-independent 64-bit
@@ -31,6 +33,8 @@ const Rapidhash rapidhash = Rapidhash(0);
 /// **WARNING: It should not be used for cryptographic purposes.** It has no
 /// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
 /// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+///
+/// {@category Checksums and fast hashes}
 final class Rapidhash extends HashBase<RapidhashSink> {
   /// The 64-bit seed mixed into the hash.
   final int seed;
@@ -59,6 +63,8 @@ final class Rapidhash extends HashBase<RapidhashSink> {
 /// Parameters:
 /// - [input] is the string to hash.
 /// - [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 int rapidhashCode(String input, [Charset encoding = Charset.utf8]) {
   return rapidhash.string(input, encoding).number();
 }
@@ -72,6 +78,8 @@ int rapidhashCode(String input, [Charset encoding = Charset.utf8]) {
 /// Parameters:
 /// - [input] is the string to hash.
 /// - [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 String rapidhashSum(String input, [Charset encoding = Charset.utf8]) {
   final hex = rapidhash.string(input, encoding).hex();
   final units = hex.codeUnits;

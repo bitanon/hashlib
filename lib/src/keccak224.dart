@@ -20,6 +20,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 ///
 /// [sponge]: https://en.wikipedia.org/wiki/Sponge_function
 /// [fips202]: https://csrc.nist.gov/publications/detail/fips/202/final
+///
+/// {@category Hash functions}
 const BlockHashBase keccak224 = _Keccak224();
 
 class _Keccak224 extends BlockHashBase {
@@ -38,6 +40,8 @@ class _Keccak224 extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String keccak224sum(
   String input, [
   Charset encoding = Charset.utf8,

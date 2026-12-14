@@ -69,6 +69,8 @@ String? _checkParameters({
 }
 
 /// The Argon2 types
+///
+/// {@category Password hashing}
 enum Argon2Type {
   /// Data-dependent memory access: fastest, but open to side channels.
   argon2d._('argon2d'),
@@ -94,6 +96,8 @@ enum Argon2Type {
 }
 
 /// The Argon2 versions
+///
+/// {@category Password hashing}
 enum Argon2Version {
   /// Version 1.0 (`0x10`).
   v10._(0x10),
@@ -115,6 +119,8 @@ enum Argon2Version {
 }
 
 /// The HashDigest for Argon2 with [Argon2Context]
+///
+/// {@category Password hashing}
 final class Argon2HashDigest extends HashDigest {
   /// The Argon2 configuration that produced this digest.
   final Argon2Context ctx;
@@ -130,6 +136,8 @@ final class Argon2HashDigest extends HashDigest {
 }
 
 /// The configuration used by the **Argon2** algorithm
+///
+/// {@category Password hashing}
 final class Argon2Context {
   /// Argon2 Hash Type
   final Argon2Type type;

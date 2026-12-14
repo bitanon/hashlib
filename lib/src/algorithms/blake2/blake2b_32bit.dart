@@ -98,6 +98,8 @@ const int _w15 = _w14 + 2;
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
 /// [blake2]: https://github.com/BLAKE2/BLAKE2/blob/master/ref/blake2b-ref.c
+///
+/// {@category Hash functions}
 final class Blake2bHash extends BlockHashSink implements MACSinkBase {
   /// The optional secret key used for keyed hashing (MAC): the sink's own
   /// copy, which [dispose] zeroes.

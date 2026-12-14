@@ -29,12 +29,16 @@ const _v8 = UUIDv8();
 /// `randomBytes` instead.
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc9562.html
+///
+/// {@category Random and UUID}
 const uuid = _UUID();
 
 /// Predefined UUID namespaces defined by [RFC-9562][rfc], for use as the
 /// `namespace` argument of the name-based UUID versions (`uuid.v3`, `uuid.v5`).
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc9562.html
+///
+/// {@category Random and UUID}
 enum Namespace {
   /// The namespace for fully-qualified domain names.
   dns._('6ba7b810-9dad-11d1-80b4-00c04fd430c8'),

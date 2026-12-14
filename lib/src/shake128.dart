@@ -17,24 +17,38 @@ import 'package:hashlib/src/core/block_hash.dart';
 ///
 /// [sponge]: https://en.wikipedia.org/wiki/Sponge_function
 /// [fips202]: https://csrc.nist.gov/publications/detail/fips/202/final
+///
+/// {@category Hash functions}
 const shake128 = _Shake128Builder();
 
 /// [Shake128] instance to generate a 128-bit message digest.
+///
+/// {@category Hash functions}
 const shake128_128 = Shake128(128 >>> 3);
 
 /// [Shake128] instance to generate a 160-bit message digest.
+///
+/// {@category Hash functions}
 const shake128_160 = Shake128(160 >>> 3);
 
 /// [Shake128] instance to generate a 224-bit message digest.
+///
+/// {@category Hash functions}
 const shake128_224 = Shake128(224 >>> 3);
 
 /// [Shake128] instance to generate a 256-bit message digest.
+///
+/// {@category Hash functions}
 const shake128_256 = Shake128(256 >>> 3);
 
 /// [Shake128] instance to generate a 384-bit message digest.
+///
+/// {@category Hash functions}
 const shake128_384 = Shake128(384 >>> 3);
 
 /// [Shake128] instance to generate a 512-bit message digest.
+///
+/// {@category Hash functions}
 const shake128_512 = Shake128(512 >>> 3);
 
 class _Shake128Builder {
@@ -58,6 +72,8 @@ class _Shake128Builder {
 ///
 /// [sponge]: https://en.wikipedia.org/wiki/Sponge_function
 /// [fips202]: https://csrc.nist.gov/publications/detail/fips/202/final
+///
+/// {@category Hash functions}
 final class Shake128 extends BlockHashBase {
   /// The length of the output digest in bytes.
   final int outputSizeInBytes;
@@ -84,6 +100,8 @@ final class Shake128 extends BlockHashBase {
 ///   length `2 * outputSizeInBytes` from this function.
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String shake128sum(
   String input,
   int outputSize, [
@@ -104,6 +122,8 @@ String shake128sum(
 /// ```
 ///
 /// **Warning: This is an infinite `Iterable`. Do not call `toList` directly!**
+///
+/// {@category Hash functions}
 Iterable<int> shake128generator([List<int>? seed]) sync* {
   int i;
   final sink = Shake128Hash(0);

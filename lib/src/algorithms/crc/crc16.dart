@@ -14,6 +14,8 @@ const int _mask16 = 0xFFFF;
 /// - https://docs.rs/crate/crc16
 /// - https://crcmod.sourceforge.net/crcmod.predefined.html
 /// - https://en.wikipedia.org/wiki/Cyclic_redundancy_check
+///
+/// {@category Checksums and fast hashes}
 final class CRC16Params {
   // 0x8005 group
 
@@ -210,6 +212,8 @@ final class CRC16Params {
 }
 
 /// A CRC-16 code generator with a polynomial.
+///
+/// {@category Checksums and fast hashes}
 abstract final class CRC16Hash extends HashDigestSink {
   /// The initial value of the CRC register.
   final int seed;

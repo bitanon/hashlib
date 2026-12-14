@@ -36,6 +36,8 @@ typedef NextIntFunction = int Function();
 /// A seeded generator gives the same numbers on every platform. Unseeded,
 /// [RNG.system] starts from `dart:math`'s unseeded [Random], and the others
 /// from [RNG.secure].
+///
+/// {@category Random and UUID}
 enum RNG {
   /// The platform's cryptographically secure generator.
   ///

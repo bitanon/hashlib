@@ -11,6 +11,8 @@ import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/wipe.dart';
 
 /// Base class for the sink used by Message-Authentication-Code generators
+///
+/// {@category Building blocks}
 abstract class MACSinkBase extends HashDigestSink {
   /// The length of generated key in bytes
   int get derivedKeyLength => hashLength;
@@ -22,6 +24,8 @@ abstract class MACSinkBase extends HashDigestSink {
 /// so the sink's copies of the key and the message are zeroed. A sink from
 /// [createSink] is the caller's to dispose, and so is this instance: its
 /// [dispose] zeroes the copy of the key that [MACHash.by] made.
+///
+/// {@category Building blocks}
 abstract mixin class MACHashBase<T extends HashDigestSink>
     implements HashBase<T> {
   /// Zeroes this instance's copy of the key and makes it unusable: later
@@ -110,6 +114,8 @@ abstract mixin class MACHashBase<T extends HashDigestSink>
 ///
 /// A [MACHash] describes the algorithm; call [by] (or [byString]) with a key
 /// to obtain a [MACHashBase] instance that can sign and verify messages.
+///
+/// {@category Building blocks}
 abstract class MACHash<T extends HashDigestSink> {
   /// Const constructor for subclasses and const instances.
   const MACHash();

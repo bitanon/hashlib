@@ -15,9 +15,13 @@ export 'package:hashlib/src/algorithms/crc/crc32.dart'
 /// and correction of digital data. This generates a 32-bit number as output.
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
+///
+/// {@category Checksums and fast hashes}
 const crc32 = CRC32(CRC32Params.ieee);
 
 /// CRC-32 code generator
+///
+/// {@category Checksums and fast hashes}
 final class CRC32 extends HashBase {
   /// The polynomial parameters defining this CRC-32 variant.
   final CRC32Params params;
@@ -57,6 +61,8 @@ final class CRC32 extends HashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC32Params.ieee]
+///
+/// {@category Checksums and fast hashes}
 int crc32code(
   String input, {
   Charset encoding = Charset.utf8,

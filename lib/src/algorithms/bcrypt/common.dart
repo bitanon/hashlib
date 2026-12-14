@@ -10,6 +10,8 @@ import 'package:hashlib/src/core/wipe.dart';
 import 'package:hashlib/src/random.dart';
 
 /// The [Bcrypt] algorithm version
+///
+/// {@category Password hashing}
 enum BcryptVersion {
   /// This is a revised version of original v2 with UTF-8 character support
   /// and inclusion of the null terminator with the password.
@@ -46,6 +48,8 @@ enum BcryptVersion {
 }
 
 /// The HashDigest for Bcrypt with [BcryptContext]
+///
+/// {@category Password hashing}
 final class BcryptHashDigest extends HashDigest {
   /// The Bcrypt configuration that produced this digest.
   final BcryptContext ctx;
@@ -68,6 +72,8 @@ String? _checkCost(int cost) {
 }
 
 /// The configuration used by the [Bcrypt] algorithm
+///
+/// {@category Password hashing}
 final class BcryptContext {
   /// The BCrypt version
   final BcryptVersion version;

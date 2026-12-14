@@ -13,6 +13,8 @@ export 'algorithms/pbkdf2/pbkdf2.dart' show PBKDF2;
 export 'algorithms/pbkdf2/security.dart' show PBKDF2Security;
 
 /// Extension to the HashBase to get an [PBKDF2] instance
+///
+/// {@category Key derivation}
 extension PBKDF2onMACHashBase on MACHash {
   /// Creates a [PBKDF2] instance that uses this MAC.
   ///
@@ -34,6 +36,8 @@ extension PBKDF2onMACHashBase on MACHash {
 }
 
 /// Extension on [BlockHashBase] to get an [PBKDF2] instance
+///
+/// {@category Key derivation}
 extension PBKDF2onBlockHashBase on BlockHashBase {
   /// Creates a [PBKDF2] instance that uses HMAC with this hash.
   ///
@@ -76,6 +80,8 @@ extension PBKDF2onBlockHashBase on BlockHashBase {
 /// - [ArgumentError] if a parameter is out of range (see [PBKDF2.new]).
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc8018.html#section-5.2
+///
+/// {@category Key derivation}
 HashDigest pbkdf2(
   List<int> password,
   List<int> salt,

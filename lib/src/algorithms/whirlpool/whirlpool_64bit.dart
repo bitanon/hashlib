@@ -74,6 +74,8 @@ int _xtime(int v) {
 /// Web VM, but a lot faster.
 ///
 /// [iso]: https://www.iso.org/standard/67116.html
+///
+/// {@category Hash functions}
 final class WhirlpoolHash extends BlockHashSink implements ChainingStateSink {
   /// The chaining state: eight 64-bit words as big-endian pairs of 32-bit
   /// halves.

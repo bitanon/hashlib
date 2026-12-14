@@ -37,6 +37,8 @@ export 'security.dart';
 ///
 /// [phc]: https://www.password-hashing.net/
 /// [wiki]: https://en.wikipedia.org/wiki/Argon2
+///
+/// {@category Password hashing}
 final class Argon2 extends KeyDerivatorBase {
   final Argon2Context _ctx;
 

@@ -8,6 +8,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 
 /// SHA-512/256 is a variation of SHA-512 which uses 512-bit internal state to
 /// generate a message digest of 256-bit long truncating the last bits.
+///
+/// {@category Hash functions}
 const BlockHashBase sha512t256 = _SHA512t256();
 
 class _SHA512t256 extends BlockHashBase {
@@ -22,6 +24,8 @@ class _SHA512t256 extends BlockHashBase {
 
 /// SHA-512/224 is a variation of SHA-512 which uses 512-bit internal state to
 /// generate a message digest of 224-bit long truncating the last bits.
+///
+/// {@category Hash functions}
 const BlockHashBase sha512t224 = _SHA512t224();
 
 class _SHA512t224 extends BlockHashBase {
@@ -40,6 +44,8 @@ class _SHA512t224 extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines whether the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String sha512t256sum(
   final String input, [
   Charset encoding = Charset.utf8,
@@ -54,6 +60,8 @@ String sha512t256sum(
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String sha512t224sum(
   final String input, [
   Charset encoding = Charset.utf8,

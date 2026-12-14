@@ -3,3 +3,29 @@ dartdoc:
   # convenience. Their canonical documentation lives in those packages.
   exclude:
     - 'package:hashlib/codecs.dart'
+  categoryOrder:
+    - "Hash functions"
+    - "Password hashing"
+    - "Message authentication"
+    - "Key derivation"
+    - "One-time passwords"
+    - "Random and UUID"
+    - "Checksums and fast hashes"
+    - "Building blocks"
+  categories:
+    "Hash functions":
+      markdown: guides/hashing.md
+    "Password hashing":
+      markdown: guides/passwords.md
+    "Message authentication":
+      markdown: guides/macs.md
+    "Key derivation":
+      markdown: guides/key-derivation.md
+    "One-time passwords":
+      markdown: guides/one-time-passwords.md
+    "Random and UUID":
+      markdown: guides/random-and-uuid.md
+    "Checksums and fast hashes":
+      markdown: guides/checksums-and-fast-hashes.md
+    "Building blocks":
+      markdown: guides/building-on-hashlib.md

@@ -9,6 +9,8 @@
 /// values based on a specific algorithm.
 ///
 /// [rfc2289]: https://www.ietf.org/rfc/rfc2289.html
+///
+/// {@category One-time passwords}
 abstract class OTPAuth {
   /// The number of digits in the generated OTP
   final int digits;

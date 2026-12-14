@@ -13,6 +13,8 @@ export 'random/random.dart' show HashlibRandom;
 ///
 /// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
 /// is cryptographically secure.
+///
+/// {@category Random and UUID}
 @pragma('vm:prefer-inline')
 Uint8List randomBytes(
   int length, {
@@ -24,6 +26,8 @@ Uint8List randomBytes(
 ///
 /// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
 /// is cryptographically secure.
+///
+/// {@category Random and UUID}
 @pragma('vm:prefer-inline')
 Uint32List randomNumbers(
   int length, {
@@ -41,6 +45,8 @@ Uint32List randomNumbers(
 ///
 /// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
 /// is cryptographically secure.
+///
+/// {@category Random and UUID}
 @pragma('vm:prefer-inline')
 void fillRandom(
   ByteBuffer buffer, {
@@ -61,6 +67,8 @@ void fillRandom(
 ///
 /// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
 /// is cryptographically secure.
+///
+/// {@category Random and UUID}
 void fillNumbers(
   List<int> list, {
   int start = 0,
@@ -85,6 +93,8 @@ void fillNumbers(
 ///
 /// It uses [RNG.secure] unless another [generator] is given. Only [RNG.secure]
 /// is cryptographically secure.
+///
+/// {@category Random and UUID}
 @pragma('vm:prefer-inline')
 String randomString(
   int length, {

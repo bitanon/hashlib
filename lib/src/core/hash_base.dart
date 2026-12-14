@@ -11,6 +11,8 @@ export 'hash_base_stub.dart' if (dart.library.io) 'hash_base_io.dart';
 
 /// This sink allows adding arbitrary length byte arrays
 /// and produces a [HashDigest] on [close].
+///
+/// {@category Hash functions}
 abstract class HashDigestSink implements Sink<List<int>> {
   /// Creates a new hash-digest sink in its initial state.
   HashDigestSink();
@@ -107,6 +109,8 @@ abstract class HashDigestSink implements Sink<List<int>> {
 /// The base class used by the hash algorithm implementations. It implements
 /// the [StreamTransformer] and exposes few convenient methods to handle any
 /// types of data source.
+///
+/// {@category Building blocks}
 abstract class HashBase<T extends HashDigestSink>
     implements StreamTransformer<List<int>, HashDigest> {
   /// Const constructor for subclasses and const algorithm instances.

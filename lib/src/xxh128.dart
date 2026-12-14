@@ -8,9 +8,13 @@ import 'package:hashlib/src/core/hash_base.dart';
 import 'package:hashlib/src/core/hash_digest.dart';
 
 /// An instance of [XXH128] with seed = 0
+///
+/// {@category Checksums and fast hashes}
 const XXH128 xxh128 = XXH128(seed: 0);
 
 /// An instance of [XXH128] with seed = 0
+///
+/// {@category Checksums and fast hashes}
 const XXH128 xxh3_128 = xxh128;
 
 /// This is an implementation of 128-bit XXH3 hash algorithm of xxHash family
@@ -33,6 +37,8 @@ const XXH128 xxh3_128 = xxh128;
 /// **WARNING: It should not be used for cryptographic purposes.** It has no
 /// `hmac`, `pbkdf2` or `hkdf`: a key does not make it secure. Use a
 /// cryptographic hash, such as `sha256.hmac`, for a keyed hash.
+///
+/// {@category Checksums and fast hashes}
 final class XXH128 extends HashBase<XXH3Sink128bit> {
   /// The 64-bit seed mixed into the hash. Ignored when a [secret] is given.
   final int seed;
@@ -79,6 +85,8 @@ final class XXH128 extends HashBase<XXH3Sink128bit> {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 String xxh128sum(String input, [Charset encoding = Charset.utf8]) {
   return xxh128.string(input, encoding).hex();
 }

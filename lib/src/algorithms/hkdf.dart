@@ -28,6 +28,8 @@ import 'package:hashlib/src/core/wipe.dart';
 /// for passwords.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc5869
+///
+/// {@category Key derivation}
 final class HKDF extends KeyDerivatorBase {
   @override
   String get name => '${algo.name}/HKDF';

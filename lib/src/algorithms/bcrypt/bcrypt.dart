@@ -10,6 +10,8 @@ import 'package:hashlib/src/core/kdf_base.dart';
 import 'package:hashlib/src/core/wipe.dart';
 
 /// Implementation for the bcrypt key generator
+///
+/// {@category Password hashing}
 final class Bcrypt extends KeyDerivatorBase {
   final BcryptContext _ctx;
 

@@ -11,6 +11,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 ///
 /// While it provides reasonable level of security, it is less commonly used
 /// than RIPEMD-160, the more secure algorithm in the same family.
+///
+/// {@category Hash functions}
 const BlockHashBase ripemd128 = _RIPEMD128();
 
 class _RIPEMD128 extends BlockHashBase {
@@ -29,6 +31,8 @@ class _RIPEMD128 extends BlockHashBase {
 /// - [input] is the message string
 /// - [encoding] specifies the character encoding. Default is [Charset.utf8].
 /// - [uppercase] flag indicates whether the output should be in uppercase.
+///
+/// {@category Hash functions}
 String ripemd128sum(
   String input, [
   Charset encoding = Charset.utf8,

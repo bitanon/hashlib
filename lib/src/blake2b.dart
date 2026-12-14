@@ -11,21 +11,29 @@ export 'algorithms/blake2/blake2b.dart' show Blake2bHash;
 /// For generating un-keyed message digest with BLAKE2b-160.
 ///
 /// Use [Blake2b] for keyed hash generation.
+///
+/// {@category Hash functions}
 const Blake2b blake2b160 = Blake2b._(160 >>> 3);
 
 /// For generating un-keyed message digest with BLAKE2b-256.
 ///
 /// Use [Blake2b] for keyed hash generation.
+///
+/// {@category Hash functions}
 const Blake2b blake2b256 = Blake2b._(256 >>> 3);
 
 /// For generating un-keyed message digest with BLAKE2b-384.
 ///
 /// Use [Blake2b] for keyed hash generation.
+///
+/// {@category Hash functions}
 const Blake2b blake2b384 = Blake2b._(384 >>> 3);
 
 /// For generating un-keyed message digest with BLAKE2b-512.
 ///
 /// Use [Blake2b] for keyed hash generation.
+///
+/// {@category Hash functions}
 const Blake2b blake2b512 = Blake2b._(512 >>> 3);
 
 /// Blake2b is a highly secure cryptographic hash function optimized for 64-bit
@@ -37,6 +45,8 @@ const Blake2b blake2b512 = Blake2b._(512 >>> 3);
 /// This implementation is based on the [RFC-7693][rfc]
 ///
 /// [rfc]: https://www.ietf.org/rfc/rfc7693.html
+///
+/// {@category Hash functions}
 final class Blake2b extends BlockHashBase<Blake2bHash>
     with MACHashBase<Blake2bHash> {
   final KeyCopy? _key;
@@ -98,6 +108,8 @@ final class Blake2b extends BlockHashBase<Blake2bHash>
 }
 
 /// A MAC generator based on Blake2b algorithm.
+///
+/// {@category Message authentication}
 final class Blake2bMAC extends MACHash<Blake2bHash> {
   /// The number of bytes in the output.
   final int digestSize;

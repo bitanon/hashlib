@@ -11,6 +11,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 /// It is used to verify the integrity and authenticity of messages and is
 /// resistant to various types of attacks, including collisions and preimage
 /// attacks. It is commonly used in security protocols and applications.
+///
+/// {@category Hash functions}
 const BlockHashBase ripemd160 = _RIPEMD160();
 
 class _RIPEMD160 extends BlockHashBase {
@@ -29,6 +31,8 @@ class _RIPEMD160 extends BlockHashBase {
 /// - [input] is the message string
 /// - [encoding] specifies the character encoding. Default is [Charset.utf8].
 /// - [uppercase] flag indicates whether the output should be in uppercase.
+///
+/// {@category Hash functions}
 String ripemd160sum(
   String input, [
   Charset encoding = Charset.utf8,

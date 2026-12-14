@@ -25,6 +25,8 @@ int _periodMillis(Duration period) {
 /// from [rfc6238].
 ///
 /// [rfc6238]: https://www.ietf.org/rfc/rfc6238.html
+///
+/// {@category One-time passwords}
 final class TOTP extends HOTP {
   /// The time interval for which each generated OTP is valid.
   final Duration period;

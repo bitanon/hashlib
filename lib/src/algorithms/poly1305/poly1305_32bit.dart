@@ -28,6 +28,8 @@ const List<int> _clamp = <int>[
 /// [rfc]: https://www.ietf.org/rfc/rfc8439.html
 /// [pdf]: https://cr.yp.to/mac/poly1305-20050329.pdf
 /// [donna]: https://github.com/floodyberry/poly1305-donna
+///
+/// {@category Message authentication}
 final class Poly1305Sink extends BlockHashSink implements MACSinkBase {
   // secret key: r (10 x 13-bit limbs)
   int _r0 = 0, _r1 = 0, _r2 = 0, _r3 = 0, _r4 = 0;

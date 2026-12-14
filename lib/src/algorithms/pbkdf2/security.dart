@@ -16,6 +16,8 @@ import 'pbkdf2.dart';
 /// Each preset derives one block of its hash, such as 32 bytes for SHA-256:
 /// every further block would cost the defender another pass of the
 /// iterations, while an attacker needs only the first.
+///
+/// {@category Key derivation}
 final class PBKDF2Security {
   /// A descriptive name for this security profile.
   final String name;

@@ -181,11 +181,16 @@ jobs:
           fail_ci_if_error: true
 
   pana:
-    if: github.repository == 'bitanon/hashlib' && inputs.release
+    if: github.repository == 'bitanon/hashlib' && !inputs.release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dart-lang/setup-dart@v1
+
+      - name: Install WebP tools for screenshot validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webp
 
       - name: Install pana
         run: dart pub global activate pana

@@ -52,6 +52,8 @@ BlockHashBase _checkLength(BlockHashBase algo) {
 /// from [rfc4226].
 ///
 /// [rfc4226]: https://www.ietf.org/rfc/rfc4226.html
+///
+/// {@category One-time passwords}
 class HOTP extends OTPAuth {
   final int _max;
 

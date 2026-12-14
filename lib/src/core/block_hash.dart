@@ -11,12 +11,16 @@ import 'package:hashlib/src/core/wipe.dart';
 /// A subclass gets `hmac`, `pbkdf2` and `hkdf`, and can be passed to `HMAC`,
 /// `HOTP` and `TOTP`. A non-cryptographic hash, such as xxHash or Rapidhash,
 /// extends [HashBase] instead, so it cannot be used as one of these.
+///
+/// {@category Building blocks}
 abstract class BlockHashBase<T extends BlockHashSink> extends HashBase<T> {
   /// Const constructor for subclasses and const algorithm instances.
   const BlockHashBase();
 }
 
 /// Base class used by block hash algorithm sink implementations
+///
+/// {@category Building blocks}
 abstract class BlockHashSink extends HashDigestSink {
   /// The current position of data in the [buffer]
   int pos = 0;
@@ -103,6 +107,8 @@ abstract class BlockHashSink extends HashDigestSink {
 ///
 /// HMAC uses it to save the state after hashing a padded key once, and
 /// restore it on every reset instead of hashing the key again.
+///
+/// {@category Building blocks}
 abstract interface class ChainingStateSink {
   /// The chaining state, updated after every block.
   Uint32List get state;

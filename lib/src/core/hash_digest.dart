@@ -8,6 +8,8 @@ import 'package:hashlib/src/core/wipe.dart';
 
 /// This holds generated hash digest and provides utilities to extract it in
 /// multiple formats.
+///
+/// {@category Hash functions}
 class HashDigest extends ByteCollector {
   @override
   final Uint8List bytes;

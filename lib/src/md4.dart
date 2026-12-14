@@ -11,6 +11,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 /// once, it has been found to suffer from extensive vulnerabilities.
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
+///
+/// {@category Hash functions}
 const BlockHashBase md4 = _MD4();
 
 class _MD4 extends BlockHashBase {
@@ -29,6 +31,8 @@ class _MD4 extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String md4sum(
   String input, [
   Charset encoding = Charset.utf8,

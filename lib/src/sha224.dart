@@ -14,6 +14,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 /// [FIPS 180-4][fips180].
 ///
 /// [fips180]: https://csrc.nist.gov/publications/detail/fips/180/4/final
+///
+/// {@category Hash functions}
 const BlockHashBase sha224 = _SHA224();
 
 class _SHA224 extends BlockHashBase {
@@ -32,6 +34,8 @@ class _SHA224 extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String sha224sum(
   String input, [
   Charset encoding = Charset.utf8,

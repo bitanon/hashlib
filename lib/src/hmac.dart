@@ -9,6 +9,8 @@ import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/sha256.dart';
 
 /// The HMAC/SHA-256 algorithm
+///
+/// {@category Message authentication}
 // ignore: constant_identifier_names
 const hmac_sha256 = HMAC(sha256);
 
@@ -34,6 +36,8 @@ class _HMAC<T extends BlockHashBase> extends HashBase<HMACSink<T>>
 
 /// HMAC is a hash-based message authentication code that can be used to
 /// simultaneously verify both the data integrity and authenticity of a message.
+///
+/// {@category Message authentication}
 final class HMAC<T extends BlockHashBase> extends MACHash<HMACSink<T>> {
   /// The algorithm for the MAC generation
   final T algo;
@@ -53,6 +57,8 @@ final class HMAC<T extends BlockHashBase> extends MACHash<HMACSink<T>> {
 }
 
 /// Extension on [BlockHashBase] to get an [HMAC] instance
+///
+/// {@category Message authentication}
 extension HMAConBlockHashBase<T extends BlockHashBase> on T {
   /// Gets a [HMAC] instance builder for this algorithm.
   ///

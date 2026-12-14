@@ -19,9 +19,13 @@ import 'package:hashlib/src/core/hash_base.dart';
 /// [wiki]: https://en.wikipedia.org/wiki/Adler-32
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
+///
+/// {@category Checksums and fast hashes}
 const adler32 = Adler32();
 
 /// Adler-32 checksum generator
+///
+/// {@category Checksums and fast hashes}
 final class Adler32 extends HashBase {
   /// Creates an instance for generating Adler-32 checksums
   const Adler32();
@@ -56,5 +60,7 @@ final class Adler32 extends HashBase {
 /// Parameters:
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
+///
+/// {@category Checksums and fast hashes}
 int adler32code(String input, [Charset encoding = Charset.utf8]) =>
     adler32.code(input, encoding);

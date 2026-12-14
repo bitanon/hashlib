@@ -21,6 +21,12 @@
   Docs, guides, benchmarks and API reference: <a href="https://bitanon.dev/hashlib/"><b>bitanon.dev/hashlib</b></a>
 </p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/bitanon/hashlib/main/screenshots/showcase.png" alt="The output of example/showcase_example.dart in a terminal: SHA-256, SHA3-256, BLAKE3, XXH3 and CRC-32 of the same text; an HMAC tag and its check; an Argon2id password hash checked with the right and a wrong password; an HKDF key, an RFC 4226 HOTP code and a name-based UUID" width="900">
+  <br>
+  <sub>The output of <a href="https://github.com/bitanon/hashlib/blob/main/example/showcase_example.dart"><code>example/showcase_example.dart</code></a>, as printed.</sub>
+</p>
+
 A pure-Dart library of hash functions and the tools built on them: checksums,
 MACs, password hashing and key derivation, one-time passwords, and secure
 random. Its only dependency is `convertlib`.
@@ -116,7 +122,44 @@ void main() {
 
 Every algorithm follows the same shape: call it on a `String`, a `List<int>`,
 or a stream, then read the result as hex, Base64, raw bytes, or a `BigInt`. The
-[Usage](#-usage) section below shows one short recipe per task.
+[Usage](#-usage) section below shows one short recipe per task, and
+[`example/showcase_example.dart`][showcase-example] prints the tour in the
+picture above.
+
+## 📚 Guides
+
+Start with the first three, then pick the task at hand. The
+[guide index][guide-index] says what each one covers, and the
+[API reference](https://pub.dev/documentation/hashlib/latest/) groups
+every symbol under the same topics.
+
+| Section     | Guides                                                                                                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get started | [Getting started][getting-started] · [Choosing an algorithm][choosing-an-algorithm] · [Hashing data][hashing]                                                                                                                                                                   |
+| How-to      | [Storing passwords][passwords] · [Message authentication][macs] · [Deriving keys][key-derivation] · [One-time passwords][one-time-passwords] · [Random values and UUIDs][random-and-uuid] · [Checksums and fast hashes][checksums-and-fast-hashes]                              |
+| Advanced    | [Secrets in memory][secrets-and-memory] · [Performance and platforms][performance-and-platforms] · [Building on hashlib][building-on-hashlib]                                                                                                                                    |
+| Contributor | [Architecture][architecture] · [Contributing][contributing] · [Testing][testing] · [Benchmarking][benchmarking]                                                                                                                                                                 |
+| Reference   | [Vocabulary][vocabulary]                                                                                                                                                                                                                                                        |
+
+[showcase-example]: https://github.com/bitanon/hashlib/blob/main/example/showcase_example.dart
+[guide-index]: https://github.com/bitanon/hashlib/blob/main/guides/README.md
+[getting-started]: https://github.com/bitanon/hashlib/blob/main/guides/getting-started.md
+[choosing-an-algorithm]: https://github.com/bitanon/hashlib/blob/main/guides/choosing-an-algorithm.md
+[hashing]: https://github.com/bitanon/hashlib/blob/main/guides/hashing.md
+[passwords]: https://github.com/bitanon/hashlib/blob/main/guides/passwords.md
+[macs]: https://github.com/bitanon/hashlib/blob/main/guides/macs.md
+[key-derivation]: https://github.com/bitanon/hashlib/blob/main/guides/key-derivation.md
+[one-time-passwords]: https://github.com/bitanon/hashlib/blob/main/guides/one-time-passwords.md
+[random-and-uuid]: https://github.com/bitanon/hashlib/blob/main/guides/random-and-uuid.md
+[checksums-and-fast-hashes]: https://github.com/bitanon/hashlib/blob/main/guides/checksums-and-fast-hashes.md
+[secrets-and-memory]: https://github.com/bitanon/hashlib/blob/main/guides/secrets-and-memory.md
+[performance-and-platforms]: https://github.com/bitanon/hashlib/blob/main/guides/performance-and-platforms.md
+[building-on-hashlib]: https://github.com/bitanon/hashlib/blob/main/guides/building-on-hashlib.md
+[architecture]: https://github.com/bitanon/hashlib/blob/main/guides/architecture.md
+[contributing]: https://github.com/bitanon/hashlib/blob/main/guides/contributing.md
+[testing]: https://github.com/bitanon/hashlib/blob/main/guides/testing.md
+[benchmarking]: https://github.com/bitanon/hashlib/blob/main/guides/benchmarking.md
+[vocabulary]: https://github.com/bitanon/hashlib/blob/main/guides/vocabulary.md
 
 ## 🧬 Supported algorithms
 
@@ -473,6 +516,31 @@ mac.dispose(); // done with the key: zero the MAC's copy of it
 > Compare tags with `isEqual()` (constant-time), never with `==` on the hex
 > string: a plain comparison can leak the answer through timing.
 
+### Derive keys from a secret
+
+Turn one strong secret, such as a random key or the result of a key
+exchange, into separate keys. A different `info` gives an unrelated key:
+
+```dart
+final encKey = hkdf(secret, info: toUtf8('enc'), keyLength: 32); // HKDF-SHA256
+final macKey = hkdf(secret, info: toUtf8('mac'), keyLength: 32);
+
+// BLAKE3 has a key derivation of its own, named by a fixed context string
+final sessionKey =
+    blake3.deriveKey('example.com 2026-12 session keys').convert(secret);
+```
+
+For a password, use a password hash instead, as above.
+
+### Output of any length
+
+SHAKE and BLAKE3 give as many bytes as you ask for:
+
+```dart
+shake256.of(64).convert(seed); // 64 bytes
+blake3.of(100).string('Happy Hashing!'); // 100 bytes
+```
+
 ### Fast checksum for accidental corruption
 
 Cheap integrity checks against bit-rot and transfer errors, not attackers:
@@ -481,6 +549,13 @@ Cheap integrity checks against bit-rot and transfer errors, not attackers:
 crc32code('Happy Hashing!');   // => 3003384410 (an int)
 adler32code('Happy Hashing!'); // another fast, non-secure checksum
 crc32.codeBytes(bytes);        // the int of a byte list, without a digest
+```
+
+Each format names its own CRC variant. Pass its preset to get the others:
+
+```dart
+CRC32(CRC32Params.castagnoli).code('123456789'); // CRC-32C: 0xe3069283
+CRC16(CRC16Params.modbus).code('123456789');     // 0x4b37
 ```
 
 ### One-time passwords (2FA)
@@ -515,6 +590,10 @@ toHex(randomBytes(16));   // the same, as a hex string
 // a random text token of letters and digits
 randomString(32, lower: true, upper: true, numeric: true);
 uuid.v4();                // a random ID, not a secret (v1/v3/v5/v6/v7/v8 too)
+uuid.v7();                // time first: new IDs sort after old ones
+// the same name gives the same ID, every time
+uuid.v5(namespace: Namespace.url.value, name: 'https://bitanon.dev');
+// => a8f93a3d-a8ea-5d53-a0b5-f76b367adbe1
 ```
 
 <!-- file: BENCHMARK.md -->

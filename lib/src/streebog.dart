@@ -18,6 +18,8 @@ export 'algorithms/streebog/streebog.dart' show StreebogHash;
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc6986.html
 /// [iso]: https://www.iso.org/standard/67116.html
+///
+/// {@category Hash functions}
 const BlockHashBase<StreebogHash> streebog256 = _Streebog(32);
 
 /// Streebog-512 is a cryptographic hash function that generates a 512-bit
@@ -31,6 +33,8 @@ const BlockHashBase<StreebogHash> streebog256 = _Streebog(32);
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc6986.html
 /// [iso]: https://www.iso.org/standard/67116.html
+///
+/// {@category Hash functions}
 const BlockHashBase<StreebogHash> streebog512 = _Streebog(64);
 
 class _Streebog extends BlockHashBase<StreebogHash> {
@@ -51,6 +55,8 @@ class _Streebog extends BlockHashBase<StreebogHash> {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String streebog256sum(
   String input, [
   Charset encoding = Charset.utf8,
@@ -65,6 +71,8 @@ String streebog256sum(
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String streebog512sum(
   String input, [
   Charset encoding = Charset.utf8,

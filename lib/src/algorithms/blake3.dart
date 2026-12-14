@@ -53,6 +53,8 @@ const List<int> _schedule = <int>[
 ///
 /// [spec]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
 /// [ref]: https://github.com/BLAKE3-team/BLAKE3/blob/master/reference_impl/reference_impl.rs
+///
+/// {@category Hash functions}
 final class Blake3Hash extends BlockHashSink implements MACSinkBase {
   @override
   final int hashLength;

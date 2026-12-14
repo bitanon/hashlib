@@ -39,6 +39,8 @@ const List<int> _cl = streebogCl;
 /// message block or digest: 64-bit lane `i` is the pair `(2i, 2i + 1)`.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc6986.html
+///
+/// {@category Hash functions}
 final class StreebogHash extends BlockHashSink {
   final Uint32List _h = Uint32List(16);
   final Uint32List _sigma = Uint32List(16);

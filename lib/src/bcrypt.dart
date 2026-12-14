@@ -31,6 +31,8 @@ export 'algorithms/bcrypt/security.dart' show BcryptSecurity;
 ///   (default is [BcryptSecurity.good]).
 ///
 /// [wiki]: https://en.wikipedia.org/wiki/Bcrypt
+///
+/// {@category Password hashing}
 BcryptHashDigest bcryptDigest(
   List<int> password, {
   List<int>? salt,
@@ -53,6 +55,8 @@ BcryptHashDigest bcryptDigest(
 /// - [version] : The [BcryptVersion] to use. Default [BcryptVersion.$2b]
 /// - [security] : The default parameter source for [nb] if not provided
 ///   (default is [BcryptSecurity.good]).
+///
+/// {@category Password hashing}
 String bcryptSalt({
   int? nb,
   BcryptVersion version = BcryptVersion.$2b,
@@ -77,6 +81,8 @@ String bcryptSalt({
 ///
 /// Throws:
 /// - [FormatException] if [salt] is not a valid encoded bcrypt salt.
+///
+/// {@category Password hashing}
 String bcrypt(List<int> password, [String? salt]) =>
     Bcrypt.fromEncoded(fromCrypt(salt ?? bcryptSalt()))
         .convert(password)
@@ -96,6 +102,8 @@ String bcrypt(List<int> password, [String? salt]) =>
 ///   after the cost must be 53 characters, the salt and the hash, all in the
 ///   crypt alphabet, and the cost from 0 to 31. Also if the cost is above
 ///   [maxCost].
+///
+/// {@category Password hashing}
 bool bcryptVerify(String encoded, List<int> plain, {int? maxCost}) {
   var data = fromCrypt(encoded);
   var hash = data.hash;

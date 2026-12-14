@@ -13,9 +13,13 @@ export 'package:hashlib/src/algorithms/crc/crc16.dart'
 /// and correction of digital data. This generates a 16-bit number as output.
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
+///
+/// {@category Checksums and fast hashes}
 const crc16 = CRC16(CRC16Params.ibm);
 
 /// CRC-16 code generator
+///
+/// {@category Checksums and fast hashes}
 final class CRC16 extends HashBase {
   /// The polynomial parameters defining this CRC-16 variant.
   final CRC16Params params;
@@ -55,6 +59,8 @@ final class CRC16 extends HashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC16Params.ansi]
+///
+/// {@category Checksums and fast hashes}
 int crc16code(
   String input, {
   Charset encoding = Charset.utf8,

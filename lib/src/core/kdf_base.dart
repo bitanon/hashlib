@@ -9,6 +9,8 @@ import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/wipe.dart';
 
 /// Base class for key generator algorithms
+///
+/// {@category Building blocks}
 abstract class KeyDerivatorBase {
   /// Const constructor for subclasses and const algorithm instances.
   const KeyDerivatorBase();

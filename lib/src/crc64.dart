@@ -15,9 +15,13 @@ export 'package:hashlib/src/algorithms/crc/crc64.dart'
 /// and correction of digital data. This generates a 64-bit number as output.
 ///
 /// **WARNING: It should not be used for cryptographic purposes.**
+///
+/// {@category Checksums and fast hashes}
 const crc64 = CRC64(CRC64Params.iso);
 
 /// CRC-64 code generator
+///
+/// {@category Checksums and fast hashes}
 final class CRC64 extends HashBase {
   /// The polynomial parameters defining this CRC-64 variant.
   final CRC64Params params;
@@ -68,6 +72,8 @@ final class CRC64 extends HashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC64Params.iso]
+///
+/// {@category Checksums and fast hashes}
 int crc64code(
   String input, {
   Charset encoding = Charset.utf8,
@@ -81,6 +87,8 @@ int crc64code(
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - The [params] is the parameters to use. Default: [CRC64Params.iso]
+///
+/// {@category Checksums and fast hashes}
 String crc64sum(
   String input, {
   Charset encoding = Charset.utf8,

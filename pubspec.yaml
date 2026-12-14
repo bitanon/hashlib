@@ -2,7 +2,7 @@ name: hashlib
 description: Secure hash functions, checksum generators, and key derivation algorithms optimized for Dart.
 homepage: https://bitanon.dev/hashlib/
 repository: https://github.com/bitanon/hashlib
-version: 4.2.1
+version: 4.2.2
 
 topics:
   - hash
@@ -10,6 +10,14 @@ topics:
   - crypto
   - argon2
   - security
+
+screenshots:
+  - description: A tour of hashlib in a terminal, with digests, an HMAC tag,
+      an Argon2id password hash, HKDF, HOTP and a UUID.
+    path: screenshots/showcase.png
+  - description: Hashing speed against other Dart packages, as GitHub shows
+      BENCHMARK.md.
+    path: screenshots/benchmark.png
 
 environment:
   sdk: ^3.0.0

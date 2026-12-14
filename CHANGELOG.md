@@ -1,3 +1,21 @@
+# 4.2.2
+
+- 📝 **Documentation**
+  - New guides in `guides/`, from beginner to contributor: getting
+    started, choosing an algorithm, hashing data, storing passwords,
+    message authentication, deriving keys, one-time passwords, random
+    values and UUIDs, checksums and fast hashes, secrets in memory,
+    performance and platforms, building on hashlib, architecture,
+    contributing, testing, benchmarking and a vocabulary.
+  - The API reference groups every symbol in eight categories, each with
+    its guide as its page: hash functions, password hashing, message
+    authentication, key derivation, one-time passwords, random and UUID,
+    checksums and fast hashes, and building blocks.
+  - The README shows the output of a new `example/showcase_example.dart`,
+    links the guides, and has recipes for deriving keys, output of any
+    length, CRC variants and name-based UUIDs. pub.dev shows that output
+    and an excerpt of the benchmark tables as screenshots.
+
 # 4.2.1
 
 SHA-1, SHA-2, MD4, BLAKE2s, BLAKE3, Whirlpool, Streebog, XXH3, rapidhash,

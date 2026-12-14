@@ -28,6 +28,8 @@ const int _defaultSaltLength = 16;
 /// used for both to [convert] a passphrase and [verify] it with a derived key.
 ///
 /// [rfc]: https://www.rfc-editor.org/rfc/rfc8018.html#section-5.2
+///
+/// {@category Key derivation}
 final class PBKDF2 extends KeyDerivatorBase {
   @override
   String get name => '${algo.name}/PBKDF2';

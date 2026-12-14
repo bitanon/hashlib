@@ -11,6 +11,8 @@ import 'package:hashlib/src/core/block_hash.dart';
 /// been deprecated due to security weaknesses.
 ///
 /// **WARNING: It is considered cryptographically broken and insecure.**
+///
+/// {@category Hash functions}
 const BlockHashBase md2 = _MD2();
 
 class _MD2 extends BlockHashBase {
@@ -29,6 +31,8 @@ class _MD2 extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String md2sum(
   String input, [
   Charset encoding = Charset.utf8,

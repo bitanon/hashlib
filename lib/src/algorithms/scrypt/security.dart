@@ -8,6 +8,8 @@ import 'scrypt.dart';
 ///
 /// It is best to try out different combinations of these values to achieve the
 /// desired runtime on a target machine.
+///
+/// {@category Password hashing}
 final class ScryptSecurity {
   /// A descriptive name for this security profile.
   final String name;

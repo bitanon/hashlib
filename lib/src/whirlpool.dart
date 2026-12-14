@@ -19,6 +19,8 @@ export 'algorithms/whirlpool/whirlpool.dart' show WhirlpoolHash;
 ///
 /// [iso]: https://www.iso.org/standard/67116.html
 /// [nessie]: https://www.cosic.esat.kuleuven.be/nessie/
+///
+/// {@category Hash functions}
 const BlockHashBase whirlpool = _Whirlpool();
 
 class _Whirlpool extends BlockHashBase {
@@ -37,6 +39,8 @@ class _Whirlpool extends BlockHashBase {
 /// - [input] is the string to hash
 /// - The [encoding] is the encoding to use. Default is UTF-8.
 /// - [uppercase] defines if the hexadecimal output should be in uppercase
+///
+/// {@category Hash functions}
 String whirlpoolsum(
   String input, [
   Charset encoding = Charset.utf8,
