@@ -25,12 +25,17 @@ const _pow10 = [
   10000000000,
 ];
 
+/// Throws the [ArgumentError] of [_modulusFor], kept out of line so that
+/// the inlined check does not build it.
+@pragma('vm:never-inline')
+Never _throwDigits() {
+  throw ArgumentError('The digits must be between 4 and 10');
+}
+
 /// Returns `10^digits`, the modulus for a code of [digits] digits.
 @pragma('vm:prefer-inline')
 int _modulusFor(int digits) {
-  if (digits < 4 || digits > 10) {
-    throw ArgumentError('The digits must be between 4 and 10');
-  }
+  if (digits < 4 || digits > 10) _throwDigits();
   return _pow10[digits];
 }
 

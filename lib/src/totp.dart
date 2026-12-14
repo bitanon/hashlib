@@ -7,12 +7,17 @@ import 'dart:typed_data';
 import 'package:hashlib/src/hotp.dart';
 import 'package:hashlib/src/sha1.dart';
 
+/// Throws the [ArgumentError] of [_periodMillis], kept out of line so that
+/// the inlined check does not build it.
+@pragma('vm:never-inline')
+Never _throwPeriod(Duration period) {
+  throw ArgumentError('The period must be at least 1 millisecond: $period');
+}
+
 /// Returns [period] in milliseconds, if it is at least 1.
 @pragma('vm:prefer-inline')
 int _periodMillis(Duration period) {
-  if (period.inMilliseconds < 1) {
-    throw ArgumentError('The period must be at least 1 millisecond: $period');
-  }
+  if (period.inMilliseconds < 1) _throwPeriod(period);
   return period.inMilliseconds;
 }
 

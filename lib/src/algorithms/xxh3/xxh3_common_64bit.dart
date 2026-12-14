@@ -3,74 +3,6 @@
 
 part of 'xxh3_64bit.dart';
 
-/// The default secret as little-endian 64-bit words, with [seed] added to
-/// its even words and subtracted from its odd words, and one zero word
-/// after its end for [_wordAt]. Each sink builds its own, so the library
-/// keeps none in memory: storing the constant words one by one takes half
-/// the time of a loop over a constant list.
-Uint64List _seededSecret(int seed) {
-  final words = Uint64List(25);
-  words[0] = _kSecretAt0 + seed;
-  words[1] = _kSecretAt8 - seed;
-  words[2] = _kSecretAt16 + seed;
-  words[3] = _kSecretAt24 - seed;
-  words[4] = _kSecretAt32 + seed;
-  words[5] = _kSecretAt40 - seed;
-  words[6] = _kSecretAt48 + seed;
-  words[7] = _kSecretAt56 - seed;
-  words[8] = _kSecretAt64 + seed;
-  words[9] = _kSecretAt72 - seed;
-  words[10] = _kSecretAt80 + seed;
-  words[11] = _kSecretAt88 - seed;
-  words[12] = _kSecretAt96 + seed;
-  words[13] = _kSecretAt104 - seed;
-  words[14] = _kSecretAt112 + seed;
-  words[15] = _kSecretAt120 - seed;
-  words[16] = _kSecretAt128 + seed;
-  words[17] = _kSecretAt136 - seed;
-  words[18] = _kSecretAt144 + seed;
-  words[19] = _kSecretAt152 - seed;
-  words[20] = _kSecretAt160 + seed;
-  words[21] = _kSecretAt168 - seed;
-  words[22] = _kSecretAt176 + seed;
-  words[23] = _kSecretAt184 - seed;
-  return words;
-}
-
-/// A copy of a custom [secret] as little-endian 64-bit words, whose last
-/// word is padded with zeros, and one zero word after it for [_wordAt].
-///
-/// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
-Uint64List _customSecret(List<int> secret) {
-  _checkSecret(secret);
-  final words = Uint64List((secret.length >>> 3) + 1);
-  final bytes = Uint8List.view(words.buffer);
-  for (int i = 0; i < secret.length; i++) {
-    bytes[i] = secret[i];
-  }
-  return words;
-}
-
-/// The little-endian 64-bit word at byte [offset] of the secret [words],
-/// for any [offset]: [words] holds one more word after the last one read.
-@pragma('vm:prefer-inline')
-int _wordAt(Uint64List words, int offset) {
-  final i = offset >>> 3;
-  final r = (offset & 7) << 3;
-  // On the VM, shifting left by 64 gives 0.
-  return (words[i] >>> r) | (words[i + 1] << (64 - r));
-}
-
-/// The last stripe of a secret of [length] bytes, as words: they scramble
-/// the accumulators after each block.
-Uint64List _lastStripe(Uint64List words, int length) {
-  final key = Uint64List(_stripeLen >>> 3);
-  for (int i = 0, t = length - _stripeLen; i < key.length; i++, t += 8) {
-    key[i] = _wordAt(words, t);
-  }
-  return key;
-}
-
 // The pseudorandom default secret, taken directly from FARSH: its
 // little-endian 64-bit word at each byte offset the code reads. The
 // short-input paths read the default secret from these constants, not from
@@ -118,6 +50,82 @@ const int _kSecretAt168 = 0xCE31D07AD1B8F88F;
 const int _kSecretAt176 = 0x280416958F3ACB45;
 const int _kSecretAt184 = 0x7E404BBBCAFBD7AF;
 
+/// The default secret as little-endian 64-bit words, with [seed] added to
+/// its even words and subtracted from its odd words, and one zero word
+/// after its end for [_wordAt]. Each sink builds its own, so the library
+/// keeps none in memory: storing the constant words one by one takes half
+/// the time of a loop over a constant list.
+Uint64List _seededSecret(int seed) {
+  final words = Uint64List(25);
+  words[0] = _kSecretAt0 + seed;
+  words[1] = _kSecretAt8 - seed;
+  words[2] = _kSecretAt16 + seed;
+  words[3] = _kSecretAt24 - seed;
+  words[4] = _kSecretAt32 + seed;
+  words[5] = _kSecretAt40 - seed;
+  words[6] = _kSecretAt48 + seed;
+  words[7] = _kSecretAt56 - seed;
+  words[8] = _kSecretAt64 + seed;
+  words[9] = _kSecretAt72 - seed;
+  words[10] = _kSecretAt80 + seed;
+  words[11] = _kSecretAt88 - seed;
+  words[12] = _kSecretAt96 + seed;
+  words[13] = _kSecretAt104 - seed;
+  words[14] = _kSecretAt112 + seed;
+  words[15] = _kSecretAt120 - seed;
+  words[16] = _kSecretAt128 + seed;
+  words[17] = _kSecretAt136 - seed;
+  words[18] = _kSecretAt144 + seed;
+  words[19] = _kSecretAt152 - seed;
+  words[20] = _kSecretAt160 + seed;
+  words[21] = _kSecretAt168 - seed;
+  words[22] = _kSecretAt176 + seed;
+  words[23] = _kSecretAt184 - seed;
+  return words;
+}
+
+/// [ArgumentError] kept out of line so that inlined check does not build it
+@pragma('vm:never-inline')
+Never _throwShortSecret() {
+  throw ArgumentError('The secret length must be at least $_minSecretSize');
+}
+
+/// A copy of a custom [secret] as little-endian 64-bit words, whose last
+/// word is padded with zeros, and one zero word after it for [_wordAt].
+///
+/// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
+Uint64List _customSecret(List<int> secret) {
+  if (secret.length < _minSecretSize) {
+    _throwShortSecret();
+  }
+  final words = Uint64List((secret.length >>> 3) + 1);
+  final bytes = Uint8List.view(words.buffer);
+  for (int i = 0; i < secret.length; i++) {
+    bytes[i] = secret[i];
+  }
+  return words;
+}
+
+/// The little-endian 64-bit word at byte [offset] of the secret [words],
+/// for any [offset]: [words] holds one more word after the last one read.
+@pragma('vm:prefer-inline')
+int _wordAt(Uint64List words, int offset) {
+  final i = offset >>> 3;
+  final r = (offset & 7) << 3;
+  // On the VM, shifting left by 64 gives 0.
+  return (words[i] >>> r) | (words[i + 1] << (64 - r));
+}
+
+/// The last stripe of a secret of [length] bytes, as words: they scramble
+/// the accumulators after each block.
+Uint64List _lastStripe(Uint64List words, int length) {
+  final key = Uint64List(_stripeLen >>> 3);
+  for (int i = 0, t = length - _stripeLen; i < key.length; i++, t += 8) {
+    key[i] = _wordAt(words, t);
+  }
+  return key;
+}
+
 /// The little-endian 64-bit word at byte [offset] of [key], or [standard],
 /// the same word of the default secret, when [key] is null. Callers pass a
 /// constant [standard], which the compiler puts in the code.
@@ -129,14 +137,6 @@ int _secretWord(ByteData? key, int offset, int standard) =>
 @pragma('vm:prefer-inline')
 int _secretHalf(ByteData? key, int offset, int standard) =>
     key == null ? standard : key.getUint32(offset, Endian.little);
-
-/// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
-@pragma('vm:prefer-inline')
-void _checkSecret(List<int> secret) {
-  if (secret.length < _minSecretSize) {
-    throw ArgumentError('The secret length must be at least $_minSecretSize');
-  }
-}
 
 /// A copy of [bytes]; a loop is faster than `Uint8List.fromList` here.
 Uint8List _copyBytes(List<int> bytes) {
@@ -164,6 +164,8 @@ ByteData _bytesData(List<int> bytes) {
 /// Throws [ArgumentError] if [secret] is shorter than 136 bytes.
 @pragma('vm:prefer-inline')
 ByteData _secretData(List<int> secret) {
-  _checkSecret(secret);
+  if (secret.length < _minSecretSize) {
+    _throwShortSecret();
+  }
   return _bytesData(secret);
 }
