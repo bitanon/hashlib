@@ -24,7 +24,7 @@ jobs:
 
   # A push run of test.yml that passed on this commit already covers the
   # stable and oldest SDKs: then the release runs only what it adds, the beta
-  # SDK and pana.
+  # SDK. Only push runs count: a manual run can leave out part of the matrix.
   tested:
     needs: version
     runs-on: ubuntu-latest
@@ -38,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          COUNT=$(gh api "repos/${{ github.repository }}/actions/workflows/test.yml/runs?head_sha=${{ github.sha }}&status=success"             -q '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | length')
+          COUNT=$(gh api "repos/${{ github.repository }}/actions/workflows/test.yml/runs?head_sha=${{ github.sha }}&status=success"             -q '[.workflow_runs[] | select(.event == "push")] | length')
           echo "passed=$([ "${COUNT:-0}" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   test:
@@ -51,6 +51,9 @@ jobs:
   publish:
     if: github.repository == 'bitanon/hashlib'
     needs: test
+    # The environment's required reviewer approves each publish, and pub.dev
+    # can be set to accept only tokens from this environment.
+    environment: pub.dev
     permissions:
       contents: read
       id-token: write # Required for authentication using OIDC

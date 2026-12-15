@@ -4,21 +4,21 @@ on:
   workflow_call:
     inputs:
       release:
-        description: Run the release matrix (adds beta SDK and pana)
+        description: Run the release matrix (adds the beta SDK; skips coverage and pana)
         type: boolean
         default: false
       tested:
-        description: A push run already passed on this commit; run only what a release adds (beta SDK and pana)
+        description: A push run already passed on this commit; run only what a release adds (the beta SDK)
         type: boolean
         default: false
   workflow_dispatch:
     inputs:
       release:
-        description: Run the release matrix (adds beta SDK and pana)
+        description: Run the release matrix (adds the beta SDK; skips coverage and pana)
         type: boolean
         default: false
       tested:
-        description: A push run already passed on this commit; run only what a release adds (beta SDK and pana)
+        description: A push run already passed on this commit; run only what a release adds (the beta SDK)
         type: boolean
         default: false
   push:

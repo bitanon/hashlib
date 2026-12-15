@@ -249,8 +249,7 @@ void main() {
           'Invalid argument(s): Poly1305 is a one-time MAC; use HMAC instead');
       expect(() => PBKDF2(poly1305, 1), refused);
       expect(() => poly1305.pbkdf2([5], iterations: 1), refused);
-      expect(
-          () => PBKDF2.fromSecurity(PBKDF2Security.test, mac: poly1305),
+      expect(() => PBKDF2.fromSecurity(PBKDF2Security.test, mac: poly1305),
           refused);
     });
   });
