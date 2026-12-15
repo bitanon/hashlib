@@ -10,9 +10,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Dartdoc index kinds that are never named in code: the library itself and
-/// extensions, whose members are used through the extended type.
-const _skipKinds = {6, 9};
+/// Dartdoc index kinds that are never named in code: the library itself,
+/// extensions, whose members are used through the extended type, and the
+/// categories of `dartdoc_options.yaml`.
+const _skipKinds = {6, 9, 18};
 
 /// Names that are used without being written: unnamed constructors (the
 /// class name is), and members every object has.
