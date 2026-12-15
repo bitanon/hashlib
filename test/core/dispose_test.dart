@@ -2,6 +2,7 @@
 // All rights reserved. Check LICENSE file for details.
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
@@ -386,6 +387,20 @@ void main() {
       argon2.dispose(); // again: no error
     });
 
+    // A password read before the key throws is left in a hash buffer.
+    test('Argon2 with a disposed key throws before reading the password', () {
+      final argon2 = Argon2.fromSecurity(
+        Argon2Security.test,
+        hashLength: 16,
+        salt: 'some salt'.codeUnits,
+        key: 'random key'.codeUnits,
+      );
+      argon2.dispose();
+      final password = _WatchedList('password'.codeUnits);
+      expect(() => argon2.convert(password), keyDisposed);
+      expect(password.read, isFalse);
+    });
+
     test('Argon2 without a key is not changed by dispose', () {
       final argon2 = Argon2.fromSecurity(Argon2Security.test,
           hashLength: 16, salt: 'some salt'.codeUnits);
@@ -405,6 +420,32 @@ void main() {
       expect(digest.encoded(), startsWith(r'$argon2id$'));
     });
   });
+}
+
+/// A fixed list that records whether anything read its length or values.
+final class _WatchedList extends ListBase<int> {
+  final List<int> _values;
+  bool read = false;
+
+  _WatchedList(this._values);
+
+  @override
+  int get length {
+    read = true;
+    return _values.length;
+  }
+
+  @override
+  set length(int value) => throw UnsupportedError('fixed length');
+
+  @override
+  int operator [](int index) {
+    read = true;
+    return _values[index];
+  }
+
+  @override
+  void operator []=(int index, int value) => throw UnsupportedError('fixed');
 }
 
 /// HMAC/SHA-256 whose sinks record each tag they make and whether they

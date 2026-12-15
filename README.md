@@ -569,6 +569,8 @@ TOTP(secret).value();                  // 6-digit code, rotates every 30 seconds
 HOTP(secret, counter: counter).value(); // counter-based code (counter is bytes)
 
 final totp = TOTP(secret, label: 'alice@example.com', issuer: 'Example');
+final nextAt = DateTime.now().add(totp.period);
+totp.valueStringAt(nextAt); // code for a supplied time, with leading zeros
 totp.verify(int.parse(userInput));      // true within +/- 1 period of drift
 totp.uri; // otpauth://totp/Example:alice@example.com?secret=... (for a QR code)
 totp.dispose(); // done: zero its copy of the secret and stop its stream

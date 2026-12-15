@@ -131,6 +131,7 @@ final class Blake2sMAC extends MACHash<Blake2sHash> {
   ///
   /// Parameters:
   /// - [key] The key for MAC generation. Should not exceed 32 bytes.
+  ///   An empty key gives the unkeyed hash, which anyone can compute.
   /// - [salt] An optional nonce. Must be exactly 8 bytes long.
   /// - [aad] Second optional nonce. Must be exactly 8 bytes long.
   @override

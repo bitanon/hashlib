@@ -51,6 +51,17 @@ million codes, so an attacker with unlimited tries gets in sooner or later.
 `adjustClock(delta)` corrects for a server clock that is off by a known
 number of milliseconds.
 
+## Generate a code at a supplied time
+
+With a corrected clock, pass its time directly to `valueAt` for an integer
+or `valueStringAt` for a code with leading zeros. Both use the supplied
+time independently of `adjustClock`. Add one period to preview the next code.
+
+```dart
+final current = totp.valueStringAt(correctedNow);
+final next = totp.valueStringAt(correctedNow.add(totp.period));
+```
+
 ## Options
 
 ```dart

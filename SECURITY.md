@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are published in new releases on [pub.dev](https://pub.dev/packages/hashlib). We recommend using the latest release compatible with your Dart SDK. Older major or minor lines may not receive backports; ask in a report if you need a fix on a specific version line.
+Security fixes are published in new releases on [pub.dev](https://pub.dev/packages/hashlib), in the latest 4.x release only. Releases before 4.0.0 get no fixes: upgrade to the latest 4.x to receive them.
 
 ## Reporting a vulnerability
 
@@ -52,7 +52,7 @@ What hashlib promises, so you can tell a bug from a documented limit:
 
 - **Wiping is best effort.** A secret passed as a `String`, copies the garbage collector makes while a call runs, and memory swapped out during a call cannot be zeroed. `Poly1305(keypair)` keeps your list as given, so its `dispose()` has nothing to zero.
 - **Verifying a hash you did not make:** pass `maxMemoryKB`, `maxIterations` and `maxParallelism` to `argon2Verify`, or `maxCost` to `bcryptVerify`. Without them the stored hash sets the work, up to 64 GiB of memory for Argon2 or cost 31 for bcrypt.
-- **Timing:** pure Dart gives no guarantee against cache-timing attacks. Hashes that index tables with their data (MD2, Whirlpool, Streebog) are not hardened against them, and Argon2d reads memory at addresses that depend on the password; prefer Argon2id.
+- **Timing:** pure Dart gives no guarantee against cache-timing attacks. Hashes that index tables with their data (MD2, Whirlpool, Streebog) are not hardened against them. Argon2d and scrypt read memory at addresses that depend on the password, and bcrypt looks up its S-boxes at positions that depend on it; prefer Argon2id.
 - **One-time and replay rules are yours:** a Poly1305 keypair must sign only one message, and `TOTP.verify` accepts the same code again while it is in the window. Store the last accepted code to reject a replay.
 - **bcrypt** reads only the first 72 bytes of a password, and accepts a cost from 0, below the 4 other implementations require.
 

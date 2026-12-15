@@ -135,5 +135,13 @@ void main() {
         }
       }
     });
+
+    // Poly1305 is a one-time MAC: HKDF signs many blocks under one key.
+    test('Poly1305 is refused as the MAC', () {
+      final refused = throwsWith<ArgumentError>(
+          'Invalid argument(s): Poly1305 is a one-time MAC; use HMAC instead');
+      expect(() => HKDF(poly1305), refused);
+      expect(() => poly1305.hkdf(keyLength: 16), refused);
+    });
   });
 }

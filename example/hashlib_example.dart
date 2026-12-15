@@ -81,8 +81,11 @@ void main() {
   print('TOTP[time=$nw] => ${TOTP(iv).value()}');
   print('HOTP[counter=$nw] => ${HOTP(iv, counter: counter).value()}');
   var totp = TOTP(iv, label: 'alice@example.com', issuer: 'Example');
+  final nextAt = DateTime.now().add(totp.period);
+  print('TOTP next => ${totp.valueStringAt(nextAt)}');
   print('TOTP verify => ${totp.verify(totp.value())}');
   print('TOTP uri => ${totp.uri}');
+  totp.dispose();
   print('');
 
   var random = randomString(16, lower: true, upper: true, numeric: true);

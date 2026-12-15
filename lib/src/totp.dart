@@ -89,8 +89,26 @@ final class TOTP extends HOTP {
   int get currentTime => DateTime.now().millisecondsSinceEpoch + _timeDelta;
 
   @override
-  int value() {
-    _setCounter(currentTime ~/ _periodMS);
+  int value() => _valueAtMillis(currentTime);
+
+  /// Generates the code for the period containing [at]. Uses [at] directly,
+  /// independently of the system clock and [adjustClock].
+  ///
+  /// Throws [ArgumentError] if [at] is before the Unix epoch.
+  int valueAt(DateTime at) {
+    if (at.microsecondsSinceEpoch < 0) {
+      throw ArgumentError('The time must be on or after the Unix epoch');
+    }
+    return _valueAtMillis(at.millisecondsSinceEpoch);
+  }
+
+  /// Formats [valueAt] for [at] as a string padded to [digits] with zeros.
+  String valueStringAt(DateTime at) =>
+      valueAt(at).toString().padLeft(digits, '0');
+
+  @pragma('vm:prefer-inline')
+  int _valueAtMillis(int millisecondsSinceEpoch) {
+    _setCounter(millisecondsSinceEpoch ~/ _periodMS);
     return super.value();
   }
 
@@ -150,8 +168,8 @@ final class TOTP extends HOTP {
   }
 
   /// Zeroes this object's copies of the [secret], closes [stream] and makes
-  /// it unusable: later calls to [value], [verify], [secret] and [uri] throw
-  /// a [StateError]. Calling it again does nothing more.
+  /// it unusable: later code generation and calls to [verify], [secret] and
+  /// [uri] throw a [StateError]. Calling it again does nothing more.
   @override
   void dispose() {
     _timer?.cancel();

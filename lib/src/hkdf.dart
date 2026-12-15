@@ -19,6 +19,9 @@ extension HKDFonMACHash on MACHash {
   /// - [salt] is the optional salt. Default: zero bytes of the MAC length.
   /// - [info] is the optional context information. Default: empty.
   /// - [keyLength] is the output length in bytes. Default: the MAC length.
+  ///
+  /// Throws [ArgumentError] if this is `poly1305`, a one-time MAC, or if
+  /// [keyLength] is out of range.
   HKDF hkdf({
     List<int>? salt,
     List<int>? info,

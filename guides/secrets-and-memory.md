@@ -92,8 +92,9 @@ How long an operation takes can leak a secret too:
 - Pure Dart makes no promise of constant time: the compilers and the CPU
   decide. Weigh that where an attacker can time many operations closely.
 - MD2, Whirlpool and Streebog look up tables at positions that depend on
-  the data, which a cache-timing attack can read. Argon2d reads memory at
-  addresses that depend on the password; prefer `argon2id`.
+  the data, which a cache-timing attack can read. Argon2d and scrypt read
+  memory at addresses that depend on the password, and bcrypt looks up its
+  S-boxes at positions that depend on it; prefer `argon2id`.
 
 [SECURITY.md](../SECURITY.md) describes the security model and how to
 report a vulnerability.

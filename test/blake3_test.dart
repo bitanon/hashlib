@@ -134,6 +134,21 @@ void main() {
     test('input types agree: blake3.convert(b).hex()', () {
       expectInputTypesAgree((b) => blake3.convert(b).hex());
     });
+
+    // A key value above 255 spilled into the next byte's bits, so
+    // [256, 0, 2, ...] gave the tag of [0, 1, 2, ...].
+    test('Blake3Hash.keyed keeps the low byte of each key value', () {
+      String tag(List<int> k) =>
+          (Blake3Hash.keyed(k)..add([1, 2, 3])).digest().hex();
+      final base = List<int>.generate(32, (i) => i); // [0, 1, 2, ...]
+      final high = List<int>.of(base)
+        ..[0] = 0x100
+        ..[1] = 0; // [256, 0, 2, ...]
+      final low = List<int>.of(base)..[1] = 0; // [0, 0, 2, ...]
+      expect(tag(high), tag(low));
+      expect(tag(high), isNot(tag(base)));
+      expect(blake3.mac.by(high).convert([1, 2, 3]).hex(), tag(low));
+    });
   });
 
   group('BLAKE3 rejection', () {

@@ -44,6 +44,8 @@ final class Argon2Internal {
   Uint8List convert(List<int> password) {
     int i, j, k, p;
     int pass, slice, lane;
+    // A disposed key throws here, before any memory or the password is used.
+    var key = ctx.key;
     var hash0 = Uint8List(64 + 8);
     var hash0as32 = Uint32List.view(hash0.buffer);
     var buffer32 = Uint32List(ctx.blocks * 256);
@@ -51,7 +53,7 @@ final class Argon2Internal {
     var result = Uint8List(ctx.hashLength);
 
     // H_0 Generation (64 + 8 = 72 bytes)
-    _initialHash(hash0, password);
+    _initialHash(hash0, password, key);
 
     // Initial block generation
     // Lane Starting Blocks
@@ -105,7 +107,7 @@ final class Argon2Internal {
     return result;
   }
 
-  void _initialHash(Uint8List hash0, List<int> password) {
+  void _initialHash(Uint8List hash0, List<int> password, List<int>? key) {
     // H_0 = H^(64)(LE32(p) || LE32(T) || LE32(m) || LE32(t) ||
     //         LE32(v) || LE32(y) || LE32(length(P)) || P ||
     //         LE32(length(S)) || S ||  LE32(length(K)) || K ||
@@ -121,9 +123,9 @@ final class Argon2Internal {
     blake2b.add(password);
     blake2b.addUint32(ctx.salt.length);
     blake2b.add(ctx.salt);
-    blake2b.addUint32(ctx.key?.length ?? 0);
-    if (ctx.key != null) {
-      blake2b.add(ctx.key!);
+    blake2b.addUint32(key?.length ?? 0);
+    if (key != null) {
+      blake2b.add(key);
     }
     blake2b.addUint32(ctx.personalization?.length ?? 0);
     if (ctx.personalization != null) {

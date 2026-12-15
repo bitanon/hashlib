@@ -7,6 +7,7 @@ import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/core/wipe.dart';
+import 'package:hashlib/src/poly1305.dart';
 import 'package:hashlib/src/random.dart';
 
 import 'security.dart';
@@ -56,8 +57,8 @@ final class PBKDF2 extends KeyDerivatorBase {
   /// Create a [PBKDF2] instance with a MAC instance.
   ///
   /// Throws:
-  /// - [ArgumentError] if [iterations] is below 1 or 2^31 or more, or if
-  ///   [keyLength] is below 1.
+  /// - [ArgumentError] if [mac] is `poly1305`, a one-time MAC, if
+  ///   [iterations] is below 1 or 2^31 or more, or if [keyLength] is below 1.
   factory PBKDF2(
     MACHash mac,
     int iterations, {
@@ -68,6 +69,9 @@ final class PBKDF2 extends KeyDerivatorBase {
     salt ??= randomBytes(_defaultSaltLength);
 
     // validate parameters
+    if (identical(mac, poly1305)) {
+      throw ArgumentError('Poly1305 is a one-time MAC; use HMAC instead');
+    }
     if (iterations < 1) {
       throw ArgumentError('The iterations must be at least 1');
     }

@@ -51,6 +51,15 @@ Future<void> otp() async {
   totp.adjustClock(-totp.period.inMilliseconds);
   run('TOTP adjustClock: previous code', () => totp.valueString());
   totp.adjustClock(0);
+  final at = DateTime.now().toUtc().add(totp.period);
+  final next = run('TOTP at an explicit time', () => totp.valueAt(at));
+  final nextString =
+      run('TOTP string at an explicit time', () => totp.valueStringAt(at));
+  if (next != null) {
+    check('TOTP valueAt/valueStringAt',
+        next.toString().padLeft(totp.digits, '0'), nextString);
+  }
+  totp.dispose();
 
   // codes arrive on the stream at every period boundary
   final fast = TOTP(secret, period: const Duration(seconds: 1));

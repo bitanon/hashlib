@@ -129,6 +129,9 @@ abstract class MACHash<T extends HashDigestSink> {
   /// does not change its tags. Its [MACHashBase.dispose] zeroes that copy,
   /// never [key]. An implementation must copy the key too: [byString]
   /// zeroes the bytes it passes here once this returns.
+  ///
+  /// An empty [key] is a key everyone knows: anyone can make tags that
+  /// verify. Use a secret key, such as `randomBytes(32)`.
   MACHashBase<T> by(List<int> key);
 
   /// Get a [MACHashBase] instance initialized by a string [key].

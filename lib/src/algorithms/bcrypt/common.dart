@@ -132,11 +132,11 @@ final class BcryptContext {
   /// make, pass [maxCost]; `null` sets no limit.
   ///
   /// Throws:
-  /// - [FormatException] if the cost is not a number from 0 to 31, or is
-  ///   above [maxCost].
+  /// - [FormatException] if the cost is missing, is not a number from 0 to
+  ///   31, or is above [maxCost].
   factory BcryptContext.fromEncoded(CryptData data, {int? maxCost}) {
     var version = BcryptVersion.fromName(data.id);
-    var cost = int.tryParse(data.salt ?? '0');
+    var cost = int.tryParse(data.salt ?? '');
     if (cost == null) {
       throw FormatException('Invalid cost');
     }

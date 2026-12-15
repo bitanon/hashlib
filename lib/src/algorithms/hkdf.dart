@@ -7,6 +7,7 @@ import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/core/wipe.dart';
+import 'package:hashlib/src/poly1305.dart';
 
 /// HMAC-based Extract-and-Expand Key Derivation Function (HKDF), as defined
 /// in [RFC 5869][rfc].
@@ -67,13 +68,17 @@ final class HKDF extends KeyDerivatorBase {
   /// - [keyLength] is the output length in bytes, between 1 and
   ///   `255 * hashLength`. Default: [hashLength].
   ///
-  /// Throws [ArgumentError] if [keyLength] is out of range.
+  /// Throws [ArgumentError] if [mac] is `poly1305`, a one-time MAC, or if
+  /// [keyLength] is out of range.
   factory HKDF(
     MACHash mac, {
     List<int>? salt,
     List<int>? info,
     int? keyLength,
   }) {
+    if (identical(mac, poly1305)) {
+      throw ArgumentError('Poly1305 is a one-time MAC; use HMAC instead');
+    }
     final hashLength = mac.by(const <int>[]).createSink().hashLength;
     keyLength ??= hashLength;
     if (keyLength < 1 || keyLength > 255 * hashLength) {

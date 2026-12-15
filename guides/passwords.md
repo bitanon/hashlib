@@ -130,14 +130,17 @@ passwords that share their first 72 bytes are the same to it.
 the salt and the parameters next to it:
 
 ```dart
-final key = scrypt(toUtf8(password), salt, N: 1 << 14, r: 8, p: 1, dklen: 32);
+final key = Scrypt.fromSecurity(ScryptSecurity.owasp, salt: salt, derivedKeyLength: 32)
+    .convert(toUtf8(password)); // N = 2^17, r = 8, p = 1
 final key2 = pbkdf2(toUtf8(password), salt, 600000, 32); // HMAC-SHA256
 ```
 
 `Scrypt.fromSecurity` and `PBKDF2.fromSecurity` take presets like Argon2's.
-For PBKDF2, the OWASP presets (`PBKDF2Security.owasp` to `owasp3`) and
-`strong` meet OWASP's minimum; `good` and below do not. A PBKDF2 over
-another hash comes from the hash itself:
+For scrypt, the OWASP presets (`ScryptSecurity.owasp` to `owasp5`) and
+`strong` meet OWASP's minimum; `good` and below do not. For PBKDF2, the
+OWASP presets (`PBKDF2Security.owasp` to `owasp3`) and `strong` meet it;
+`good` and below do not. A PBKDF2 over another hash comes from the hash
+itself:
 
 ```dart
 sha512.pbkdf2(salt, iterations: 210000, keyLength: 64).convert(toUtf8(password));

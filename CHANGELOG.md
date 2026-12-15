@@ -1,3 +1,36 @@
+# _next_
+
+Authenticator apps can generate TOTP codes for a supplied time, and bcrypt,
+PBKDF2, HKDF, Argon2 and BLAKE3 close four ways a caller's mistake could
+weaken them.
+
+- ✨ **New**
+  - `TOTP.valueAt(DateTime)` and `TOTP.valueStringAt(DateTime)` generate codes
+    from a supplied timestamp, so apps can use a corrected clock and preview
+    the next code.
+- 🔧 **Improvements**
+  - `PBKDF2`, `HKDF` and the `pbkdf2` and `hkdf` extensions throw
+    `ArgumentError` for `poly1305`. It is a one-time MAC: two of its tags
+    under one key give the key away, and here the key is the password. Use
+    HMAC: `poly1305` -> `sha256.hmac`.
+  - Argon2 with a disposed key throws `StateError` before it reads the
+    password, so no hash buffer is left holding it.
+- 🐛 **Fixes**
+  - `bcrypt`, `Bcrypt.fromEncoded` and `BcryptContext.fromEncoded` throw
+    `FormatException` for a salt without a cost, such as `$2b`. They hashed
+    it at cost 0.
+  - `Blake3Hash.keyed` keeps the low 8 bits of each key value, as
+    `blake3.mac.by` already did. A value above 255 spilled into the next
+    byte, so the keys `[256, 0, ...]` and `[0, 1, ...]` gave the same tag.
+    Tags change only for keys with a value outside 0 to 255.
+- 📝 **Documentation**
+  - The password guide stores scrypt keys with `ScryptSecurity.owasp`; its
+    example used N = 2^14, below OWASP's minimum.
+  - `SECURITY.md` and the secrets guide list scrypt and bcrypt among the
+    password hashes whose memory or table reads depend on the password.
+  - `SECURITY.md` says security fixes ship in the latest 4.x release only.
+  - `MACHash.by` and the BLAKE2 MACs say that an empty key is no secret.
+
 # 4.2.2
 
 - 📝 **Documentation**

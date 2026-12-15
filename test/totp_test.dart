@@ -90,6 +90,8 @@ void main() {
         20000000000: [65353130, 77737706, 47863826],
       };
       vectors.forEach((time, codes) {
+        final at =
+            DateTime.fromMillisecondsSinceEpoch(time * 1000, isUtc: true);
         for (int i = 0; i < 3; ++i) {
           final totp = TOTP(
             utf8.encode(seed.substring(0, keys[i])),
@@ -99,8 +101,37 @@ void main() {
           totp.adjustClock(
               time * 1000 + 500 - DateTime.now().millisecondsSinceEpoch);
           expect(totp.value(), codes[i], reason: 'T=$time, ${algos[i].name}');
+          expect(totp.valueAt(at), codes[i],
+              reason: 'T=$time, ${algos[i].name}');
+          expect(totp.valueStringAt(at), codes[i].toString().padLeft(8, '0'),
+              reason: 'T=$time, ${algos[i].name}');
+          totp.dispose();
         }
       });
+    });
+
+    test('explicit time selects the period at a rollover', () {
+      // RFC 4226, Appendix D: the codes for counters 0 and 1.
+      final totp = TOTP(utf8.encode('12345678901234567890'));
+      addTearDown(totp.dispose);
+      totp.adjustClock(60000);
+      final boundary = DateTime.utc(1970, 1, 1, 0, 0, 30);
+      expect(totp.valueAt(DateTime.utc(1970)), 755224);
+      expect(totp.valueAt(boundary.subtract(const Duration(milliseconds: 1))),
+          755224);
+      expect(totp.valueAt(boundary), 287082);
+    });
+
+    test('explicit time keeps a counter wider than 32 bits exact', () {
+      // Python:
+      // d = hmac.digest(b'12345678901234567890', (8589934597).to_bytes(8, 'big'), 'sha1')
+      // o = d[-1] & 15
+      // print('%06d' % ((int.from_bytes(d[o:o+4], 'big') & 0x7fffffff) % 1000000))
+      final totp = TOTP(utf8.encode('12345678901234567890'),
+          period: const Duration(milliseconds: 1));
+      addTearDown(totp.dispose);
+      final at = DateTime.fromMillisecondsSinceEpoch(8589934597, isUtc: true);
+      expect(totp.valueStringAt(at), '065679');
     });
 
     test('should generate different OTPs over time', () {
@@ -217,6 +248,23 @@ void main() {
   });
 
   group('TOTP rejection', () {
+    test('an explicit time before the Unix epoch throws', () {
+      final totp = TOTP(secret);
+      addTearDown(totp.dispose);
+      final beforeEpoch = DateTime.fromMillisecondsSinceEpoch(-1, isUtc: true);
+      expect(
+          () => totp.valueAt(beforeEpoch),
+          throwsWith<ArgumentError>(
+              'Invalid argument(s): The time must be on or after the Unix epoch'));
+    });
+
+    test('explicit time generation throws after disposal', () {
+      final totp = TOTP(secret)..dispose();
+      final epoch = DateTime.utc(1970);
+      expect(() => totp.valueStringAt(epoch),
+          throwsWith<StateError>('Bad state: The key is disposed'));
+    });
+
     test('a period under 1 millisecond throws', () {
       for (final period in [
         Duration.zero,

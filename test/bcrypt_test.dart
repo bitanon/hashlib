@@ -264,6 +264,19 @@ void main() {
       );
     });
 
+    // A salt string with no cost segment hashed at cost 0.
+    test("Bcrypt from encoded with no cost", () {
+      final pw = toUtf8('password');
+      expect(
+        () => bcrypt(pw, r"$2b"),
+        throwsWith<FormatException>('FormatException: Invalid cost'),
+      );
+      expect(
+        () => Bcrypt.fromEncoded(fromCrypt(r"$2a")),
+        throwsWith<FormatException>('FormatException: Invalid cost'),
+      );
+    });
+
     test("Bcrypt from encoded with invalid salt", () {
       expect(
         () => Bcrypt.fromEncoded(fromCrypt(r"$2b$05$bvIG6Nmid91Mu9RcmmWZf0")),

@@ -57,7 +57,8 @@ final class Bcrypt extends KeyDerivatorBase {
   /// make, pass [maxCost]; `null` sets no limit.
   ///
   /// Throws:
-  /// - [FormatException] if the cost is not a number or is above [maxCost].
+  /// - [FormatException] if the cost is missing, is not a number from 0 to
+  ///   31, or is above [maxCost].
   factory Bcrypt.fromEncoded(CryptData data, {int? maxCost}) {
     var ctx = BcryptContext.fromEncoded(data, maxCost: maxCost);
     return Bcrypt._(ctx);

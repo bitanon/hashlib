@@ -92,7 +92,8 @@ final class Blake3Hash extends BlockHashSink implements MACSinkBase {
   /// Creates a sink for the keyed hash mode.
   ///
   /// Parameters:
-  /// - [key] must be exactly 32 bytes.
+  /// - [key] must be exactly 32 bytes. A value outside 0 to 255 keeps its
+  ///   low 8 bits, as in `blake3.mac.by(key)`.
   /// - [outputLength] is the output length in bytes. Default: 32.
   factory Blake3Hash.keyed(List<int> key, [int outputLength = 32]) {
     if (key.length != _keyLen) {
@@ -123,8 +124,10 @@ final class Blake3Hash extends BlockHashSink implements MACSinkBase {
   static Uint32List _toWords(List<int> key) {
     final words = Uint32List(8);
     for (int i = 0, j = 0; i < 8; i++, j += 4) {
-      words[i] =
-          key[j] | (key[j + 1] << 8) | (key[j + 2] << 16) | (key[j + 3] << 24);
+      words[i] = (key[j] & 0xFF) |
+          ((key[j + 1] & 0xFF) << 8) |
+          ((key[j + 2] & 0xFF) << 16) |
+          ((key[j + 3] & 0xFF) << 24);
     }
     return words;
   }

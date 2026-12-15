@@ -27,6 +27,10 @@ extension PBKDF2onMACHashBase on MACHash {
   ///   pass of the [iterations]; each further block costs another.
   ///
   /// For a preset, use [PBKDF2.fromSecurity] with `mac: this`.
+  ///
+  /// Throws:
+  /// - [ArgumentError] if this is `poly1305`, a one-time MAC, or if a
+  ///   parameter is out of range (see [PBKDF2.new]).
   PBKDF2 pbkdf2(
     List<int> salt, {
     required int iterations,
