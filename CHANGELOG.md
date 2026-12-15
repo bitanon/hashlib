@@ -1,4 +1,4 @@
-# _next_
+# 4.2.3
 
 Authenticator apps can generate TOTP codes for a supplied time, and bcrypt,
 PBKDF2, HKDF, Argon2 and BLAKE3 close four ways a caller's mistake could
@@ -9,10 +9,10 @@ weaken them.
     from a supplied timestamp, so apps can use a corrected clock and preview
     the next code.
 - 🔧 **Improvements**
-  - `PBKDF2`, `HKDF` and the `pbkdf2` and `hkdf` extensions throw
-    `ArgumentError` for `poly1305`. It is a one-time MAC: two of its tags
-    under one key give the key away, and here the key is the password. Use
-    HMAC: `poly1305` -> `sha256.hmac`.
+  - `PBKDF2`, `HKDF` and their `pbkdf2` and `hkdf` extensions throw
+    `ArgumentError` for `poly1305`, a one-time MAC: two of its tags under one
+    key give the key away, and here the key is the password. Use HMAC:
+    `poly1305` -> `sha256.hmac`.
   - Argon2 with a disposed key throws `StateError` before it reads the
     password, so no hash buffer is left holding it.
 - 🐛 **Fixes**
@@ -30,6 +30,8 @@ weaken them.
     password hashes whose memory or table reads depend on the password.
   - `SECURITY.md` says security fixes ship in the latest 4.x release only.
   - `MACHash.by` and the BLAKE2 MACs say that an empty key is no secret.
+- 📦 **Dependencies**
+  - Bump `convertlib` to `^4.4.2`.
 
 # 4.2.2
 
