@@ -146,6 +146,15 @@ void main() {
       }
     });
 
+    test('verify zeroes the computed tag when comparison throws', () {
+      final mac = _RecordingMACHash();
+      final tag = _UnreadableList(32);
+      expect(() => mac.verify(_key, tag, _input), throwsA(same(tag.error)));
+      _expectZero(mac.outputs.single, 'computed tag');
+      mac.expectAllDisposed(1);
+      mac.expectInstancesDisposed(1);
+    });
+
     test('bind, stringStream and byteStream', () async {
       final mac = _RecordingMAC(_key);
       final expected = sha256.hmac.by(_key).convert(_input).bytes;
@@ -173,6 +182,13 @@ void main() {
   });
 
   group('KDFs zero what they leave behind', () {
+    test('verify zeroes the derived key when comparison throws', () {
+      final kdf = _RecordingKDF();
+      final key = _UnreadableList(kdf.derivedKeyLength);
+      expect(() => kdf.verify(key, _input), throwsA(same(key.error)));
+      _expectZero(kdf.output, 'derived key');
+    });
+
     test('PBKDF2: every U_j and the HMAC sink', () {
       // RFC 6070, test case 2, with HMAC/SHA-1 replaced by a recording MAC
       // over HMAC/SHA-256: compared with plain PBKDF2/HMAC/SHA-256.
@@ -420,6 +436,33 @@ void main() {
       expect(digest.encoded(), startsWith(r'$argon2id$'));
     });
   });
+}
+
+/// Length checks succeed, but comparing bytes throws.
+final class _UnreadableList extends UnmodifiableListView<int> {
+  final error = StateError('read failed');
+
+  _UnreadableList(int length) : super(List<int>.filled(length, 0));
+
+  @override
+  int operator [](int index) => throw error;
+}
+
+/// Keeps a reference to the temporary key so we can check its cleanup.
+final class _RecordingKDF extends KeyDerivatorBase {
+  late final Uint8List output;
+
+  @override
+  String get name => 'Recording';
+
+  @override
+  int get derivedKeyLength => 3;
+
+  @override
+  HashDigest convert(List<int> password) {
+    output = Uint8List.fromList([1, 2, 3]);
+    return HashDigest(output);
+  }
 }
 
 /// A fixed list that records whether anything read its length or values.

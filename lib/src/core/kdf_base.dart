@@ -50,13 +50,16 @@ abstract class KeyDerivatorBase {
   /// The keys are compared in constant time: the comparison does not stop at
   /// the first mismatching byte. Values are compared whole on every
   /// platform, so a value outside 0..255 in [derivedKey] never matches.
+  /// The computed key is zeroed even if reading [derivedKey] throws.
   bool verify(List<int> derivedKey, List<int> password) {
     if (derivedKey.length != derivedKeyLength) {
       return false;
     }
     final other = convert(password).bytes;
-    final ok = constantTimeEquals(derivedKey, other);
-    wipe(other);
-    return ok;
+    try {
+      return constantTimeEquals(derivedKey, other);
+    } finally {
+      wipe(other);
+    }
   }
 }

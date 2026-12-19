@@ -1,3 +1,14 @@
+# 4.2.4
+
+Verification clears temporary tags and keys on errors, and the TOTP guide explains how to prevent replay.
+
+- 🐛 **Fixes**
+  - MAC and KDF `verify` now zero the computed tag or derived key even
+    when reading the supplied list throws.
+- 📝 **Documentation**
+  - The TOTP guide explains how to reject reuse of every accepted code
+    while it remains valid. Tracking only the last code can miss a replay.
+
 # 4.2.3
 
 Authenticator apps can generate TOTP codes for a supplied time, and bcrypt,

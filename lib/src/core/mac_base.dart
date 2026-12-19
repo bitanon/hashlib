@@ -44,13 +44,14 @@ abstract mixin class MACHashBase<T extends HashDigestSink>
 
   /// Verify if the [tag] is derived from the [message] using this MAC.
   ///
-  /// The tag it computes is zeroed before it returns: for a [message] the
-  /// [tag] does not match, it is a valid tag the caller never had.
+  /// The computed tag is zeroed even if reading [tag] throws.
   bool verify(List<int> tag, List<int> message) {
     final digest = convert(message);
-    final ok = digest.isEqual(tag);
-    wipe(digest.bytes);
-    return ok;
+    try {
+      return digest.isEqual(tag);
+    } finally {
+      wipe(digest.bytes);
+    }
   }
 
   @override

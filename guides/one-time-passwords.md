@@ -35,16 +35,28 @@ The secret in the URI is Base32. Keep secrets at 16 bytes or more, as RFC
 ## Check a code
 
 ```dart
-final ok = totp.verify(int.parse(code)); // also accepts a code from the period before or after
+final value = int.parse(code);
+final valid = totp.verify(value); // Still check for replay before granting access.
 ```
 
 `verify` accepts the codes of `window` periods on either side of now, 1 by
 default, so a phone whose clock is a few seconds off still works. It
 checks every period in the window and does not stop at the first match.
 
-`verify` accepts the same code again while it is in the window. RFC 6238
-(section 5.2) asks that a second use of an accepted code fails, so store the
-last code each user signed in with, and reject it when it comes again.
+`verify` does not remember which codes have been used. [RFC 6238 section
+5.2](https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2) requires the
+server to reject a second use. Several codes can be valid at once, so
+remembering only the most recent one can let an earlier code through again.
+
+After `verify` succeeds, record the authenticator ID and the parsed integer
+code in a store shared by all servers. Use a single atomic insert that fails
+if the pair already exists. Grant access only if the insert succeeds, even
+when two requests arrive at the same time.
+
+Keep each record until the code leaves the window. With a fixed clock
+offset and window, keeping it for `(2 * window + 1)` periods from acceptance
+covers the full window (90 seconds with the defaults).
+
 Limit failed tries too: with the default window, a guess matches three of a
 million codes, so an attacker with unlimited tries gets in sooner or later.
 

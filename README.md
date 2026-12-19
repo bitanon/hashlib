@@ -42,8 +42,8 @@ random. Its only dependency is `convertlib`.
 </p>
 
 `convertlib` handles encodings such as hex and Base64, and `cipherlib` handles
-encryption. Everything in `hashlib` is a hash or is built on one. HMAC is a
-keyed hash, Argon2, scrypt, bcrypt and PBKDF2 are password hashes, and HKDF,
+encryption. Nearly everything in `hashlib` is a hash or is built on one: HMAC
+is a keyed hash; Argon2, scrypt, bcrypt and PBKDF2 are password hashes; HKDF,
 HOTP and TOTP are built on HMAC.
 
 ## ✨ Highlights
@@ -52,18 +52,18 @@ HOTP and TOTP are built on HMAC.
 | :-: | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🔋  | **Batteries included**           | Fourteen hash families, CRC and Adler-32 checksums, MACs, password hashing (Argon2, scrypt, bcrypt, PBKDF2), HKDF, HOTP/TOTP, secure random and UUIDs.                       |
 | 🧪  | **Tested against the standards** | Checked against official test vectors, and most algorithms byte for byte against other Dart packages, on the VM, Node.js and WASM. See [testing](#-testing-and-reliability). |
-| ⚡  | **Fast**                         | Faster than `crypto`, `PointyCastle` and `hash` in most benchmarks, though `crypto` stays slightly ahead on some 10-byte inputs. See [benchmarks](#-benchmarks).             |
-| 🌍  | **Runs on every platform**       | Pure Dart with no native code or FFI, so the same code runs on the VM, Flutter mobile and desktop, and the web (dart2js and dart2wasm).                                      |
+| ⚡  | **Fast**                         | Fastest in every row of the [benchmarks](#-benchmarks), against `crypto`, `PointyCastle`, `cryptography`, `hash` and seven other packages.                                   |
+| 🌍  | **Runs on every Dart platform**  | Pure Dart with no native code or FFI, so the same code runs on the VM, Flutter mobile and desktop, and the web (dart2js and dart2wasm).                                      |
 | 🧹  | **Secrets wiped after use**      | Password hashes, MACs, HKDF and OTPs zero their working memory and key copies before they return. `dispose()` clears the key an object still holds.                          |
 | 🍃  | **Tiny memory footprint**        | Importing costs nothing: your app holds only the algorithms it calls, and each call frees its working memory when it returns. See [memory](#-memory-footprint).              |
 
 ## 📦 Install
 
-```yaml
+```sh
 dart pub add hashlib
 ```
 
-A single import allows access to every algorithm:
+One import gives every algorithm:
 
 ```dart
 import 'package:hashlib/hashlib.dart';
@@ -78,14 +78,12 @@ import 'package:hashlib/codecs.dart'; // toHex, fromHex, toBase64, toUtf8
 import 'package:hashlib/random.dart'; // randomBytes, uuid, HashlibRandom
 ```
 
-Full API reference:
-[hashlib library](https://pub.dev/documentation/hashlib/latest/).
+The full API reference is on [pub.dev][api].
 
 ## 🧭 Which tool do I need?
 
 A hash turns any input (text, a file, bytes) into a short, fixed-size
-"fingerprint". Different jobs need different tools. Here is the plain-English
-map:
+fingerprint. Each job needs its own kind:
 
 | Your goal                                                | Reach for                            | Examples                   |
 | -------------------------------------------------------- | ------------------------------------ | -------------------------- |
@@ -99,15 +97,17 @@ map:
 | Generate unguessable tokens, keys, or salts              | **secure random**                    | `randomBytes`              |
 | Generate unique IDs (not secrets)                        | a **UUID**                           | `uuid.v4()`                |
 
-Three rules of thumb if you are new to this:
+Three rules of thumb:
 
-- **Never store a password as a plain hash,** not even `sha256`. Use a KDF like
-  `argon2id`; it is deliberately slow, which makes guessing passwords expensive.
-- **Checksums are not security.** `crc32`, `adler32`, the xxHash family, and
-  `rapidhash` are fast but trivial to forge. Use them against accidents, never against an
-  attacker.
-- **Unsure which cryptographic hash?** `sha256` is the safe universal default;
-  `blake2b256` is faster. Avoid `md5` and `sha1` for anything security-related.
+- **Never store a password as a plain hash,** not even `sha256`. Use a KDF
+  such as `argon2id`: it is slow on purpose, which makes guessing passwords
+  expensive.
+- **Checksums are not security.** `crc32`, `adler32`, the xxHash family and
+  `rapidhash` are fast but trivial to forge. Use them against accidents,
+  never against an attacker.
+- **Unsure which cryptographic hash?** `sha256` is the safe default;
+  `blake2b256` is faster. Avoid `md5` and `sha1` for anything security
+  related.
 
 ## ⚡ Quickstart
 
@@ -130,36 +130,15 @@ picture above.
 
 Start with the first three, then pick the task at hand. The
 [guide index][guide-index] says what each one covers, and the
-[API reference](https://pub.dev/documentation/hashlib/latest/) groups
-every symbol under the same topics.
+[API reference][api] groups every symbol under the same topics.
 
-| Section     | Guides                                                                                                                                                                                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Get started | [Getting started][getting-started] · [Choosing an algorithm][choosing-an-algorithm] · [Hashing data][hashing]                                                                                                                                                                   |
-| How-to      | [Storing passwords][passwords] · [Message authentication][macs] · [Deriving keys][key-derivation] · [One-time passwords][one-time-passwords] · [Random values and UUIDs][random-and-uuid] · [Checksums and fast hashes][checksums-and-fast-hashes]                              |
-| Advanced    | [Secrets in memory][secrets-and-memory] · [Performance and platforms][performance-and-platforms] · [Building on hashlib][building-on-hashlib]                                                                                                                                    |
-| Contributor | [Architecture][architecture] · [Contributing][contributing] · [Testing][testing] · [Benchmarking][benchmarking]                                                                                                                                                                 |
-| Reference   | [Vocabulary][vocabulary]                                                                                                                                                                                                                                                        |
-
-[showcase-example]: https://github.com/bitanon/hashlib/blob/main/example/showcase_example.dart
-[guide-index]: https://github.com/bitanon/hashlib/blob/main/guides/README.md
-[getting-started]: https://github.com/bitanon/hashlib/blob/main/guides/getting-started.md
-[choosing-an-algorithm]: https://github.com/bitanon/hashlib/blob/main/guides/choosing-an-algorithm.md
-[hashing]: https://github.com/bitanon/hashlib/blob/main/guides/hashing.md
-[passwords]: https://github.com/bitanon/hashlib/blob/main/guides/passwords.md
-[macs]: https://github.com/bitanon/hashlib/blob/main/guides/macs.md
-[key-derivation]: https://github.com/bitanon/hashlib/blob/main/guides/key-derivation.md
-[one-time-passwords]: https://github.com/bitanon/hashlib/blob/main/guides/one-time-passwords.md
-[random-and-uuid]: https://github.com/bitanon/hashlib/blob/main/guides/random-and-uuid.md
-[checksums-and-fast-hashes]: https://github.com/bitanon/hashlib/blob/main/guides/checksums-and-fast-hashes.md
-[secrets-and-memory]: https://github.com/bitanon/hashlib/blob/main/guides/secrets-and-memory.md
-[performance-and-platforms]: https://github.com/bitanon/hashlib/blob/main/guides/performance-and-platforms.md
-[building-on-hashlib]: https://github.com/bitanon/hashlib/blob/main/guides/building-on-hashlib.md
-[architecture]: https://github.com/bitanon/hashlib/blob/main/guides/architecture.md
-[contributing]: https://github.com/bitanon/hashlib/blob/main/guides/contributing.md
-[testing]: https://github.com/bitanon/hashlib/blob/main/guides/testing.md
-[benchmarking]: https://github.com/bitanon/hashlib/blob/main/guides/benchmarking.md
-[vocabulary]: https://github.com/bitanon/hashlib/blob/main/guides/vocabulary.md
+| Section     | Guides                                                                                                                                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get started | [Getting started][getting-started] · [Choosing an algorithm][choosing-an-algorithm] · [Hashing data][hashing]                                                                                                                                      |
+| How-to      | [Storing passwords][passwords] · [Message authentication][macs] · [Deriving keys][key-derivation] · [One-time passwords][one-time-passwords] · [Random values and UUIDs][random-and-uuid] · [Checksums and fast hashes][checksums-and-fast-hashes] |
+| Advanced    | [Secrets in memory][secrets-and-memory] · [Performance and platforms][performance-and-platforms] · [Building on hashlib][building-on-hashlib]                                                                                                      |
+| Contributor | [Architecture][architecture] · [Contributing][contributing] · [Testing][testing] · [Benchmarking][benchmarking]                                                                                                                                    |
+| Reference   | [Vocabulary][vocabulary]                                                                                                                                                                                                                           |
 
 ## 🧬 Supported algorithms
 
@@ -176,10 +155,10 @@ every symbol under the same topics.
 | SHAKE-128 | `Shake128`, `shake128`, `shake128_128`, `shake128_256`             |       [FIPS-202]       |
 | SHAKE-256 | `Shake256`, `shake256`, `shake256_256`, `shake256_512`             |       [FIPS-202]       |
 | Keccak    | `keccak224`, `keccak256`, `keccak384`, `keccak512`                 |     [Team Keccak]      |
-| Blake2b   | `blake2b160`, `blake2b256`, `blake2b384`, `blake2b512`             |       [RFC-7693]       |
-| Blake2s   | `blake2s128`, `blake2s160`, `blake2s224`, `blake2s256`             |       [RFC-7693]       |
+| BLAKE2b   | `blake2b160`, `blake2b256`, `blake2b384`, `blake2b512`             |       [RFC-7693]       |
+| BLAKE2s   | `blake2s128`, `blake2s160`, `blake2s224`, `blake2s256`             |       [RFC-7693]       |
 | BLAKE3    | `Blake3`, `blake3`, `blake3sum`, `#.of`, `#.deriveKey`             |        [BLAKE3]        |
-| RIPEMD    | `ripemd128`, `ripemd256`, `ripemd160`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
+| RIPEMD    | `ripemd128`, `ripemd160`, `ripemd256`, `ripemd320`                 | [ISO/IEC 10118-3:2018] |
 | SM3       | `sm3`, `sm3sum`                                                    |   [GB/T 32905-2016]    |
 | Streebog  | `streebog256`, `streebog512`, `streebog256sum`, `streebog512sum`   |       [RFC-6986]       |
 | Whirlpool | `whirlpool`, `whirlpoolsum`                                        | [ISO/IEC 10118-3:2018] |
@@ -204,35 +183,35 @@ against an attacker and have no `.hmac`, `.pbkdf2` or `.hkdf`.
 
 ### 🔑 Password hashing and key derivation
 
-| Algorithm | Available methods                                                | Source     |
-| --------- | ---------------------------------------------------------------- | ---------- |
-| Argon2    | `Argon2`, `argon2d`, `argon2i`, `argon2id`, `argon2Verify`       | [RFC-9106] |
-| PBKDF2    | `PBKDF2`, `pbkdf2`, `#.pbkdf2`                                   | [RFC-8018] |
-| HKDF      | `HKDF`, `hkdf`, `#.hkdf`                                         | [RFC-5869] |
-| scrypt    | `Scrypt`, `scrypt`                                               | [RFC-7914] |
-| bcrypt    | `Bcrypt`, `bcrypt`, `bcryptSalt`, `bcryptVerify`, `bcryptDigest` |            |
+| Algorithm | Available methods                                                |          Source          |
+| --------- | ---------------------------------------------------------------- | :----------------------: |
+| Argon2    | `Argon2`, `argon2d`, `argon2i`, `argon2id`, `argon2Verify`       |        [RFC-9106]        |
+| PBKDF2    | `PBKDF2`, `pbkdf2`, `#.pbkdf2`                                   |        [RFC-8018]        |
+| HKDF      | `HKDF`, `hkdf`, `#.hkdf`                                         |        [RFC-5869]        |
+| scrypt    | `Scrypt`, `scrypt`                                               |        [RFC-7914]        |
+| bcrypt    | `Bcrypt`, `bcrypt`, `bcryptSalt`, `bcryptVerify`, `bcryptDigest` | [Wikipedia][bcrypt-wiki] |
 
 ### 🏷️ Message authentication codes (MAC)
 
-| Algorithm | Available methods                      | Source     |
-| --------- | -------------------------------------- | ---------- |
+| Algorithm | Available methods                      |   Source   |
+| --------- | -------------------------------------- | :--------: |
 | HMAC      | `HMAC`, `#.hmac`                       | [RFC-2104] |
 | BLAKE2    | `Blake2bMAC`, `Blake2sMAC`, `#.mac`    | [RFC-7693] |
-| BLAKE3    | `Blake3MAC`, `blake3.mac`              | [BLAKE3]   |
+| BLAKE3    | `Blake3MAC`, `blake3.mac`              |  [BLAKE3]  |
 | Poly1305  | `Poly1305`, `poly1305`, `poly1305auth` | [RFC-8439] |
 
 ### 📱 One-time passwords (2FA)
 
-| Algorithm | Available methods | Source     |
-| --------- | ----------------- | ---------- |
+| Algorithm | Available methods |   Source   |
+| --------- | ----------------- | :--------: |
 | HOTP      | `HOTP`            | [RFC-4226] |
 | TOTP      | `TOTP`            | [RFC-6238] |
 
 ### ✅ Checksums
 
-| Algorithm | Available methods         | Source             |
-| --------- | ------------------------- | ------------------ |
-| CRC       | `crc16`, `crc32`, `crc64` | [Wikipedia][crc]   |
+| Algorithm | Available methods         |       Source       |
+| --------- | ------------------------- | :----------------: |
+| CRC       | `crc16`, `crc32`, `crc64` |  [Wikipedia][crc]  |
 | Adler-32  | `adler32`                 | [Wikipedia][adler] |
 
 ### 🎲 Random and UUID
@@ -245,33 +224,6 @@ v4, v5, v6, v7, and v8 are available through `uuid`.
 Only `secure`, the default of every helper, is cryptographically secure. The
 other generators are deterministic, for tests and simulations: never use them
 for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
-
-<!-- Sources referenced in the tables above -->
-
-[RFC-1319]: https://datatracker.ietf.org/doc/html/rfc1319
-[RFC-1320]: https://datatracker.ietf.org/doc/html/rfc1320
-[RFC-1321]: https://datatracker.ietf.org/doc/html/rfc1321
-[RFC-3174]: https://datatracker.ietf.org/doc/html/rfc3174
-[RFC-6234]: https://datatracker.ietf.org/doc/html/rfc6234
-[RFC-6986]: https://datatracker.ietf.org/doc/html/rfc6986
-[FIPS-202]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
-[Team Keccak]: https://keccak.team/
-[RFC-7693]: https://datatracker.ietf.org/doc/html/rfc7693
-[Cyan4973]: https://github.com/Cyan4973/xxHash
-[Nicoshev]: https://github.com/Nicoshev/rapidhash
-[BLAKE3]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
-[ISO/IEC 10118-3:2018]: https://www.iso.org/standard/67116.html
-[GB/T 32905-2016]: https://www.codeofchina.com/standard/GBT32905-2016.html
-[RFC-9106]: https://datatracker.ietf.org/doc/html/rfc9106
-[RFC-8018]: https://datatracker.ietf.org/doc/html/rfc8018
-[RFC-7914]: https://datatracker.ietf.org/doc/html/rfc7914
-[RFC-5869]: https://datatracker.ietf.org/doc/html/rfc5869
-[RFC-2104]: https://datatracker.ietf.org/doc/html/rfc2104
-[RFC-8439]: https://datatracker.ietf.org/doc/html/rfc8439
-[RFC-4226]: https://datatracker.ietf.org/doc/html/rfc4226
-[RFC-6238]: https://datatracker.ietf.org/doc/html/rfc6238
-[crc]: https://en.wikipedia.org/wiki/Cyclic_redundancy_check
-[adler]: https://en.wikipedia.org/wiki/Adler-32
 
 ## 🔐 Security notes
 
@@ -298,38 +250,37 @@ for keys, salts, nonces, tokens or passwords. A UUID is an ID, not a secret.
   use them where collision or preimage resistance matters. They have no
   `.hmac`, `.pbkdf2`, or `.hkdf`, and `HMAC`, `HOTP` and `TOTP` do not take
   them: a key does not make them secure.
-- **Secrets are zeroed after use.** Password hashes, MACs, HKDF
-  and OTPs zero their working memory and their own copies of keys and
-  passwords before they return. An object that keeps a key (a MAC from
-  `by(key)`, `HOTP`, `TOTP`, `Argon2`) holds its own copy: call `dispose()`
-  when you are done with it. Plain hashes do not wipe, so hash a secret
-  through `createSink()` and `dispose()` the sink. A `String` and copies the
-  garbage collector made cannot be zeroed.
-- **Runtime timing.** Pure-Dart execution (JIT, AOT, dart2js) is not guaranteed
-  to run in constant time; weigh the deployment environment before relying on it
-  in side-channel-sensitive settings. Hashes that index tables with their data
-  (MD2, Whirlpool, Streebog) are not hardened against cache timing, and
-  Argon2d reads memory at addresses that depend on the password.
+- **Secrets are zeroed after use.** Password hashes, MACs, HKDF and OTPs
+  zero their working memory and their own copies of keys and passwords
+  before they return. An object that keeps a key (a MAC from `by(key)`,
+  `HOTP`, `TOTP`, `Argon2`) holds its own copy: call `dispose()` when you
+  are done with it. Plain hashes do not wipe, so hash a secret through
+  `createSink()` and `dispose()` the sink. A `String` and copies the garbage
+  collector made cannot be zeroed. See
+  [Secrets in memory][secrets-and-memory].
+- **Runtime timing.** Pure-Dart execution (JIT, AOT, dart2js) is not
+  guaranteed to run in constant time; weigh the deployment environment
+  before relying on it in side-channel-sensitive settings. Hashes that index
+  tables with their data (MD2, Whirlpool, Streebog) are not hardened against
+  cache timing, and Argon2d reads memory at addresses that depend on the
+  password.
 
 [SECURITY.md](SECURITY.md) describes the security model and how to report a
 vulnerability privately.
 
 ## 🧪 Testing and reliability
 
-Correctness is the first-order goal of this library, and the test suite is built
-to enforce it. **Over 1,000 tests in nearly 100 files** run after every change
-and before each release on **three platforms: the Dart VM, Node.js, and Chrome
-(WASM)**.
-
-Every algorithm is checked in several independent ways:
+**Over 1,000 tests in nearly 100 files** run on every change and before each
+release, on **three platforms: the Dart VM, Node.js and Chrome (WASM)**. Every
+algorithm is checked in several independent ways:
 
 - **Official known-answer vectors.** Digests are pinned against the published
   test vectors of the relevant standard (RFCs, FIPS/NIST publications) and of
-  each algorithm's reference implementation. Expected values are never invented;
-  each vector cites its source in the test file.
+  each algorithm's reference implementation. Expected values are never
+  invented; each vector cites its source in the test file.
 - **Differential cross-validation.** For every algorithm that a mature,
-  independent Dart package also implements, the output is compared byte-for-byte
-  against [`crypto`][crypto], [`pointycastle`][pointycastle],
+  independent Dart package also implements, the output is compared byte for
+  byte against [`crypto`][crypto], [`pointycastle`][pointycastle],
   [`cryptography`][cryptography] and single-algorithm packages (`argon2`,
   `bcrypt`, `sha3`, `xxh3`, `archive`, `otp`, `uuid`) over random inputs of
   many lengths. This covers MD2, MD4, MD5, SHA-1, the SHA-2 family, SHA-3 and
@@ -338,36 +289,31 @@ Every algorithm is checked in several independent ways:
   HOTP/TOTP and UUIDs. A subtle divergence in padding, endianness, or a block
   boundary would fail these tests even if it slipped past a fixed vector.
 - **Boundary and edge coverage.** Inputs are exercised at the empty string,
-  single bytes, and lengths straddling each algorithm's internal block/rate
-  size (e.g. `block−1`, `block`, `block+1`, and multi-block messages) - the
-  exact places where length-encoding and padding bugs hide.
-- **Streaming equals one-shot.** Chunked/streamed input and the incremental
-  `Sink` API (including `reset()`, double-`close()`, and use-after-close) are
-  verified to produce identical digests to the one-shot path.
+  single bytes, and lengths straddling each algorithm's internal block or
+  rate size (`block - 1`, `block`, `block + 1`, and multi-block messages):
+  the exact places where length-encoding and padding bugs hide.
+- **Streaming equals one-shot.** Chunked and streamed input and the
+  incremental `Sink` API (including `reset()`, a second `close()`, and use
+  after close) are verified to produce the same digests as the one-shot
+  path.
 - **Secrets zeroed.** Tests check that `dispose()` zeroes the buffers, state
   and key copies it owns, and that a disposed object throws instead of
   working on with zeros.
 - **Argument validation.** Invalid key, salt, digest, and parameter lengths are
   asserted to throw typed errors rather than silently producing weak output.
 
-The algorithms compute exactly what their standards define,
-verified against official vectors and multiple independent
-implementations.
-Please still read the [Security notes](#-security-notes) above:
-choose the right primitive for your threat model (a KDF for passwords, a
-cryptographic hash rather than a checksum where an adversary is involved),
-and note that pure-Dart execution makes no hard constant-time guarantee.
+The tests show that each algorithm computes what its standard defines; they
+cannot pick the algorithm for you. The [Security notes](#-security-notes)
+say which primitive fits which threat (a KDF for passwords, a cryptographic
+hash rather than a checksum against an attacker), and that pure-Dart
+execution makes no hard constant-time guarantee.
 
-You can reproduce all of this locally:
+To run them locally:
 
 ```sh
 dart test              # vm, node, and chrome
 dart test -p vm        # fast, VM-only iteration
 ```
-
-[crypto]: https://pub.dev/packages/crypto
-[pointycastle]: https://pub.dev/packages/pointycastle
-[cryptography]: https://pub.dev/packages/cryptography
 
 ## 🍃 Memory footprint
 
@@ -396,22 +342,26 @@ your app starts, before the first call:
 **A call keeps nothing.** A hash, MAC or checksum allocates its result and a
 few hundred bytes of buffers (about 1 KiB for XXH3 and XXH128, 2 KiB for
 BLAKE3), all freed after the call. A CRC with a polynomial of your own builds
-a table of 0.5 to 2 KiB for each instance. CRC-16, CRC-32, Whirlpool and Streebog build their lookup tables on first use and keep them (4, 8, 16 and 16 KiB). CRC-64 does so with the `xz` and `goEcma` presets only, taking 16 KiB on its first call and 16 KiB more on its first input of 64 bytes or more.
+a table of 0.5 to 2 KiB for each instance. CRC-16, CRC-32, Whirlpool and
+Streebog build their lookup tables on first use and keep them (4, 8, 16 and
+16 KiB). CRC-64 does so with the `xz` and `goEcma` presets only, taking
+16 KiB on its first call and 16 KiB more on its first input of 64 bytes or
+more.
 
 **Password hashes need working memory while they run.** They zero it before
 they return:
 
-| Algorithm | Working memory              | Built-in security presets                                 |
-| --------- | --------------------------- | --------------------------------------------------------- |
-| Argon2    | `memorySizeKB` KiB          | `owasp` 46 MiB <br/> `good` 64 MiB <br/> `strong` 2 GiB   |
-| scrypt    | about 128 × `N` × `r` bytes | `good` 16 MiB <br/> `owasp` 128 MiB <br/>`strong` 256 MiB |
-| bcrypt    | about 4 KiB at any cost     |                                                           |
+| Algorithm | Working memory              | Built-in security presets                                  |
+| --------- | --------------------------- | ---------------------------------------------------------- |
+| Argon2    | `memorySizeKB` KiB          | `owasp` 46 MiB <br/> `good` 64 MiB <br/> `strong` 2 GiB    |
+| scrypt    | about 128 × `N` × `r` bytes | `good` 16 MiB <br/> `owasp` 128 MiB <br/> `strong` 256 MiB |
+| bcrypt    | about 4 KiB at any cost     |                                                            |
 
 ## 🍳 Usage
 
-Short snippets follow, one per task. Every algorithm listed in the
-tables above plugs into the same calls, and full runnable programs live in the
-[example](https://github.com/bitanon/hashlib/tree/main/example) folder.
+One short snippet per task follows. Every algorithm in the tables above
+takes the same calls, and the [example][example-folder] folder holds full
+programs you can run.
 
 ### Hash text or bytes
 
@@ -576,10 +526,11 @@ totp.uri; // otpauth://totp/Example:alice@example.com?secret=... (for a QR code)
 totp.dispose(); // done: zero its copy of the secret and stop its stream
 ```
 
-`verify` accepts the same code again while it is in the window. RFC 6238
-(section 5.2) requires a second use of an accepted code to fail: store the
-last code each user signed in with, and reject it if it comes again. Keep
-codes at 6 digits or more, and secrets at 16 bytes or more (RFC 4226).
+`verify` checks validity only. To [prevent replay][otp-replay], the server
+must remember every accepted code for each authenticator until it leaves
+the window. Atomically reject duplicates and record new uses before
+granting access. Keep codes at 6 digits or more and secrets at 16 bytes or
+more (RFC 4226).
 
 ### Secure random values and UUIDs
 
@@ -587,7 +538,7 @@ codes at 6 digits or more, and secrets at 16 bytes or more (RFC 4226).
 import 'package:hashlib/codecs.dart'; // for toHex
 import 'package:hashlib/random.dart';
 
-randomBytes(16);          // 16 cryptographically-secure bytes (great for a salt)
+randomBytes(16);          // 16 cryptographically secure bytes, such as a salt
 toHex(randomBytes(16));   // the same, as a hex string
 // a random text token of letters and digits
 randomString(32, lower: true, upper: true, numeric: true);
@@ -599,6 +550,7 @@ uuid.v5(namespace: Namespace.url.value, name: 'https://bitanon.dev');
 ```
 
 <!-- file: BENCHMARK.md -->
+
 ## 🚀 Benchmarks
 
 ### Libraries
@@ -1607,6 +1559,7 @@ uuid.v5(namespace: Namespace.url.value, name: 'https://bitanon.dev');
 > **Geomean vs baseline:** PointyCastle 4.37x slower (6 cells) · cryptography 2.41x slower (6 cells)
 
 > Measured on 16 logical processors; windows "Windows 10 Pro for Workstations" 10.0 (Build 19045); Dart 3.14.3 (stable) (Tue Dec 8 00:01:08 2026 -0800) on "windows_x64", AOT; peak memory 2.56 GiB
+
 <!-- end BENCHMARK.md -->
 
 ## 📄 License
@@ -1614,3 +1567,54 @@ uuid.v5(namespace: Namespace.url.value, name: 'https://bitanon.dev');
 BSD 3-Clause License. See the [LICENSE](LICENSE) file for details. Issues and
 contributions are welcome at
 [github.com/bitanon/hashlib](https://github.com/bitanon/hashlib).
+
+[api]: https://pub.dev/documentation/hashlib/latest/
+[showcase-example]: https://github.com/bitanon/hashlib/blob/main/example/showcase_example.dart
+[guide-index]: https://github.com/bitanon/hashlib/blob/main/guides/README.md
+[getting-started]: https://github.com/bitanon/hashlib/blob/main/guides/getting-started.md
+[choosing-an-algorithm]: https://github.com/bitanon/hashlib/blob/main/guides/choosing-an-algorithm.md
+[hashing]: https://github.com/bitanon/hashlib/blob/main/guides/hashing.md
+[passwords]: https://github.com/bitanon/hashlib/blob/main/guides/passwords.md
+[macs]: https://github.com/bitanon/hashlib/blob/main/guides/macs.md
+[key-derivation]: https://github.com/bitanon/hashlib/blob/main/guides/key-derivation.md
+[one-time-passwords]: https://github.com/bitanon/hashlib/blob/main/guides/one-time-passwords.md
+[random-and-uuid]: https://github.com/bitanon/hashlib/blob/main/guides/random-and-uuid.md
+[checksums-and-fast-hashes]: https://github.com/bitanon/hashlib/blob/main/guides/checksums-and-fast-hashes.md
+[secrets-and-memory]: https://github.com/bitanon/hashlib/blob/main/guides/secrets-and-memory.md
+[performance-and-platforms]: https://github.com/bitanon/hashlib/blob/main/guides/performance-and-platforms.md
+[building-on-hashlib]: https://github.com/bitanon/hashlib/blob/main/guides/building-on-hashlib.md
+[architecture]: https://github.com/bitanon/hashlib/blob/main/guides/architecture.md
+[contributing]: https://github.com/bitanon/hashlib/blob/main/guides/contributing.md
+[testing]: https://github.com/bitanon/hashlib/blob/main/guides/testing.md
+[benchmarking]: https://github.com/bitanon/hashlib/blob/main/guides/benchmarking.md
+[vocabulary]: https://github.com/bitanon/hashlib/blob/main/guides/vocabulary.md
+[RFC-1319]: https://datatracker.ietf.org/doc/html/rfc1319
+[RFC-1320]: https://datatracker.ietf.org/doc/html/rfc1320
+[RFC-1321]: https://datatracker.ietf.org/doc/html/rfc1321
+[RFC-3174]: https://datatracker.ietf.org/doc/html/rfc3174
+[RFC-6234]: https://datatracker.ietf.org/doc/html/rfc6234
+[FIPS-202]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+[Team Keccak]: https://keccak.team/
+[RFC-7693]: https://datatracker.ietf.org/doc/html/rfc7693
+[BLAKE3]: https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf
+[ISO/IEC 10118-3:2018]: https://www.iso.org/standard/67116.html
+[GB/T 32905-2016]: https://www.codeofchina.com/standard/GBT32905-2016.html
+[RFC-6986]: https://datatracker.ietf.org/doc/html/rfc6986
+[Cyan4973]: https://github.com/Cyan4973/xxHash
+[Nicoshev]: https://github.com/Nicoshev/rapidhash
+[RFC-9106]: https://datatracker.ietf.org/doc/html/rfc9106
+[RFC-8018]: https://datatracker.ietf.org/doc/html/rfc8018
+[RFC-5869]: https://datatracker.ietf.org/doc/html/rfc5869
+[RFC-7914]: https://datatracker.ietf.org/doc/html/rfc7914
+[bcrypt-wiki]: https://en.wikipedia.org/wiki/Bcrypt
+[RFC-2104]: https://datatracker.ietf.org/doc/html/rfc2104
+[RFC-8439]: https://datatracker.ietf.org/doc/html/rfc8439
+[RFC-4226]: https://datatracker.ietf.org/doc/html/rfc4226
+[RFC-6238]: https://datatracker.ietf.org/doc/html/rfc6238
+[crc]: https://en.wikipedia.org/wiki/Cyclic_redundancy_check
+[adler]: https://en.wikipedia.org/wiki/Adler-32
+[crypto]: https://pub.dev/packages/crypto
+[pointycastle]: https://pub.dev/packages/pointycastle
+[cryptography]: https://pub.dev/packages/cryptography
+[example-folder]: https://github.com/bitanon/hashlib/tree/main/example
+[otp-replay]: https://github.com/bitanon/hashlib/blob/main/guides/one-time-passwords.md#check-a-code

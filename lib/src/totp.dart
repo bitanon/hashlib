@@ -130,10 +130,10 @@ final class TOTP extends HOTP {
   /// Parse a code typed as text with `int.parse`; leading zeros do not
   /// matter.
   ///
-  /// It accepts the same code again while it is in the window. RFC 6238
-  /// (section 5.2) requires a second use of an accepted code to fail: store
-  /// the last code each user signed in with, and reject it if it comes
-  /// again.
+  /// This method does not track prior uses. To prevent replay (RFC 6238
+  /// section 5.2), the server must remember every accepted code for this
+  /// authenticator until it leaves the window. Check and record each use
+  /// atomically before granting access.
   ///
   /// Throws:
   /// - [ArgumentError] if [window] is negative.
