@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="hashlib logo">
+<defs><linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#F8B648"/><stop offset="1" stop-color="#F59E0B"/>
+</linearGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#17191F"/><stop offset="1" stop-color="#0A0B0E"/>
+</linearGradient><linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="170" y1="170" x2="850" y2="850"><stop offset="0" stop-color="#A6F4C5"/><stop offset="1" stop-color="#17C964"/></linearGradient></defs>
+<mask id="under-bars" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M252 352H452M572 672H772" stroke="#000" stroke-width="156"/></mask><mask id="under-uprights" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M686.2 272L676.7 432M347.3 592L337.8 752" stroke="#000" stroke-width="156"/></mask><g mask="url(#under-bars)"><path d="M372 174L332 850M692 174L652 850" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="112"/></g><g mask="url(#under-uprights)"><path d="M174 352H850M174 672H850" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="112"/></g><circle cx="512" cy="512" r="63.4" fill="url(#amber)"/>
+</svg>

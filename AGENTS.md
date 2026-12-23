@@ -109,6 +109,10 @@ read `plugins/dart/skills/<name>/SKILL.md` there, or in a sibling checkout at
   `benchmark.png`, an excerpt of BENCHMARK.md's Hash Functions table.
   Capture them again when that output or BENCHMARK.md changes. pana checks
   them with the WebP tools, which its CI job installs.
+- `brand/`: the logo, its small and light-page versions, and `social.png`,
+  the preview picture of links to the repository (uploaded by hand in the
+  repository settings). `brand/README.md` says which file is for what. The
+  README shows `brand/icon.png` by its full URL, since pub.dev needs one.
 
 ## Hard rules
 
