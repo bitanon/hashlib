@@ -2,6 +2,8 @@
 /test_integration
 /coverage
 /benchmark
+/brand/*
+!/brand/icon.png
 /doc
 /build
 /scripts
