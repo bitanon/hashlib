@@ -12,6 +12,8 @@ topics:
   - security
 
 screenshots:
+  - description: The hashlib logo, a green hash sign woven around an amber dot.
+    path: brand/icon.png
   - description: Hashing speed against other Dart packages, as GitHub shows
       BENCHMARK.md.
     path: screenshots/benchmark.png
