@@ -2,7 +2,7 @@ name: hashlib
 description: Secure hash functions, checksum generators, and key derivation algorithms optimized for Dart.
 homepage: https://bitanon.dev/hashlib/
 repository: https://github.com/bitanon/hashlib
-version: 4.2.4
+version: 4.2.5
 
 topics:
   - hash
@@ -33,7 +33,7 @@ platforms:
   windows:
 
 dependencies:
-  convertlib: ^4.4.3
+  convertlib: ^4.4.4
 
 # Ranges span the newest release usable on the 3.0 SDK floor up to the
 # current major, so CI on 3.0 still resolves and a new major can't land

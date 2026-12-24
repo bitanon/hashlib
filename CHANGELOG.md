@@ -1,3 +1,10 @@
+# 4.2.5
+
+`package:hashlib/codecs.dart` now exports the PEM codec and `toNfc` of convertlib 4.4.4.
+
+- 📦 **Dependencies**
+  - Bump `convertlib` to `^4.4.4`.
+
 # 4.2.4
 
 Verification clears temporary tags and keys on errors, and the TOTP guide explains how to prevent replay.
