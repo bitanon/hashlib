@@ -64,6 +64,23 @@ void main() {
         expect(sha1sum(key), value);
       });
     });
+
+    // The digest of the 64 bytes 0 to 63, from Python's hashlib. On the VM
+    // no other test reaches the block function: `add` reads its own way.
+    test(r'$update hashes a block of any list, at an offset', () {
+      final block = List<int>.generate(64, (i) => i);
+      final inputs = <List<int>>[
+        Uint8List.fromList([9, ...block]),
+        [9, for (final b in block) b + 512],
+      ];
+      for (final input in inputs) {
+        final sink = sha1.createSink();
+        sink.$update(input, 1);
+        sink.messageLength = 64;
+        expect(sink.digest().hex(), 'c6138d514ffa2135bfce0ed0b8fac65669917ec7',
+            reason: '${input.runtimeType}');
+      }
+    });
   });
 
   group('SHA-1 rejection', () {
@@ -100,6 +117,22 @@ void main() {
 
     test('input types agree: sha1.convert(b).hex()', () {
       expectInputTypesAgree((b) => sha1.convert(b).hex());
+    });
+
+    // Whole blocks are read in place, at the offset of the view plus the
+    // start of the range.
+    test('ranges of a view, in pieces of any size, agree with one call', () {
+      final big = Uint8List.fromList(
+          List<int>.generate(900, (i) => (i * 131 + 7) & 255));
+      final view = Uint8List.view(big.buffer, 3, 880);
+      final expected = sha1.convert(Uint8List.fromList(view)).hex();
+      for (final step in [1, 17, 64, 200, 333, 880]) {
+        final sink = sha1.createSink();
+        for (int i = 0; i < 880; i += step) {
+          sink.add(view, i, i + step > 880 ? 880 : i + step);
+        }
+        expect(sink.digest().hex(), expected, reason: 'step: $step');
+      }
     });
   });
 }

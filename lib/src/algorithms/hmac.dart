@@ -29,6 +29,10 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   Uint32List? _outerState;
   Uint32List? _chain; // the sink's state, when it is a [ChainingStateSink]
 
+  // Whether the sink holds the padded inner key and nothing more: from the
+  // constructor and from [reset], until the next input or [$finalize].
+  bool _fresh = true;
+
   /// Creates an HMAC sink over [algo] keyed by [key].
   HMACSink(
     T algo,
@@ -65,17 +69,27 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
 
   /// Saves the states after each padded key, if the sink is a
   /// [ChainingStateSink].
-  /// Done on the first [reset], so a sink used only once pays nothing.
+  /// Done on the first [reset], so a sink used only once pays nothing. It
+  /// leaves the sink as it is after the inner key.
   void _saveStates() {
     final sink = _sink;
     if (sink is! ChainingStateSink) return;
     final chain = _chain = (sink as ChainingStateSink).state;
+    // A sink that took no input still has the state after the inner key, so
+    // only the outer key is hashed: a key derivation resets its sink first.
+    final inner = _fresh ? Uint32List.fromList(chain) : null;
     _sink.reset();
     _sink.add(outerKey);
     _outerState = Uint32List.fromList(chain);
-    _sink.reset();
-    _sink.add(innerKey);
-    _innerState = Uint32List.fromList(chain);
+    if (inner != null) {
+      _innerState = inner;
+      _startWith(inner, innerKey);
+    } else {
+      _sink.reset();
+      _sink.add(innerKey);
+      _innerState = Uint32List.fromList(chain);
+    }
+    _fresh = true;
   }
 
   /// Puts the sink in the state it has after hashing a padded key: [state]
@@ -96,7 +110,9 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
   void reset() {
     super.reset(); // first, so a disposed sink throws before any work
     if (_innerState == null) _saveStates();
+    if (_fresh) return; // as it started: nothing to hash or restore
     _startWith(_innerState, innerKey);
+    _fresh = true;
   }
 
   @override
@@ -112,11 +128,13 @@ final class HMACSink<T extends BlockHashBase> extends MACSinkBase {
 
   @override
   void $process(List<int> chunk, int start, int end) {
+    _fresh = false;
     _sink.$process(chunk, start, end);
   }
 
   @override
   Uint8List $finalize() {
+    _fresh = false;
     final hash = _sink.$finalize();
     _startWith(_outerState, outerKey);
     _sink.$process(hash, 0, hash.length);

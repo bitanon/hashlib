@@ -257,6 +257,36 @@ void main() {
       });
     });
 
+    // A reset of a sink that took no input hashes no key again, and one
+    // after input drops that input, whichever of them saves the states.
+    expected.forEach((algo, outputs) {
+      test('${algo.name} reset before input, twice, and over input', () {
+        for (int k = 0; k < 2; ++k) {
+          final msg = messages[k];
+          final key = Uint8List.fromList(keys[k]);
+          final sink = HMACSink(algo, key);
+          sink.reset();
+          sink.add(msg);
+          expect(sink.digest().hex(), outputs[k], reason: 'k: $k before');
+          sink.reset();
+          sink.reset();
+          sink.add(msg);
+          expect(sink.digest().hex(), outputs[k], reason: 'k: $k twice');
+          sink.reset();
+          sink.add(key);
+          sink.reset();
+          sink.add(msg);
+          expect(sink.digest().hex(), outputs[k], reason: 'k: $k over');
+
+          final other = HMACSink(algo, key);
+          other.add(key);
+          other.reset();
+          other.add(msg);
+          expect(other.digest().hex(), outputs[k], reason: 'k: $k first');
+        }
+      });
+    });
+
     // No reference library has these, so the expected value is built from
     // the plain hash as RFC 2104 defines HMAC: H(K^opad || H(K^ipad || m)).
     for (final algo in [ripemd128, ripemd256, ripemd320]) {

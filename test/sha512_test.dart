@@ -107,5 +107,21 @@ void main() {
     test('input types agree: sha512.convert(b).hex()', () {
       expectInputTypesAgree((b) => sha512.convert(b).hex());
     });
+
+    // Whole blocks are read in place, at the offset of the view plus the
+    // start of the range.
+    test('ranges of a view, in pieces of any size, agree with one call', () {
+      final big = Uint8List.fromList(
+          List<int>.generate(900, (i) => (i * 131 + 7) & 255));
+      final view = Uint8List.view(big.buffer, 3, 880);
+      final expected = sha512.convert(Uint8List.fromList(view)).hex();
+      for (final step in [1, 17, 128, 300, 333, 880]) {
+        final sink = sha512.createSink();
+        for (int i = 0; i < 880; i += step) {
+          sink.add(view, i, i + step > 880 ? 880 : i + step);
+        }
+        expect(sink.digest().hex(), expected, reason: 'step: $step');
+      }
+    });
   });
 }

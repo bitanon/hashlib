@@ -92,5 +92,30 @@ void main() {
         }
       });
     });
+
+    // The digest of the 128 bytes 0 to 127, from Python's hashlib. The
+    // 64-bit `add` reads its own way, so only this reaches its block
+    // function.
+    test(r'$update hashes a block of any list, at an offset', () {
+      final block = List<int>.generate(128, (i) => i);
+      final inputs = <List<int>>[
+        Uint8List.fromList([9, ...block]),
+        [9, for (final b in block) b + 512],
+      ];
+      for (final input in inputs) {
+        for (final BlockHashSink sink in [
+          webOf('SHA-512'),
+          natives['SHA-512']!()
+        ]) {
+          sink.$update(input, 1);
+          sink.messageLength = 128;
+          expect(
+              sink.digest().hex(),
+              '1dffd5e3adb71d45d2245939665521ae001a317a03720a45732ba1900ca3b835'
+              '1fc5c9b4ca513eba6f80bc7b1d1fdad4abd13491cb824d61b08d8c0e1561b3f7',
+              reason: '${sink.runtimeType} ${input.runtimeType}');
+        }
+      }
+    });
   });
 }

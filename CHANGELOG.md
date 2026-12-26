@@ -1,3 +1,21 @@
+# 4.2.6
+
+HKDF, PBKDF2 and HMAC are faster, and SHA-1 and SHA-2 keep their speed whatever lists a program hashes.
+
+- ⚡ **Performance**
+  - SHA-1, SHA-224, SHA-256, SHA-384 and SHA-512 on the VM no longer slow
+    down once a program also hashes a typed-data view or calls
+    `randomBytes`, which cost SHA-1 and SHA-256 up to 1.6x and SHA-512 up
+    to 2x. They are also a few percent faster in every program.
+  - `HKDF` with HMAC-SHA256 is about 1.3x faster: making the instance
+    hashes nothing, and a key of n blocks takes 2n + 2 hash blocks, down
+    from 2n + 3.
+  - `PBKDF2` with HMAC-SHA256 is about 1.2x faster at any iteration count,
+    and with any hash it hashes one block less per key.
+  - An `HMAC` sink that is reset before it took any input no longer hashes
+    its key again. A hash that is not of the MD or SHA-2 kind, such as
+    SHA-3, gains the most.
+
 # 4.2.5
 
 `package:hashlib/codecs.dart` now exports the PEM codec and `toNfc` of convertlib 4.4.4.

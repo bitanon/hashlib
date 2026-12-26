@@ -6,6 +6,10 @@ import 'dart:typed_data';
 import 'package:hashlib/src/core/block_hash.dart';
 import 'package:hashlib/src/core/wipe.dart';
 
+// The low byte of each pair of bytes, and the low pair of each four
+const int _m8 = 0x00FF00FF00FF00FF;
+const int _m16 = 0x0000FFFF0000FFFF;
+
 // Initialize array of round 64-bit constants
 const List<int> _k = [
   0x428A2F98D728AE22, 0x7137449123EF65CD, 0xB5C0FBCFEC4D3B2F, //
@@ -78,18 +82,185 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
     super.dispose();
   }
 
+  // The input never reaches [$update]: a read of `block[j]` there is a call
+  // once the compiler cannot prove that every list a program hashes is of
+  // one class, and a typed-data view anywhere, or input taken out of a
+  // list, is enough. A [ByteData] has one class, so whole blocks are read
+  // through one, in place, and the rest is copied to [buffer], which is
+  // read as the class its constructor made.
+  @override
+  void $process(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    int p = pos, k;
+    messageLength += end - start;
+
+    // Top up a partly filled buffer
+    if (p > 0) {
+      k = p + end - start;
+      if (k > 128) k = 128;
+      if (k - p >= 16 && chunk is Uint8List) {
+        // a memmove between typed lists; a few bytes copy faster in the loop
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
+      }
+      if (p < 128) {
+        pos = p;
+        return;
+      }
+      _own();
+      p = 0;
+    }
+
+    // Whole blocks
+    final n = (end - start) & ~127;
+    if (n > 0) {
+      if (chunk is Uint8List) {
+        if (n >= 256) {
+          // The view costs an allocation, so only from 2 blocks.
+          final v = chunk.buffer.asByteData(chunk.offsetInBytes + start, n);
+          for (k = 0; k < n; k += 128) {
+            _load(v, k);
+            _compress();
+          }
+          start += n;
+        } else {
+          buffer.setRange(0, 128, chunk, start);
+          _own();
+          start += 128;
+        }
+      } else {
+        for (k = start + n; start < k;) {
+          for (p = 0; p < 128; p++, start++) {
+            buffer[p] = chunk[start];
+          }
+          _own();
+        }
+        p = 0;
+      }
+    }
+
+    // The rest, less than a block
+    if (end - start >= 16 && chunk is Uint8List) {
+      buffer.setRange(0, end - start, chunk, start);
+      p = end - start;
+    } else {
+      for (; start < end; p++, start++) {
+        buffer[p] = chunk[start];
+      }
+    }
+    pos = p;
+  }
+
+  /// Hashes the block in [buffer].
+  @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  void _own() {
+    // In range: [buffer] has the 128 bytes and [chunk] the 80 words that
+    // the constructor made.
+    final b = buffer;
+    final w = chunk;
+    for (int i = 0, j = 0; i < 16; i++, j += 8) {
+      w[i] = (b[j] << 56) |
+          (b[j + 1] << 48) |
+          (b[j + 2] << 40) |
+          (b[j + 3] << 32) |
+          (b[j + 4] << 24) |
+          (b[j + 5] << 16) |
+          (b[j + 6] << 8) |
+          b[j + 7];
+    }
+    _compress();
+  }
+
+  /// Reads the 16 big-endian words of the block at [o] of [v].
+  ///
+  /// Each is read as the host has it and its bytes are swapped in three
+  /// steps (bytes, then pairs, then halves), about half the operations of
+  /// a big-endian read.
+  @pragma('vm:prefer-inline')
+  void _load(ByteData v, int o) {
+    final w = chunk;
+    int x;
+    x = v.getUint64(o, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[0] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 8, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[1] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 16, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[2] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 24, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[3] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 32, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[4] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 40, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[5] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 48, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[6] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 56, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[7] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 64, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[8] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 72, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[9] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 80, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[10] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 88, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[11] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 96, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[12] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 104, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[13] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 112, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[14] = (x << 32) | (x >>> 32);
+    x = v.getUint64(o + 120, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[15] = (x << 32) | (x >>> 32);
+  }
+
   @override
   @pragma('vm:unsafe:no-bounds-checks')
   void $update(List<int> block, [int offset = 0, bool last = false]) {
-    // In range: the check leaves [offset] to [offset] + 127 inside [block];
-    // [chunk] has 80 words and [state] the 16 of [seed] (every subclass
-    // passes 16), both made in the constructor; [_k] has 80.
+    // In range: the check leaves [offset] to [offset] + 127 inside [block],
+    // and [chunk] has the 80 words that the constructor made.
     if (offset < 0 || offset > block.length - 128) {
       throw RangeError.range(offset, 0, block.length - 128, 'offset');
     }
     final w = chunk;
-    final state = this.state;
-    int a, b, c, d, e, f, g, h, t, x, y;
 
     // Convert the block to big-endian words. A [Uint8List] (the buffer, and
     // most input) is read through its own type: through [List] every read
@@ -117,6 +288,17 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
             (block[j + 7] & 0xFF);
       }
     }
+    _compress();
+  }
+
+  /// Hashes the block whose 16 words are in [chunk].
+  @pragma('vm:unsafe:no-bounds-checks')
+  void _compress() {
+    // In range: [chunk] has 80 words and [state] the 16 of [seed] (every
+    // subclass passes 16), both made in the constructor; [_k] has 80.
+    final w = chunk;
+    final state = this.state;
+    int a, b, c, d, e, f, g, h, t, x, y;
 
     // Extend the first 16 words into the 80 words (64-bit)
     for (int i = 16; i < 80; i++) {
@@ -296,7 +478,7 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
     // If no more space left in buffer for the message length
     if (p > 112) {
       buffer.fillRange(p, 128, 0);
-      $update(buffer);
+      _own();
       p = 0;
     }
 
@@ -315,7 +497,7 @@ class SHA2of1024 extends BlockHashSink implements ChainingStateSink {
     buffer[127] = n;
 
     // Update with the final block
-    $update(buffer);
+    _own();
 
     // Convert the state to 8-bit byte array
     final bytes = Uint8List(hashLength);

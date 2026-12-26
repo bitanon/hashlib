@@ -7,6 +7,7 @@ import 'package:hashlib/src/core/hash_digest.dart';
 import 'package:hashlib/src/core/kdf_base.dart';
 import 'package:hashlib/src/core/mac_base.dart';
 import 'package:hashlib/src/core/wipe.dart';
+import 'package:hashlib/src/hmac.dart';
 import 'package:hashlib/src/poly1305.dart';
 
 /// HMAC-based Extract-and-Expand Key Derivation Function (HKDF), as defined
@@ -79,7 +80,11 @@ final class HKDF extends KeyDerivatorBase {
     if (identical(mac, poly1305)) {
       throw ArgumentError('Poly1305 is a one-time MAC; use HMAC instead');
     }
-    final hashLength = mac.by(const <int>[]).createSink().hashLength;
+    // An HMAC is as long as its hash, whose sink costs no hashing to make;
+    // a keyed sink of the MAC hashes a padded key first.
+    final hashLength = mac is HMAC
+        ? mac.algo.createSink().hashLength
+        : mac.by(const <int>[]).createSink().hashLength;
     keyLength ??= hashLength;
     if (keyLength < 1 || keyLength > 255 * hashLength) {
       throw ArgumentError.value(

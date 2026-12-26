@@ -35,6 +35,20 @@ where the two disagree.
   states (`ChainingStateSink`) instead of rehashing the padded keys took
   100k iterations from 286 to 157 ms. Benchmark KDFs at the `*Security`
   presets.
+- **Count the hash blocks of a short derivation:** HKDF-SHA256 took 10 for
+  a 32-byte key where 8 are needed. A reset of an HMAC sink that took no
+  input now saves the state it has and hashes only the outer key, and
+  `HKDF()` reads the hash length from an unkeyed sink (convert 4.8 to
+  4.0 µs, expand 2.85 to 2.05).
+- **SHA-1 and SHA-2 input on the VM bypasses `$update`:** `block[j]` there
+  turns into a call once a program hashes a view with that hash or makes
+  a `HashlibRandom` (SHA-1 and SHA-256 1.3-1.6x slower, SHA-512 up to 2x).
+  The suite's plain SHA rows do not show it; its HMAC, HKDF and PBKDF2
+  rows do (PBKDF2 1.2x). `_read` takes whole blocks in place through
+  `asByteData`, as little-endian `getUint64` with a mask-and-shift swap
+  (big-endian `getUint32`/`getUint64` lost 3-6%), and the rest through the
+  sink's own `buffer`. MD4, MD5, SM3 and RIPEMD copy into `buffer` and
+  read `sbuffer`, so a view costs them nothing (measured).
 - **Proof:** each algorithm's vector tests, its `test/compare/` differential
   test, and the twin test for a `_32bit` change; coverage with
   `sh scripts/coverage.sh` then `dart run tool/check_coverage.dart`.

@@ -8,6 +8,13 @@ import 'package:hashlib/src/core/wipe.dart';
 
 const int _mask32 = 0xFFFFFFFF;
 
+const bool _isJS = identical(1, 1.0);
+
+// Masks of a byte swap, written as products: dart2js refuses a literal
+// above 2^53, even in code that it never runs.
+const int _m8 = 0x00FF00FF * 0x100000001;
+const int _m16 = 0x0000FFFF * 0x100000001;
+
 // Initialize array of round constants
 const List<int> _k = [
   0x428A2F98, 0x71374491, 0xB5C0FBCF, 0xE9B5DBA5, //
@@ -66,18 +73,163 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     super.dispose();
   }
 
+  // On the VM the input never reaches [$update]: a read of `block[j]` there
+  // is a call once the compiler cannot prove that every list a program
+  // hashes is of one class, and a typed-data view anywhere, or input taken
+  // out of a list, is enough (SHA-256 1.3x slower at 1 KiB, 1.5x at 55
+  // bytes). A [ByteData] has one class, so whole blocks are read through
+  // one, in place, and the rest is copied to [buffer], which is read as the
+  // class its constructor made.
+  @override
+  void $process(List<int> chunk, int start, int end) =>
+      _isJS ? super.$process(chunk, start, end) : _read(chunk, start, end);
+
+  /// [$process] on the VM.
+  @pragma('vm:prefer-inline')
+  void _read(List<int> chunk, int start, int end) {
+    final buffer = this.buffer;
+    int p = pos, k;
+    messageLength += end - start;
+
+    // Top up a partly filled buffer
+    if (p > 0) {
+      k = p + end - start;
+      if (k > 64) k = 64;
+      if (k - p >= 16 && chunk is Uint8List) {
+        // a memmove between typed lists; a few bytes copy faster in the loop
+        buffer.setRange(p, k, chunk, start);
+        start += k - p;
+        p = k;
+      } else {
+        for (; p < k; p++, start++) {
+          buffer[p] = chunk[start];
+        }
+      }
+      if (p < 64) {
+        pos = p;
+        return;
+      }
+      _own();
+      p = 0;
+    }
+
+    // Whole blocks
+    final n = (end - start) & ~63;
+    if (n > 0) {
+      if (chunk is Uint8List) {
+        if (n >= 128) {
+          // The view costs an allocation, so only from 2 blocks.
+          final v = chunk.buffer.asByteData(chunk.offsetInBytes + start, n);
+          for (k = 0; k < n; k += 64) {
+            _load(v, k);
+            _compress();
+          }
+          start += n;
+        } else {
+          buffer.setRange(0, 64, chunk, start);
+          _own();
+          start += 64;
+        }
+      } else {
+        for (k = start + n; start < k;) {
+          for (p = 0; p < 64; p++, start++) {
+            buffer[p] = chunk[start];
+          }
+          _own();
+        }
+        p = 0;
+      }
+    }
+
+    // The rest, less than a block
+    if (end - start >= 16 && chunk is Uint8List) {
+      buffer.setRange(0, end - start, chunk, start);
+      p = end - start;
+    } else {
+      for (; start < end; p++, start++) {
+        buffer[p] = chunk[start];
+      }
+    }
+    pos = p;
+  }
+
+  /// Hashes the block in [buffer].
+  @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  void _own() {
+    // In range: [buffer] has the 64 bytes and [chunk] the 64 words that the
+    // constructor made.
+    final b = buffer;
+    final w = chunk;
+    for (int i = 0, j = 0; i < 16; i++, j += 4) {
+      w[i] = (b[j] << 24) | (b[j + 1] << 16) | (b[j + 2] << 8) | b[j + 3];
+    }
+    _compress();
+  }
+
+  /// Reads the 16 big-endian words of the block at [o] of [v].
+  @pragma('vm:prefer-inline')
+  @pragma('vm:unsafe:no-bounds-checks')
+  void _load(ByteData v, int o) {
+    // In range: [_read] makes [v] of a multiple of 64 bytes and passes the
+    // start of one of its blocks, and [chunk] has 64 words.
+    //
+    // Two words a read: 8 bytes in host order, then the bytes of each half
+    // swapped in two steps. A big-endian `getUint32` a word was 6% slower
+    // at 1 KiB.
+    final w = chunk;
+    int x;
+    x = v.getUint64(o, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[0] = x & _mask32;
+    w[1] = x >>> 32;
+    x = v.getUint64(o + 8, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[2] = x & _mask32;
+    w[3] = x >>> 32;
+    x = v.getUint64(o + 16, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[4] = x & _mask32;
+    w[5] = x >>> 32;
+    x = v.getUint64(o + 24, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[6] = x & _mask32;
+    w[7] = x >>> 32;
+    x = v.getUint64(o + 32, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[8] = x & _mask32;
+    w[9] = x >>> 32;
+    x = v.getUint64(o + 40, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[10] = x & _mask32;
+    w[11] = x >>> 32;
+    x = v.getUint64(o + 48, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[12] = x & _mask32;
+    w[13] = x >>> 32;
+    x = v.getUint64(o + 56, Endian.little);
+    x = ((x & _m8) << 8) | ((x >>> 8) & _m8);
+    x = ((x & _m16) << 16) | ((x >>> 16) & _m16);
+    w[14] = x & _mask32;
+    w[15] = x >>> 32;
+  }
+
   @override
   @pragma('vm:unsafe:no-bounds-checks')
   void $update(List<int> block, [int offset = 0, bool last = false]) {
-    // In range: the check leaves [offset] to [offset] + 63 inside [block];
-    // [chunk] has 64 words and [state] the 8 of [seed] (every subclass passes
-    // 8), both made in the constructor; [_k] has 64.
+    // In range: the check leaves [offset] to [offset] + 63 inside [block],
+    // and [chunk] has the 64 words that the constructor made.
     if (offset < 0 || offset > block.length - 64) {
       throw RangeError.range(offset, 0, block.length - 64, 'offset');
     }
     final w = chunk;
-    final state = this.state;
-    int a, b, c, d, e, f, g, h, t, x, y;
 
     // Convert the block to big-endian words. A [Uint8List] (the buffer, and
     // most input) is read through its own type: through [List] every read
@@ -97,6 +249,17 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
             (block[j + 3] & 0xFF);
       }
     }
+    _compress();
+  }
+
+  /// Hashes the block whose 16 words are in [chunk].
+  @pragma('vm:unsafe:no-bounds-checks')
+  void _compress() {
+    // In range: [chunk] has 64 words and [state] the 8 of [seed] (every
+    // subclass passes 8), both made in the constructor; [_k] has 64.
+    final w = chunk;
+    final state = this.state;
+    int a, b, c, d, e, f, g, h, t, x, y;
 
     // Extend the first 16 words into the 64 words. Every word is below 2^32,
     // so a rotation needs no mask on its input. Nor does the sum: the bits
@@ -338,7 +501,7 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     // If no more space left in buffer for the message length
     if (p > 56) {
       buffer.fillRange(p, 64, 0);
-      $update(buffer);
+      _own();
       p = 0;
     }
 
@@ -357,7 +520,7 @@ class SHA2of512 extends BlockHashSink implements ChainingStateSink {
     buffer[63] = lo;
 
     // Update with the final block
-    $update(buffer);
+    _own();
 
     // Convert the state to 8-bit byte array
     final bytes = Uint8List(hashLength);

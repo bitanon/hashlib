@@ -74,6 +74,32 @@ void main() {
       expect(okm.hex(), v.$7);
       expect(hkdf([1, 2, 3]).bytes.length, 32);
     });
+
+    // Expected values from Python, with RFC 5869's two stages written out
+    // over `hashlib.blake2b(msg, key=key, digest_size=32)`.
+    test('a MAC that is no HMAC: keyed BLAKE2b-256', () {
+      final ikm = List<int>.filled(22, 0x0b);
+      final kdf = blake2b256.mac.hkdf(
+        salt: List<int>.generate(13, (i) => i),
+        info: List<int>.generate(10, (i) => 0xf0 + i),
+        keyLength: 80,
+      );
+      expect(kdf.hashLength, 32);
+      expect(
+        kdf.extract(ikm).hex(),
+        '04e9a9b974e6f2aff3e41d16dcac04e7ce6d95f0411ffb489ee5a838a4d472d0',
+      );
+      expect(
+        kdf.convert(ikm).hex(),
+        'b7e5ac980bc5c59e05ddcb85b7e131d96842b3dde9d2dfd24b3ed5796abe2599'
+        'ab9620ce929faacf61e03d8af3a5559da6fd35dac10139f147b8434b2ce07483'
+        '67f1777a33ddd25b018f94878876ce0b',
+      );
+      expect(
+        blake2b256.mac.hkdf().convert(ikm).hex(),
+        'fcbea04311f8c7ffd12e81a142e93cb7b28b6aa08af1de2c71c2ee0218b3d018',
+      );
+    });
   });
 
   group('HKDF RFC 5869 Appendix A', () {
